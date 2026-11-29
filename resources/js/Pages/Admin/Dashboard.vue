@@ -1,5 +1,6 @@
 <script setup>
 import PortalLayout from '@/Layouts/PortalLayout.vue';
+import { useAdminLinks } from '@/Composables/useAdminLinks';
 import { useLang } from '@/Composables/useLang';
 import { Head, Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
@@ -11,12 +12,7 @@ defineProps({
 
 const { t } = useLang();
 
-const links = computed(() => [
-    { label: t('portal.overview'), href: route('admin.dashboard'), match: 'admin.dashboard' },
-    { label: t('portal.courses'), href: route('admin.courses.index'), match: 'admin.courses.*' },
-    { label: t('portal.users'), href: route('admin.users.index'), match: 'admin.users.*' },
-    { label: t('portal.profile'), href: route('profile.edit'), match: 'profile.*' },
-]);
+const { links } = useAdminLinks();
 
 const money = (cents) => `USD ${(Number(cents || 0) / 100).toFixed(2)}`;
 </script>

@@ -1,5 +1,6 @@
 <script setup>
 import PortalLayout from '@/Layouts/PortalLayout.vue';
+import { useAdminLinks } from '@/Composables/useAdminLinks';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
@@ -11,12 +12,7 @@ const props = defineProps({
 
 const page = usePage();
 
-const links = computed(() => [
-    { label: 'Overview', href: route('admin.dashboard'), match: 'admin.dashboard' },
-    { label: 'Courses', href: route('admin.courses.index'), match: 'admin.courses.*' },
-    { label: 'Users & Roles', href: route('admin.users.index'), match: 'admin.users.*' },
-    { label: 'Profile', href: route('profile.edit'), match: 'profile.*' },
-]);
+const { links } = useAdminLinks();
 
 const filterType = (type) => {
     router.get(route('admin.courses.index'), { type: type || undefined }, { preserveState: true, replace: true });

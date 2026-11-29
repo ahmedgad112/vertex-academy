@@ -37,6 +37,16 @@
     "home.hero.lead": "صرامة أكاديمية كلاسيكية لمهنيي الرعاية الصحية — بلمسة دقيقة وذكية لعصر الغد.",
     "home.hero.cta_schools": "استكشف المدارس",
     "home.hero.cta_about": "من نحن",
+    "home.hero.eyebrow": "أكاديمية التعليم الطبي الدولية",
+    "home.hero.disciplines": "الطب · طب الأسنان · الصيدلة · التمريض · البحث السريري · الرعاية الصحية",
+    "home.crest.label": "الشعار المؤسسي الرسمي",
+    "home.crest.est": "دولية · EST",
+    "home.marquee.1": "التميّز الطبي",
+    "home.marquee.2": "الخبرة السريرية",
+    "home.marquee.3": "التعلّم المتقدّم",
+    "home.marquee.4": "الابتكار العلمي",
+    "home.marquee.5": "النمو المهني",
+    "home.marquee.6": "معايير عالمية",
     "home.about.eyebrow": "من نحن",
     "home.about.title": "ماذا نقدّم",
     "home.about.p1": "أكاديمية فيرتكس الدولية مؤسسة تعليمية متخصصة تهدف إلى الارتقاء بممارسة الرعاية الصحية عبر مدارس منظمة وبرامج صارمة وهيئة تدريس ذات أفق دولي.",
@@ -193,5 +203,9 @@
     "course.type.free": "مجاني",
     "course.type.short": "كورس قصير",
     "course.type.paid": "كورس مدفوع",
-    "course.price.free": "مجاني"
+    "course.price.free": "مجاني",
+    "schools.prefix": "مدرسة",
+    "schools.all": "كل المدارس",
+    "schools.register": "سجّل الآن",
+    "portal.site": "محتوى الموقع"
 }

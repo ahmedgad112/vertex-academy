@@ -1,5 +1,6 @@
 <script setup>
 import PortalLayout from '@/Layouts/PortalLayout.vue';
+import { useAdminLinks } from '@/Composables/useAdminLinks';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
@@ -29,11 +30,7 @@ const form = useForm({
     certificates_note: props.user?.certificates_note || '',
 });
 
-const links = computed(() => [
-    { label: 'Overview', href: route('admin.dashboard'), match: 'admin.dashboard' },
-    { label: 'Users & Roles', href: route('admin.users.index'), match: 'admin.users.*' },
-    { label: 'Profile', href: route('profile.edit'), match: 'profile.*' },
-]);
+const { links } = useAdminLinks();
 
 const selectedPermissions = computed(
     () => props.permissionMatrix[form.role] || [],

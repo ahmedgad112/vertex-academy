@@ -15,39 +15,24 @@ defineProps({
 
 const { locale, locales, setLocale, t } = useLang();
 
-const orderedLocales = computed(() => {
-    const english = locales.value.find((item) => item.code === 'en');
-    const arabic = locales.value.find((item) => item.code === 'ar');
-    const rest = locales.value.filter((item) => item.code !== 'en' && item.code !== 'ar');
-
-    return [english, ...rest, arabic].filter(Boolean);
-});
+const otherLocales = computed(() => locales.value.filter((item) => item.code !== locale.value));
 </script>
 
 <template>
-    <!-- Keep EN on the left and AR on the right even when the page is RTL -->
-    <div
-        class="inline-flex flex-row items-center gap-1"
-        dir="ltr"
-        :aria-label="t('nav.language')"
-    >
+    <div class="inline-flex items-center gap-1.5" :aria-label="t('nav.language')">
         <button
-            v-for="option in orderedLocales"
+            v-for="option in otherLocales"
             :key="option.code"
             type="button"
-            class="rounded-sm px-2 py-1 text-[0.68rem] font-semibold uppercase tracking-[0.12em] transition"
-            :class="
-                locale === option.code
-                    ? solid
-                        ? 'bg-navy text-ivory'
-                        : 'bg-gold text-navy-deep'
-                    : solid
-                      ? 'text-navy-muted hover:text-navy'
-                      : 'text-ivory/70 hover:text-ivory'
-            "
+            class="inline-flex h-9 items-center gap-2 rounded-md border border-vx-line/30 px-3 text-xs font-semibold text-vx-ink transition hover:border-vx-accent hover:text-vx-accent"
+            :aria-label="option.native_label"
             @click="setLocale(option.code)"
         >
-            {{ compact ? option.code.toUpperCase() : option.native_label }}
+            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" stroke-width="1.6" />
+                <path stroke-width="1.6" d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z" />
+            </svg>
+            <span>{{ option.native_label }}</span>
         </button>
     </div>
 </template>

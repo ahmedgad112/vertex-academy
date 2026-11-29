@@ -37,6 +37,16 @@
     "home.hero.lead": "Classic academic rigor for healthcare professionals — with a precise, intelligent edge for the age ahead.",
     "home.hero.cta_schools": "Explore Schools",
     "home.hero.cta_about": "Who We Are",
+    "home.hero.eyebrow": "International Medical Education Academy",
+    "home.hero.disciplines": "Medicine · Dentistry · Pharmacy · Nursing · Clinical Research · Healthcare",
+    "home.crest.label": "Official Institutional Crest",
+    "home.crest.est": "EST · INTL",
+    "home.marquee.1": "Medical Excellence",
+    "home.marquee.2": "Clinical Expertise",
+    "home.marquee.3": "Advanced Learning",
+    "home.marquee.4": "Scientific Innovation",
+    "home.marquee.5": "Professional Growth",
+    "home.marquee.6": "Global Standards",
     "home.about.eyebrow": "Who We Are",
     "home.about.title": "What We Do",
     "home.about.p1": "Vertex International Academy is a specialized learning institution dedicated to elevating healthcare practice through structured schools, rigorous programs, and internationally minded faculty.",
@@ -193,5 +203,9 @@
     "course.type.free": "Free",
     "course.type.short": "Short Course",
     "course.type.paid": "Paid Course",
-    "course.price.free": "Free"
+    "course.price.free": "Free",
+    "schools.prefix": "Vertex School of",
+    "schools.all": "All schools",
+    "schools.register": "Register",
+    "portal.site": "Site content"
 }

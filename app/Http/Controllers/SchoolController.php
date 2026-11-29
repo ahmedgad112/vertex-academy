@@ -2,63 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\SiteSection;
+use App\Models\SiteItem;
+use App\Support\SitePresenter;
+use App\Support\SiteTexts;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class SchoolController extends Controller
 {
-    /**
-     * @var array<int, array{slug: string, name: string, blurb: string, divisions: list<string>}>
-     */
-    private array $schools = [
-        [
-            'slug' => 'laboratory-medicine',
-            'name' => 'Laboratory Medicine',
-            'blurb' => 'Clinical diagnostics, microbiology, hematology, molecular biology, and laboratory excellence.',
-            'divisions' => [
-                'Laboratory Quality Management & Accreditation',
-                'Clinical & Diagnostic Microbiology',
-                'Clinical Parasitology',
-                'Hematology & Transfusion Medicine',
-                'Molecular Biology & Diagnostics',
-            ],
-        ],
-        [
-            'slug' => 'quality-patient-safety-accreditation',
-            'name' => 'Quality Management, Patient Safety and Accreditation',
-            'blurb' => 'Systems that protect patients and elevate institutional standards across healthcare.',
-            'divisions' => [
-                'Quality Systems',
-                'Patient Safety',
-                'Accreditation Pathways',
-            ],
-        ],
-        [
-            'slug' => 'healthcare-informatics-digital-health',
-            'name' => 'Healthcare Informatics and Digital Health',
-            'blurb' => 'Data, digital workflows, and intelligent systems for modern care delivery.',
-            'divisions' => [
-                'Health Informatics',
-                'Digital Health',
-                'Clinical Decision Support',
-            ],
-        ],
-        [
-            'slug' => 'management-leadership-governance',
-            'name' => 'Management, Leadership and Governance',
-            'blurb' => 'Leadership craft for healthcare institutions navigating complexity and change.',
-            'divisions' => [
-                'Healthcare Management',
-                'Leadership',
-                'Governance',
-            ],
-        ],
-    ];
-
     public function index(): Response
     {
         return Inertia::render('Schools/Index', [
-            'schools' => $this->schools,
+            'site' => SitePresenter::programs(app()->getLocale()),
             'canLogin' => true,
             'canRegister' => true,
         ]);
@@ -66,12 +22,17 @@ class SchoolController extends Controller
 
     public function show(string $school): Response
     {
-        $selected = collect($this->schools)->firstWhere('slug', $school);
+        $selected = SiteItem::query()
+            ->inSection(SiteSection::Schools)
+            ->published()
+            ->where('slug', $school)
+            ->firstOrFail();
 
-        abort_if($selected === null, 404);
+        $locale = app()->getLocale();
 
         return Inertia::render('Schools/Show', [
-            'school' => $selected,
+            'school' => SitePresenter::school($selected, $locale),
+            'texts' => SiteTexts::forLocale($locale),
             'canLogin' => true,
             'canRegister' => true,
         ]);

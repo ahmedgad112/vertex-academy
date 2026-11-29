@@ -1,6 +1,8 @@
 import defaultTheme from 'tailwindcss/defaultTheme';
 import forms from '@tailwindcss/forms';
 
+const themeColor = (name) => `rgb(var(--vx-${name}) / <alpha-value>)`;
+
 /** @type {import('tailwindcss').Config} */
 export default {
     content: [
@@ -13,6 +15,23 @@ export default {
     theme: {
         extend: {
             colors: {
+                vx: {
+                    bg: themeColor('bg'),
+                    surface: themeColor('surface'),
+                    band: themeColor('band'),
+                    elevated: themeColor('elevated'),
+                    ink: themeColor('ink'),
+                    muted: themeColor('muted'),
+                    accent: themeColor('accent'),
+                    'accent-hover': themeColor('accent-hover'),
+                    'accent-ink': themeColor('accent-ink'),
+                    teal: themeColor('teal'),
+                    gold: themeColor('gold'),
+                    line: themeColor('line'),
+                    primary: themeColor('primary'),
+                    'primary-hover': themeColor('primary-hover'),
+                    'primary-ink': themeColor('primary-ink'),
+                },
                 navy: {
                     DEFAULT: '#0E2B53',
                     deep: '#0A1F3D',
@@ -38,26 +57,25 @@ export default {
                 },
             },
             fontFamily: {
-                display: ['"Cormorant Garamond"', ...defaultTheme.fontFamily.serif],
-                sans: ['"Source Sans 3"', ...defaultTheme.fontFamily.sans],
+                display: ['"Bodoni Moda"', '"IBM Plex Sans Arabic"', ...defaultTheme.fontFamily.serif],
+                sans: ['Manrope', '"IBM Plex Sans Arabic"', ...defaultTheme.fontFamily.sans],
+                mono: ['"JetBrains Mono"', ...defaultTheme.fontFamily.mono],
             },
             backgroundImage: {
                 'vertex-grid':
-                    'linear-gradient(rgba(14,43,83,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(14,43,83,0.04) 1px, transparent 1px)',
-                'vertex-radial':
-                    'radial-gradient(ellipse at top, rgba(46,137,130,0.18), transparent 55%), radial-gradient(ellipse at bottom right, rgba(201,162,39,0.12), transparent 45%)',
+                    'linear-gradient(rgb(var(--vx-line) / 0.08) 1px, transparent 1px), linear-gradient(90deg, rgb(var(--vx-line) / 0.08) 1px, transparent 1px)',
             },
             backgroundSize: {
                 grid: '48px 48px',
             },
             keyframes: {
-                'rise': {
-                    '0%': { transform: 'translateY(12px)' },
-                    '100%': { transform: 'translateY(0)' },
+                rise: {
+                    '0%': { transform: 'translateY(12px)', opacity: '0' },
+                    '100%': { transform: 'translateY(0)', opacity: '1' },
                 },
             },
             animation: {
-                rise: 'rise 0.7s ease-out',
+                rise: 'rise 0.7s ease-out both',
             },
         },
     },

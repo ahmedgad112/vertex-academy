@@ -1,5 +1,6 @@
 <script setup>
 import PortalLayout from '@/Layouts/PortalLayout.vue';
+import { useAdminLinks } from '@/Composables/useAdminLinks';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
@@ -36,12 +37,7 @@ watch(
     },
 );
 
-const links = computed(() => [
-    { label: 'Overview', href: route('admin.dashboard'), match: 'admin.dashboard' },
-    { label: 'Courses', href: route('admin.courses.index'), match: 'admin.courses.*' },
-    { label: 'Users & Roles', href: route('admin.users.index'), match: 'admin.users.*' },
-    { label: 'Profile', href: route('profile.edit'), match: 'profile.*' },
-]);
+const { links } = useAdminLinks();
 
 const submit = () => {
     if (isEditing.value) {

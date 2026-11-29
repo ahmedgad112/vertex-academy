@@ -5,489 +5,568 @@ import { useLang } from '@/Composables/useLang';
 import { Head, Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
-defineProps({
+const props = defineProps({
     canLogin: Boolean,
     canRegister: Boolean,
+    site: { type: Object, required: true },
 });
 
 const { t } = useLang();
 
-const schools = computed(() => [
-    {
-        code: '01',
-        slug: 'laboratory-medicine',
-        name: t('home.school.01.name'),
-        blurb: t('home.school.01.blurb'),
-    },
-    {
-        code: '02',
-        slug: 'quality-patient-safety-accreditation',
-        name: t('home.school.02.name'),
-        blurb: t('home.school.02.blurb'),
-    },
-    {
-        code: '03',
-        slug: 'healthcare-informatics-digital-health',
-        name: t('home.school.03.name'),
-        blurb: t('home.school.03.blurb'),
-    },
-    {
-        code: '04',
-        slug: 'management-leadership-governance',
-        name: t('home.school.04.name'),
-        blurb: t('home.school.04.blurb'),
-    },
-]);
+const x = computed(() => props.site.texts);
 
-const objectives = computed(() => [
-    t('home.objectives.1'),
-    t('home.objectives.2'),
-    t('home.objectives.3'),
-    t('home.objectives.4'),
-]);
+const MIN_ADVISORY_SLOTS = 5;
+const MAX_ADVISORY_SLOTS = 7;
 
-const achievements = computed(() => [
-    { value: '4', label: t('home.achievements.schools') },
-    { value: '20+', label: t('home.achievements.tracks') },
-    { value: t('home.achievements.global'), label: t('home.achievements.network') },
-    { value: 'AI+', label: t('home.achievements.edge') },
-]);
+const paragraphs = (text) =>
+    String(text ?? '')
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean);
 
-const services = computed(() => [
-    {
-        title: t('home.services.workshops.title'),
-        text: t('home.services.workshops.text'),
-    },
-    {
-        title: t('home.services.webinars.title'),
-        text: t('home.services.webinars.text'),
-    },
-    {
-        title: t('home.services.materials.title'),
-        text: t('home.services.materials.text'),
-    },
-    {
-        title: t('home.services.accreditation.title'),
-        text: t('home.services.accreditation.text'),
-    },
-]);
+const initials = (name) =>
+    String(name ?? '')
+        .replace(/^(prof\.?|dr\.?|أ\.د\.|د\.)\s*/gi, '')
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((word) => word[0])
+        .join('')
+        .toUpperCase();
 
-const news = computed(() => [
-    {
-        tag: t('home.news.1.tag'),
-        title: t('home.news.1.title'),
-        date: t('home.news.1.date'),
-    },
-    {
-        tag: t('home.news.2.tag'),
-        title: t('home.news.2.title'),
-        date: t('home.news.2.date'),
-    },
-    {
-        tag: t('home.news.3.tag'),
-        title: t('home.news.3.title'),
-        date: t('home.news.3.date'),
-    },
-]);
+const newsLoop = computed(() => {
+    const items = props.site.news;
+    if (!items.length) {
+        return [];
+    }
+    const repeats = Math.max(1, Math.ceil(6 / items.length));
+    return Array.from({ length: repeats }, () => items).flat();
+});
 
-const programItems = computed(() => [
-    t('home.programs.about'),
-    t('home.programs.prereq'),
-    t('home.programs.duration'),
-    t('home.programs.curriculum'),
-    t('home.programs.certs'),
-    t('home.programs.enrollment'),
-]);
+const aboutParagraphs = computed(() => [x.value['about.p1'], x.value['about.p2'], x.value['about.p3'], x.value['about.p4']]);
+
+const advisorySlots = computed(() => {
+    const members = props.site.advisors.slice(0, MAX_ADVISORY_SLOTS);
+    const empty = Math.max(0, MIN_ADVISORY_SLOTS - members.length);
+    return [...members, ...Array.from({ length: empty }, () => null)];
+});
+
+const waveHref = (wave) => wave.link_url || wave.video_url || wave.video_file_url || null;
+
+const leaderLabel = (index) => {
+    if (index === 0) {
+        return x.value['leadership.founder_label'];
+    }
+    if (index === 1) {
+        return x.value['leadership.ceo_label'];
+    }
+    return null;
+};
 </script>
 
 <template>
     <Head :title="t('home.title')" />
 
     <MarketingLayout :can-login="canLogin" :can-register="canRegister">
-        <section
-            id="top"
-            class="relative flex min-h-[100svh] items-center overflow-hidden bg-navy text-ivory"
-        >
+        <!-- Hero -->
+        <section id="top" class="vx-on-dark vx-hero vx-grid-bg relative overflow-hidden border-b border-vx-line/20">
             <div
                 class="pointer-events-none absolute inset-0"
-                style="background:
-                    radial-gradient(ellipse 70% 55% at 75% 45%, rgba(46,137,130,0.28), transparent 60%),
-                    radial-gradient(ellipse 50% 40% at 15% 80%, rgba(201,162,39,0.14), transparent 55%),
-                    linear-gradient(160deg, #0A1F3D 0%, #0E2B53 48%, #12385F 100%);"
+                style="background: radial-gradient(ellipse 60% 50% at 75% 40%, rgb(var(--vx-accent) / 0.12), transparent 65%);"
             />
 
             <div
-                class="pointer-events-none absolute inset-0 opacity-[0.035]"
-                style="background-image:
-                    linear-gradient(rgba(255,255,255,0.5) 1px, transparent 1px),
-                    linear-gradient(90deg, rgba(255,255,255,0.5) 1px, transparent 1px);
-                    background-size: 64px 64px;"
-            />
-
-            <div
-                class="pointer-events-none absolute -end-8 top-1/2 hidden w-[28rem] -translate-y-1/2 opacity-[0.16] md:block lg:end-8 lg:w-[34rem] lg:opacity-25"
-                aria-hidden="true"
+                class="section-shell relative grid items-center gap-12 py-16 sm:py-20 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:py-24"
             >
-                <ApplicationLogo class="h-full w-full" />
-            </div>
+                <div class="animate-rise">
+                    <p class="eyebrow">{{ x['hero.eyebrow'] }}</p>
 
-            <div class="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center px-5 pb-20 pt-28 sm:px-8 lg:items-start lg:pb-28 lg:pt-36">
-                <div class="mb-8 h-28 w-28 rounded-full bg-white p-1 shadow-[0_24px_50px_-18px_rgba(0,0,0,0.55)] sm:h-32 sm:w-32 lg:mb-10 lg:h-36 lg:w-36">
-                    <div class="h-full w-full overflow-hidden rounded-full">
-                        <ApplicationLogo />
+                    <h1
+                        class="mt-6 font-display text-5xl font-medium leading-[1.05] tracking-tight text-vx-ink sm:text-6xl lg:text-7xl"
+                    >
+                        <span class="block">{{ x['hero.title_a'] }}</span>
+                        <span class="block italic text-vx-accent">{{ x['hero.title_b'] }}</span>
+                    </h1>
+
+                    <p class="mt-7 max-w-xl text-base leading-relaxed text-vx-muted sm:text-lg">
+                        {{ x['hero.lead'] }}
+                    </p>
+
+                    <div class="mt-9 flex flex-wrap items-center gap-3">
+                        <Link :href="route('schools.index')" class="vx-btn-primary">
+                            {{ t('home.hero.cta_schools') }}
+                            <span aria-hidden="true" class="inline-block rtl:rotate-180">→</span>
+                        </Link>
+                        <a href="#about" class="vx-btn-outline">
+                            {{ t('home.hero.cta_about') }}
+                        </a>
                     </div>
                 </div>
 
-                <p class="text-[0.72rem] font-semibold uppercase tracking-[0.32em] text-[#EAD9AE]">
-                    {{ t('brand.tagline') }}
-                </p>
-
-                <h1 class="mt-4 max-w-4xl text-center font-display text-[2.9rem] font-semibold leading-[1.05] tracking-tight text-white sm:text-6xl lg:text-start lg:text-[4.4rem]">
-                    <span class="block">{{ t('brand.name') }}</span>
-                    <span class="mt-1 block text-[#E0BD4A]">{{ t('brand.subtitle') }}</span>
-                </h1>
-
-                <p class="mt-5 max-w-xl text-center text-base leading-relaxed text-white/75 sm:text-lg lg:text-start">
-                    {{ t('home.hero.lead') }}
-                </p>
-
-                <div class="mt-8 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
-                    <a
-                        href="#schools"
-                        class="inline-flex items-center rounded-sm bg-[#C9A227] px-6 py-3 text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-[#0A1F3D] transition hover:bg-[#E0BD4A]"
+                <div class="vx-card overflow-hidden shadow-[0_30px_80px_-40px_rgb(var(--vx-accent)/0.35)]">
+                    <div
+                        class="flex items-center justify-between border-b border-vx-line/20 px-5 py-3 font-mono text-[0.62rem] uppercase tracking-[0.16em] text-vx-muted rtl:tracking-normal"
                     >
-                        {{ t('home.hero.cta_schools') }}
-                    </a>
-                    <a
-                        href="#about"
-                        class="inline-flex items-center rounded-sm border border-white/30 px-6 py-3 text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-white transition hover:border-[#EAD9AE] hover:text-[#EAD9AE]"
-                    >
-                        {{ t('home.hero.cta_about') }}
-                    </a>
-                </div>
-            </div>
+                        <span>{{ t('home.crest.label') }}</span>
+                        <span>{{ t('home.crest.est') }}</span>
+                    </div>
 
-            <div class="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-ivory to-transparent sm:h-20" />
-        </section>
-
-        <section id="about" class="relative z-10 -mt-10 border-b border-navy/10 bg-ivory py-20 sm:py-24">
-            <div class="section-shell grid gap-10 lg:grid-cols-2 lg:gap-16">
-                <div>
-                    <p class="eyebrow">{{ t('home.about.eyebrow') }}</p>
-                    <h2 class="mt-3 display-title">{{ t('home.about.title') }}</h2>
-                    <div class="gold-rule mt-5" />
-                </div>
-                <div class="space-y-5">
-                    <p class="body-copy">{{ t('home.about.p1') }}</p>
-                    <p class="body-copy">{{ t('home.about.p2') }}</p>
-                </div>
-            </div>
-        </section>
-
-        <section class="bg-ivory-warm py-20 sm:py-24">
-            <div class="section-shell grid gap-8 md:grid-cols-2">
-                <article class="border-s-2 border-gold bg-white/60 px-6 py-2">
-                    <p class="eyebrow">{{ t('home.vision.eyebrow') }}</p>
-                    <h3 class="mt-3 font-display text-3xl font-semibold text-navy">
-                        {{ t('home.vision.title') }}
-                    </h3>
-                    <p class="mt-4 body-copy">{{ t('home.vision.text') }}</p>
-                </article>
-                <article class="border-s-2 border-teal bg-white/60 px-6 py-2">
-                    <p class="eyebrow">{{ t('home.mission.eyebrow') }}</p>
-                    <h3 class="mt-3 font-display text-3xl font-semibold text-navy">
-                        {{ t('home.mission.title') }}
-                    </h3>
-                    <p class="mt-4 body-copy">{{ t('home.mission.text') }}</p>
-                </article>
-            </div>
-        </section>
-
-        <section id="leadership" class="py-20 sm:py-24">
-            <div class="section-shell">
-                <div class="max-w-2xl">
-                    <p class="eyebrow">{{ t('home.leadership.eyebrow') }}</p>
-                    <h2 class="mt-3 display-title">{{ t('home.leadership.title') }}</h2>
-                    <div class="gold-rule mt-5" />
-                </div>
-
-                <div class="mt-12 grid gap-6 lg:grid-cols-2">
-                    <article class="bg-navy p-8 text-ivory sm:p-10">
-                        <p class="text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-gold-soft">
-                            {{ t('home.founder.label') }}
-                        </p>
-                        <h3 class="mt-4 font-display text-3xl font-semibold">Prof. Dr. Rania</h3>
-                        <p class="mt-1 text-sm text-ivory/55">{{ t('home.founder.role') }}</p>
-                        <p class="mt-6 text-base leading-relaxed text-ivory/80">
-                            {{ t('home.founder.text') }}
-                        </p>
-                    </article>
-
-                    <article class="border border-navy/10 bg-white p-8 sm:p-10">
-                        <p class="text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-teal">
-                            {{ t('home.ceo.label') }}
-                        </p>
-                        <h3 class="mt-4 font-display text-3xl font-semibold text-navy">Dr. Amira</h3>
-                        <p class="mt-1 text-sm text-navy-muted">{{ t('home.ceo.role') }}</p>
-                        <p class="mt-6 body-copy">{{ t('home.ceo.text') }}</p>
-                    </article>
-                </div>
-
-                <div class="mt-6 border border-teal/20 bg-teal-mist/50 px-6 py-5 sm:px-8">
-                    <p class="text-sm font-semibold uppercase tracking-[0.18em] text-teal-dark">
-                        {{ t('home.advisory.title') }}
-                    </p>
-                    <p class="mt-2 body-copy">{{ t('home.advisory.text') }}</p>
-                </div>
-            </div>
-        </section>
-
-        <section class="bg-navy py-20 text-ivory sm:py-24">
-            <div class="section-shell grid gap-14 lg:grid-cols-2">
-                <div>
-                    <p class="eyebrow text-teal-soft">{{ t('home.objectives.eyebrow') }}</p>
-                    <h2 class="mt-3 font-display text-4xl font-semibold sm:text-5xl">
-                        {{ t('home.objectives.title') }}
-                    </h2>
-                    <ul class="mt-8 space-y-4">
-                        <li
-                            v-for="(item, index) in objectives"
-                            :key="index"
-                            class="flex gap-4 border-t border-white/10 pt-4 text-ivory/80"
+                    <div class="relative flex items-center justify-center bg-vx-bg/60 px-6 py-12 sm:py-16">
+                        <svg
+                            class="pointer-events-none absolute inset-0 m-auto h-full max-h-[26rem] w-full max-w-[26rem]"
+                            viewBox="0 0 400 400"
+                            fill="none"
+                            aria-hidden="true"
                         >
-                            <span class="font-display text-xl text-gold">0{{ index + 1 }}</span>
-                            <span>{{ item }}</span>
+                            <circle class="anim-orbit-cw" cx="200" cy="200" r="190" stroke="rgb(var(--vx-accent))" stroke-opacity="0.35" stroke-dasharray="2 8" />
+                            <circle class="anim-orbit-ccw" cx="200" cy="200" r="168" stroke="rgb(var(--vx-accent))" stroke-opacity="0.25" />
+                            <circle cx="200" cy="200" r="146" stroke="rgb(var(--vx-accent))" stroke-opacity="0.18" />
+                            <circle class="anim-orbit-cw" cx="200" cy="10" r="3" fill="rgb(var(--vx-accent))" />
+                            <circle class="anim-orbit-ccw" cx="368" cy="200" r="2.5" fill="rgb(var(--vx-accent))" />
+                        </svg>
+
+                        <div
+                            class="anim-float relative h-52 w-52 overflow-hidden rounded-full ring-2 ring-vx-accent/60 ring-offset-8 ring-offset-vx-bg sm:h-60 sm:w-60"
+                        >
+                            <ApplicationLogo />
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between border-t border-vx-line/20 px-5 py-4">
+                        <span class="font-display text-base font-medium text-vx-ink">{{ t('brand.full') }}</span>
+                        <span class="vx-mono-label !text-[0.6rem]">{{ x['about.tagline'] }}</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Latest news (rolling bar) -->
+        <section
+            v-if="newsLoop.length"
+            id="news"
+            class="vertex-marquee-wrapper flex items-stretch overflow-hidden border-b border-vx-line/20 bg-vx-band"
+        >
+            <div class="vx-mono-label z-10 flex shrink-0 items-center bg-vx-accent px-5 !text-vx-accent-ink sm:px-8">
+                {{ x['news.label'] }}
+            </div>
+            <div class="min-w-0 flex-1 overflow-hidden py-4">
+                <div class="vertex-marquee-track" dir="ltr">
+                    <div v-for="copy in 2" :key="copy" class="flex shrink-0 items-center">
+                        <template v-for="(item, index) in newsLoop" :key="`${copy}-${index}`">
+                            <component
+                                :is="item.link_url ? 'a' : 'span'"
+                                :href="item.link_url || undefined"
+                                :target="item.link_url ? '_blank' : undefined"
+                                rel="noopener"
+                                class="flex items-center gap-3 px-8 font-display text-lg font-medium text-vx-ink"
+                                dir="auto"
+                            >
+                                <img
+                                    v-if="item.image_url"
+                                    :src="item.image_url"
+                                    alt=""
+                                    class="h-9 w-9 rounded-full object-cover ring-1 ring-vx-line/40"
+                                />
+                                {{ item.title }}
+                                <span class="text-vx-accent" aria-hidden="true">◆</span>
+                            </component>
+                        </template>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- About -->
+        <section id="about" class="py-20 sm:py-24">
+            <div class="section-shell">
+                <p class="eyebrow">{{ x['about.eyebrow'] }}</p>
+                <h2 class="mt-4 max-w-3xl display-title">{{ x['about.title'] }}</h2>
+
+                <div class="mt-10 grid gap-x-12 gap-y-6 lg:grid-cols-2">
+                    <p
+                        v-for="(paragraph, index) in aboutParagraphs"
+                        :key="index"
+                        class="text-base leading-relaxed text-vx-muted"
+                        :class="index === 0 ? 'lg:col-span-2 text-lg text-vx-ink' : ''"
+                    >
+                        {{ paragraph }}
+                    </p>
+                </div>
+
+                <blockquote class="vx-card mt-12 border-s-4 border-s-vx-accent p-6 sm:p-8">
+                    <p class="font-display text-2xl font-medium leading-snug text-vx-ink sm:text-3xl">
+                        {{ x['about.closing'] }}
+                    </p>
+                    <footer class="vx-mono-label mt-4">{{ x['about.tagline'] }}</footer>
+                </blockquote>
+            </div>
+        </section>
+
+        <!-- Core objectives -->
+        <section v-if="site.objectives.length" id="objectives" class="border-y border-vx-line/20 bg-vx-band py-20 sm:py-24">
+            <div class="section-shell">
+                <p class="eyebrow">{{ x['objectives.eyebrow'] }}</p>
+                <h2 class="mt-4 max-w-3xl display-title">{{ x['objectives.title'] }}</h2>
+
+                <div class="mt-12 grid gap-5 md:grid-cols-2">
+                    <article
+                        v-for="(item, index) in site.objectives"
+                        :key="item.id"
+                        class="vx-card vx-card-hover flex flex-col overflow-hidden sm:flex-row"
+                    >
+                        <div class="h-44 shrink-0 bg-vx-elevated sm:h-auto sm:w-2/5">
+                            <img v-if="item.image_url" :src="item.image_url" :alt="item.title" class="h-full w-full object-cover" />
+                            <div v-else class="flex h-full items-center justify-center font-display text-5xl text-vx-accent/60">
+                                0{{ index + 1 }}
+                            </div>
+                        </div>
+                        <div class="p-6">
+                            <p class="font-mono text-[0.68rem] text-vx-accent">0{{ index + 1 }}</p>
+                            <h3 class="mt-2 font-display text-xl font-medium leading-snug text-vx-ink">{{ item.title }}</h3>
+                            <p class="mt-3 text-sm leading-relaxed text-vx-muted">{{ item.body }}</p>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- Mission & vision -->
+        <section id="mission" class="py-20 sm:py-24">
+            <div class="section-shell grid gap-5 lg:grid-cols-2">
+                <div class="vx-card p-6 sm:p-8">
+                    <h2 class="border-b border-vx-line/20 pb-5 font-display text-3xl font-medium text-vx-ink">
+                        {{ x['mission.title'] }}
+                    </h2>
+                    <ul class="mt-6 space-y-4">
+                        <li v-for="point in site.missionPoints" :key="point.id" class="flex gap-3 text-sm leading-relaxed text-vx-muted">
+                            <span class="mt-1.5 h-2 w-2 shrink-0 rotate-45 bg-vx-accent" aria-hidden="true" />
+                            <span>{{ point.title }}</span>
                         </li>
                     </ul>
                 </div>
-                <div>
-                    <p class="eyebrow text-gold-soft">{{ t('home.achievements.eyebrow') }}</p>
-                    <h2 class="mt-3 font-display text-4xl font-semibold sm:text-5xl">
-                        {{ t('home.achievements.title') }}
+
+                <div class="vx-card p-6 sm:p-8">
+                    <h2 class="border-b border-vx-line/20 pb-5 font-display text-3xl font-medium text-vx-ink">
+                        {{ x['vision.title'] }}
                     </h2>
-                    <div class="mt-8 grid grid-cols-2 gap-4">
-                        <div
-                            v-for="item in achievements"
-                            :key="item.label"
-                            class="border border-white/10 bg-white/[0.04] p-5"
+                    <p class="mt-6 font-display text-xl font-medium leading-relaxed text-vx-ink">
+                        “{{ x['vision.text'] }}”
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Leadership -->
+        <section v-if="site.leaders.length" id="leadership" class="pb-20 sm:pb-24">
+            <div class="section-shell grid gap-5 lg:grid-cols-2">
+                <article v-for="(leader, index) in site.leaders" :key="leader.id" class="vx-card p-6 sm:p-8">
+                    <p v-if="leaderLabel(index)" class="vx-mono-label">{{ leaderLabel(index) }}</p>
+
+                    <div class="mt-6 flex items-center gap-4">
+                        <img
+                            v-if="leader.image_url"
+                            :src="leader.image_url"
+                            :alt="leader.title"
+                            class="h-20 w-20 shrink-0 rounded-full object-cover ring-2 ring-vx-accent/50"
+                        />
+                        <span
+                            v-else
+                            class="flex h-20 w-20 shrink-0 items-center justify-center rounded-full border border-vx-line/50 bg-vx-elevated font-display text-2xl text-vx-accent"
                         >
-                            <p class="font-display text-4xl font-semibold text-gold-soft">
-                                {{ item.value }}
-                            </p>
-                            <p class="mt-2 text-xs uppercase tracking-[0.16em] text-ivory/60">
-                                {{ item.label }}
-                            </p>
+                            {{ initials(leader.title) }}
+                        </span>
+                        <div>
+                            <h3 class="font-display text-2xl font-medium text-vx-ink">{{ leader.title }}</h3>
+                            <p class="mt-1 text-xs font-medium text-vx-accent">{{ leader.subtitle }}</p>
                         </div>
+                    </div>
+
+                    <div class="mt-6 space-y-3 border-s border-vx-line/40 ps-4 text-sm leading-relaxed text-vx-muted">
+                        <p v-for="(line, lineIndex) in paragraphs(leader.body)" :key="lineIndex">{{ line }}</p>
+                    </div>
+
+                    <video
+                        v-if="leader.video_file_url"
+                        :src="leader.video_file_url"
+                        controls
+                        preload="metadata"
+                        class="mt-6 w-full rounded-lg bg-black"
+                    />
+
+                    <a
+                        v-if="leader.video_url"
+                        :href="leader.video_url"
+                        target="_blank"
+                        rel="noopener"
+                        class="vx-btn-outline mt-6"
+                    >
+                        <span aria-hidden="true">▶</span>
+                        {{ x['leadership.watch_video'] }}
+                    </a>
+                </article>
+            </div>
+        </section>
+
+        <!-- Advisory board -->
+        <section id="advisory" class="border-y border-vx-line/20 bg-vx-band py-20 sm:py-24">
+            <div class="section-shell">
+                <p class="eyebrow">{{ x['advisory.eyebrow'] }}</p>
+                <h2 class="mt-4 max-w-3xl display-title">{{ x['advisory.title'] }}</h2>
+
+                <div class="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+                    <component
+                        :is="member?.link_url ? 'a' : 'article'"
+                        v-for="(member, index) in advisorySlots"
+                        :key="member ? member.id : `empty-${index}`"
+                        :href="member?.link_url || undefined"
+                        :target="member?.link_url ? '_blank' : undefined"
+                        rel="noopener"
+                        class="vx-card vx-card-hover flex flex-col items-center p-5 text-center"
+                    >
+                        <img
+                            v-if="member?.image_url"
+                            :src="member.image_url"
+                            :alt="member.title"
+                            class="h-24 w-24 rounded-full object-cover ring-2 ring-vx-accent/40"
+                        />
+                        <span
+                            v-else
+                            class="flex h-24 w-24 items-center justify-center rounded-full border border-dashed border-vx-line/50 bg-vx-bg/50 text-vx-muted"
+                        >
+                            <svg class="h-9 w-9" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M15.75 7.5a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.5 20.1a7.5 7.5 0 0115 0" />
+                            </svg>
+                        </span>
+                        <h3 class="mt-4 font-display text-lg font-medium leading-snug text-vx-ink">
+                            {{ member ? member.title : x['advisory.placeholder'] }}
+                        </h3>
+                        <p v-if="member?.subtitle" class="mt-1 text-xs leading-relaxed text-vx-muted">{{ member.subtitle }}</p>
+                    </component>
+                </div>
+            </div>
+        </section>
+
+        <!-- Previous experiences -->
+        <section id="programs" class="py-20 sm:py-24">
+            <div class="section-shell">
+                <p class="eyebrow">{{ x['experience.eyebrow'] }}</p>
+                <h2 class="mt-4 max-w-3xl display-title">{{ x['experience.title'] }}</h2>
+
+                <div v-if="site.certifications.length" class="mt-12">
+                    <h3 class="vx-mono-label">{{ x['experience.certifications'] }}</h3>
+
+                    <div class="mt-5 grid gap-5 lg:grid-cols-2">
+                        <article
+                            v-for="(program, index) in site.certifications"
+                            :key="program.id"
+                            class="vx-card flex flex-col overflow-hidden"
+                        >
+                            <div v-if="program.image_url" class="flex h-48 items-center justify-center vx-logo-tile p-4">
+                                <img :src="program.image_url" :alt="program.title" class="h-full w-full object-contain" />
+                            </div>
+                            <div class="flex flex-1 flex-col p-6">
+                                <p class="font-mono text-[0.68rem] text-vx-accent">A.{{ index + 1 }}</p>
+                                <h4 class="mt-2 font-display text-xl font-medium leading-snug text-vx-ink">{{ program.title }}</h4>
+                                <p v-if="program.subtitle" class="mt-2 text-xs font-medium text-vx-accent">{{ program.subtitle }}</p>
+                                <p v-if="program.body" class="mt-3 text-sm leading-relaxed text-vx-muted">{{ program.body }}</p>
+
+                                <video
+                                    v-if="program.video_file_url"
+                                    :src="program.video_file_url"
+                                    controls
+                                    preload="metadata"
+                                    class="mt-5 w-full rounded-lg bg-black"
+                                />
+                                <a
+                                    v-else-if="program.video_url"
+                                    :href="program.video_url"
+                                    target="_blank"
+                                    rel="noopener"
+                                    class="vx-btn-outline mt-5 !px-4 !py-2 !text-xs"
+                                >
+                                    ▶ {{ x['leadership.watch_video'] }}
+                                </a>
+
+                                <div v-if="program.waves.length" class="mt-5 flex flex-wrap gap-2">
+                                    <component
+                                        :is="waveHref(wave) ? 'a' : 'span'"
+                                        v-for="wave in program.waves"
+                                        :key="wave.id"
+                                        :href="waveHref(wave) || undefined"
+                                        :target="waveHref(wave) ? '_blank' : undefined"
+                                        rel="noopener"
+                                        class="rounded-full border border-vx-line/40 px-3 py-1 text-xs font-medium text-vx-ink transition"
+                                        :class="waveHref(wave) ? 'hover:border-vx-accent hover:text-vx-accent' : ''"
+                                    >
+                                        {{ wave.title }}
+                                    </component>
+                                </div>
+
+                                <a
+                                    v-if="program.link_url"
+                                    :href="program.link_url"
+                                    target="_blank"
+                                    rel="noopener"
+                                    class="mt-auto pt-6 text-xs font-semibold uppercase tracking-[0.14em] text-vx-accent rtl:tracking-normal"
+                                >
+                                    {{ x['experience.visit'] }} →
+                                </a>
+                            </div>
+                        </article>
+                    </div>
+                </div>
+
+                <div v-if="site.trainings.length" class="mt-14">
+                    <h3 class="vx-mono-label">{{ x['experience.training'] }}</h3>
+
+                    <div class="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+                        <article
+                            v-for="(program, index) in site.trainings"
+                            :key="program.id"
+                            class="vx-card vx-card-hover flex flex-col overflow-hidden"
+                        >
+                            <div v-if="program.image_url" class="aspect-[4/3] vx-logo-tile">
+                                <img :src="program.image_url" :alt="program.title" class="h-full w-full object-contain" />
+                            </div>
+                            <div class="flex flex-1 flex-col p-5">
+                                <p class="font-mono text-[0.68rem] text-vx-accent">B.{{ index + 1 }}</p>
+                                <h4 class="mt-2 font-display text-lg font-medium leading-snug text-vx-ink">{{ program.title }}</h4>
+                                <p v-if="program.body" class="mt-2 text-xs leading-relaxed text-vx-muted">{{ program.body }}</p>
+                                <a
+                                    v-if="program.link_url"
+                                    :href="program.link_url"
+                                    target="_blank"
+                                    rel="noopener"
+                                    class="vx-btn-primary mt-auto !px-4 !py-2 !text-xs"
+                                >
+                                    {{ x['experience.reserve'] }}
+                                </a>
+                            </div>
+                        </article>
                     </div>
                 </div>
             </div>
         </section>
 
-        <section id="schools" class="py-20 sm:py-24">
+        <!-- International recognition -->
+        <section v-if="site.recognitions.length" id="recognition" class="border-y border-vx-line/20 bg-vx-band py-20 sm:py-24">
             <div class="section-shell">
-                <div class="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
-                    <div class="max-w-2xl">
-                        <p class="eyebrow">{{ t('home.schools.eyebrow') }}</p>
-                        <h2 class="mt-3 display-title">{{ t('home.schools.title') }}</h2>
-                        <div class="gold-rule mt-5" />
+                <p class="eyebrow">{{ x['recognition.eyebrow'] }}</p>
+                <h2 class="mt-4 max-w-3xl display-title">{{ x['recognition.title'] }}</h2>
+
+                <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                    <component
+                        :is="item.link_url ? 'a' : 'article'"
+                        v-for="item in site.recognitions"
+                        :key="item.id"
+                        :href="item.link_url || undefined"
+                        :target="item.link_url ? '_blank' : undefined"
+                        rel="noopener"
+                        class="vx-card vx-card-hover flex flex-col items-center p-6 text-center"
+                    >
+                        <div class="flex h-28 w-full items-center justify-center rounded-lg vx-logo-tile p-4">
+                            <img v-if="item.image_url" :src="item.image_url" :alt="item.title" class="h-full max-w-full object-contain" />
+                            <span v-else class="font-display text-3xl text-navy">{{ item.title }}</span>
+                        </div>
+                        <h3 class="mt-4 font-display text-xl font-medium text-vx-ink">{{ item.title }}</h3>
+                        <p class="mt-1 text-xs leading-relaxed text-vx-muted">{{ item.subtitle }}</p>
+                    </component>
+                </div>
+            </div>
+        </section>
+
+        <!-- Success partners -->
+        <section v-if="site.partners.length" id="partners" class="py-20 sm:py-24">
+            <div class="section-shell">
+                <p class="eyebrow">{{ x['partners.eyebrow'] }}</p>
+                <h2 class="mt-4 max-w-3xl display-title">{{ x['partners.title'] }}</h2>
+
+                <div class="mt-10 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
+                    <component
+                        :is="partner.link_url ? 'a' : 'article'"
+                        v-for="partner in site.partners"
+                        :key="partner.id"
+                        :href="partner.link_url || undefined"
+                        :target="partner.link_url ? '_blank' : undefined"
+                        rel="noopener"
+                        class="vx-card vx-card-hover flex flex-col items-center p-4 text-center"
+                    >
+                        <div class="flex h-24 w-full items-center justify-center rounded-lg vx-logo-tile p-3">
+                            <img
+                                v-if="partner.image_url"
+                                :src="partner.image_url"
+                                :alt="partner.title"
+                                class="h-full max-w-full object-contain"
+                            />
+                        </div>
+                        <h3 class="mt-3 text-xs font-semibold leading-snug text-vx-ink">{{ partner.title }}</h3>
+                    </component>
+                </div>
+            </div>
+        </section>
+
+        <!-- Schools -->
+        <section v-if="site.schools.length" id="schools" class="border-y border-vx-line/20 bg-vx-band py-20 sm:py-24">
+            <div class="section-shell">
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                    <div>
+                        <p class="eyebrow">{{ x['programs.eyebrow'] }}</p>
+                        <h2 class="mt-4 max-w-3xl display-title">{{ x['programs.schools_title'] }}</h2>
                     </div>
                     <Link
                         :href="route('schools.index')"
-                        class="text-sm font-semibold text-teal transition hover:text-navy"
+                        class="text-xs font-semibold uppercase tracking-[0.14em] text-vx-accent transition hover:text-vx-accent-hover rtl:tracking-normal"
                     >
                         {{ t('home.schools.view_all') }}
                     </Link>
                 </div>
 
-                <div class="mt-12 grid gap-4 md:grid-cols-2">
+                <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     <Link
-                        v-for="school in schools"
-                        :key="school.code"
+                        v-for="(school, index) in site.schools"
+                        :key="school.id"
                         :href="route('schools.show', school.slug)"
-                        class="group border border-navy/10 bg-white p-6 transition duration-300 hover:border-teal/50 hover:shadow-[0_24px_50px_-36px_rgba(14,43,83,0.55)] sm:p-7"
+                        class="vx-card vx-card-hover group flex flex-col p-5"
                     >
-                        <div class="flex items-start gap-4">
-                            <span
-                                class="flex h-11 w-11 shrink-0 items-center justify-center border border-gold/40 font-display text-lg text-navy transition group-hover:bg-navy group-hover:text-gold-soft"
-                            >
-                                {{ school.code }}
-                            </span>
-                            <div>
-                                <h3 class="font-display text-2xl font-semibold text-navy">
-                                    {{ school.name }}
-                                </h3>
-                                <p class="mt-2 text-sm leading-relaxed text-navy-muted">
-                                    {{ school.blurb }}
-                                </p>
-                            </div>
-                        </div>
+                        <p class="font-mono text-[0.68rem] text-vx-accent">0{{ index + 1 }}</p>
+                        <h3 class="mt-3 font-display text-xl font-medium leading-snug text-vx-ink">{{ school.title }}</h3>
+                        <p class="mt-3 text-xs leading-relaxed text-vx-muted">{{ school.body }}</p>
                     </Link>
                 </div>
             </div>
         </section>
 
-        <section id="programs" class="bg-ivory-warm py-20 sm:py-24">
-            <div class="section-shell grid gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:gap-14">
-                <div>
-                    <p class="eyebrow">{{ t('home.programs.eyebrow') }}</p>
-                    <h2 class="mt-3 display-title">{{ t('home.programs.title') }}</h2>
-                    <div class="gold-rule mt-5" />
-                    <p class="mt-5 body-copy">{{ t('home.programs.text') }}</p>
-                    <div class="mt-7 space-y-3 text-sm text-navy-muted">
-                        <p>
-                            <span class="font-semibold text-navy">{{ t('home.programs.director') }}</span>
-                            · {{ t('home.programs.director_value') }}
-                        </p>
-                        <p>
-                            <span class="font-semibold text-navy">{{ t('home.programs.speakers') }}</span>
-                            · {{ t('home.programs.speakers_value') }}
-                        </p>
-                        <p>
-                            <span class="font-semibold text-navy">{{ t('home.programs.credentials') }}</span>
-                            · {{ t('home.programs.credentials_value') }}
-                        </p>
-                    </div>
-                </div>
-
-                <div class="grid gap-3 sm:grid-cols-2">
-                    <div
-                        v-for="item in programItems"
-                        :key="item"
-                        class="border border-navy/10 bg-white px-5 py-5"
-                    >
-                        <p class="font-display text-xl font-semibold text-navy">{{ item }}</p>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <section class="py-20 sm:py-24">
-            <div class="section-shell">
-                <div class="max-w-2xl">
-                    <p class="eyebrow">{{ t('home.services.eyebrow') }}</p>
-                    <h2 class="mt-3 display-title">{{ t('home.services.title') }}</h2>
-                    <div class="gold-rule mt-5" />
-                </div>
-                <div class="mt-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    <article
-                        v-for="service in services"
-                        :key="service.title"
-                        class="border-t-2 border-teal bg-white p-6"
-                    >
-                        <h3 class="font-display text-2xl font-semibold text-navy">
-                            {{ service.title }}
-                        </h3>
-                        <p class="mt-3 text-sm leading-relaxed text-navy-muted">
-                            {{ service.text }}
-                        </p>
-                    </article>
-                </div>
-            </div>
-        </section>
-
-        <section class="border-y border-navy/10 bg-white py-20 sm:py-24">
-            <div class="section-shell grid gap-12 lg:grid-cols-2">
-                <div>
-                    <p class="eyebrow">{{ t('home.trust.eyebrow') }}</p>
-                    <h2 class="mt-3 display-title">{{ t('home.trust.title') }}</h2>
-                    <p class="mt-5 body-copy">{{ t('home.trust.text') }}</p>
-                </div>
-                <div>
-                    <p class="eyebrow">{{ t('home.alliance.eyebrow') }}</p>
-                    <h2 class="mt-3 display-title">{{ t('home.alliance.title') }}</h2>
-                    <p class="mt-5 body-copy">{{ t('home.alliance.text') }}</p>
-                    <div class="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                        <div
-                            v-for="n in 6"
-                            :key="n"
-                            class="flex h-14 items-center justify-center border border-dashed border-navy/15 bg-ivory text-[0.65rem] uppercase tracking-[0.14em] text-navy-muted"
-                        >
-                            {{ t('home.alliance.partner', { n }) }}
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <section id="news" class="py-20 sm:py-24">
-            <div class="section-shell">
-                <div class="max-w-2xl">
-                    <p class="eyebrow">{{ t('home.news.eyebrow') }}</p>
-                    <h2 class="mt-3 display-title">{{ t('home.news.title') }}</h2>
-                    <div class="gold-rule mt-5" />
-                </div>
-
-                <div class="mt-10 divide-y divide-navy/10 border-y border-navy/10">
-                    <article
-                        v-for="item in news"
-                        :key="item.title"
-                        class="grid gap-2 py-6 sm:grid-cols-[110px_1fr_130px] sm:items-center sm:gap-4"
-                    >
-                        <span class="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-teal">
-                            {{ item.tag }}
-                        </span>
-                        <h3 class="font-display text-2xl font-semibold text-navy">
-                            {{ item.title }}
-                        </h3>
-                        <p class="text-sm text-navy-muted sm:text-end">{{ item.date }}</p>
-                    </article>
-                </div>
-            </div>
-        </section>
-
-        <section id="contact" class="bg-navy py-20 text-ivory sm:py-24">
+        <!-- Contact -->
+        <section id="contact" class="vx-on-dark border-t border-vx-line/20 bg-vx-band py-20 sm:py-24">
             <div class="section-shell grid gap-10 lg:grid-cols-[1fr_1.05fr] lg:gap-14">
                 <div>
-                    <p class="eyebrow text-teal-soft">{{ t('home.contact.eyebrow') }}</p>
-                    <h2 class="mt-3 font-display text-4xl font-semibold sm:text-5xl">
-                        {{ t('home.contact.title') }}
-                    </h2>
-                    <p class="mt-5 max-w-md text-base leading-relaxed text-ivory/65">
-                        {{ t('home.contact.text') }}
-                    </p>
-                    <div class="mt-7 space-y-2 text-sm text-ivory/70">
-                        <p>admissions@vertex-academy.com</p>
-                        <p>experts@vertex-academy.com</p>
+                    <p class="eyebrow">{{ x['contact.eyebrow'] }}</p>
+                    <h2 class="mt-4 display-title">{{ x['contact.title'] }}</h2>
+                    <p class="mt-5 max-w-md body-copy">{{ x['contact.text'] }}</p>
+                    <div class="mt-7 space-y-2 font-mono text-xs text-vx-muted" dir="ltr">
+                        <p>{{ x['contact.email_1'] }}</p>
+                        <p>{{ x['contact.email_2'] }}</p>
                     </div>
-                    <Link
-                        v-if="canRegister"
-                        :href="route('register')"
-                        class="mt-8 inline-flex rounded-sm bg-gold px-6 py-3 text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-navy-deep transition hover:bg-gold-bright"
-                    >
+                    <Link v-if="canRegister" :href="route('register')" class="vx-btn-primary mt-8">
                         {{ t('home.contact.create_account') }}
                     </Link>
                 </div>
 
-                <form class="grid gap-4 border border-white/10 bg-white/[0.04] p-6 sm:grid-cols-2 sm:p-8" @submit.prevent>
+                <form class="vx-card grid gap-4 p-6 sm:grid-cols-2 sm:p-8" @submit.prevent>
                     <label class="block">
-                        <span class="text-[0.65rem] uppercase tracking-[0.16em] text-ivory/50">{{ t('home.contact.name') }}</span>
-                        <input
-                            type="text"
-                            class="mt-2 w-full border-0 border-b border-white/20 bg-transparent px-0 py-2 text-ivory placeholder:text-ivory/25 focus:border-gold focus:ring-0"
-                            :placeholder="t('home.contact.name_ph')"
-                        />
+                        <span class="vx-mono-label !text-vx-muted">{{ t('home.contact.name') }}</span>
+                        <input type="text" class="vx-input mt-2" :placeholder="t('home.contact.name_ph')" />
                     </label>
                     <label class="block">
-                        <span class="text-[0.65rem] uppercase tracking-[0.16em] text-ivory/50">{{ t('home.contact.email') }}</span>
-                        <input
-                            type="email"
-                            class="mt-2 w-full border-0 border-b border-white/20 bg-transparent px-0 py-2 text-ivory placeholder:text-ivory/25 focus:border-gold focus:ring-0"
-                            :placeholder="t('home.contact.email_ph')"
-                        />
+                        <span class="vx-mono-label !text-vx-muted">{{ t('home.contact.email') }}</span>
+                        <input type="email" class="vx-input mt-2" :placeholder="t('home.contact.email_ph')" />
                     </label>
                     <label class="block sm:col-span-2">
-                        <span class="text-[0.65rem] uppercase tracking-[0.16em] text-ivory/50">{{ t('home.contact.message') }}</span>
-                        <textarea
-                            rows="4"
-                            class="mt-2 w-full border-0 border-b border-white/20 bg-transparent px-0 py-2 text-ivory placeholder:text-ivory/25 focus:border-gold focus:ring-0"
-                            :placeholder="t('home.contact.message_ph')"
-                        />
+                        <span class="vx-mono-label !text-vx-muted">{{ t('home.contact.message') }}</span>
+                        <textarea rows="4" class="vx-input mt-2" :placeholder="t('home.contact.message_ph')" />
                     </label>
                     <div class="sm:col-span-2">
-                        <button
-                            type="submit"
-                            class="rounded-sm border border-gold/45 px-6 py-3 text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-gold-soft transition hover:bg-gold hover:text-navy-deep"
-                        >
+                        <button type="submit" class="vx-btn-primary">
                             {{ t('home.contact.send') }}
                         </button>
                     </div>

@@ -24,6 +24,7 @@ class RolePermissions
                 Permission::ManageEnrollments,
                 Permission::ManageNews,
                 Permission::ManageSchools,
+                Permission::ManageSiteContent,
                 Permission::ViewReports,
                 Permission::UpdateOwnProfile,
             ],

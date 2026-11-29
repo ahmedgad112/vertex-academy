@@ -3,6 +3,7 @@ import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
 import LanguageSwitcher from '@/Components/LanguageSwitcher.vue';
+import ThemeToggle from '@/Components/ThemeToggle.vue';
 import { useLang } from '@/Composables/useLang';
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
@@ -29,21 +30,21 @@ const mobileOpen = ref(false);
 const accent = computed(() => {
     if (props.portal === 'admin') {
         return {
-            sidebar: 'bg-navy',
-            chip: 'bg-gold/20 text-gold-soft',
+            sidebar: 'vx-on-dark bg-vx-band',
+            chip: 'bg-vx-accent/15 text-vx-accent',
         };
     }
 
     if (props.portal === 'instructor') {
         return {
-            sidebar: 'bg-teal-dark',
-            chip: 'bg-teal-mist text-teal-dark',
+            sidebar: 'vx-on-dark bg-vx-band',
+            chip: 'bg-vx-accent/10 text-vx-accent',
         };
     }
 
     return {
-        sidebar: 'bg-navy-soft',
-        chip: 'bg-white/10 text-gold-soft',
+        sidebar: 'vx-on-dark bg-vx-band',
+        chip: 'bg-vx-accent/10 text-vx-accent',
     };
 });
 
@@ -51,19 +52,19 @@ const isActive = (match) => route().current(match);
 </script>
 
 <template>
-    <div class="min-h-screen bg-ivory" :dir="direction">
+    <div class="min-h-screen bg-vx-bg text-vx-ink" :dir="direction">
         <div class="lg:flex">
             <aside
-                class="hidden w-72 shrink-0 flex-col text-ivory lg:flex lg:min-h-screen ltr:border-e rtl:border-s border-white/5"
+                class="hidden w-72 shrink-0 flex-col text-vx-ink lg:flex lg:min-h-screen ltr:border-e rtl:border-s border-vx-line/20"
                 :class="accent.sidebar"
             >
-                <div class="flex items-center gap-3 border-b border-white/10 px-6 py-6">
-                    <span class="h-11 w-11 overflow-hidden rounded-full ring-1 ring-gold/35">
+                <div class="flex items-center gap-3 border-b border-vx-line/20 px-6 py-6">
+                    <span class="h-11 w-11 overflow-hidden rounded-full ring-1 ring-vx-accent/50">
                         <ApplicationLogo />
                     </span>
                     <div>
-                        <p class="font-display text-xl font-semibold leading-none">Vertex</p>
-                        <p class="mt-1 text-[0.65rem] uppercase tracking-[0.2em] text-gold-soft">
+                        <p class="font-display text-xl font-medium uppercase leading-none tracking-[0.25em] rtl:tracking-normal">Vertex</p>
+                        <p class="mt-1.5 font-mono text-[0.62rem] uppercase tracking-[0.18em] text-vx-accent rtl:tracking-normal">
                             {{ title }}
                         </p>
                     </div>
@@ -74,21 +75,21 @@ const isActive = (match) => route().current(match);
                         v-for="link in links"
                         :key="link.href"
                         :href="link.href"
-                        class="flex items-center rounded-sm px-3 py-2.5 text-sm transition"
+                        class="flex items-center rounded-md px-3 py-2.5 text-sm transition"
                         :class="
                             isActive(link.match)
-                                ? 'bg-white/10 text-gold-soft'
-                                : 'text-ivory/75 hover:bg-white/5 hover:text-ivory'
+                                ? 'bg-vx-accent/15 text-vx-accent'
+                                : 'text-vx-muted hover:bg-vx-elevated hover:text-vx-ink'
                         "
                     >
                         {{ link.label }}
                     </Link>
                 </nav>
 
-                <div class="border-t border-white/10 px-6 py-5">
+                <div class="border-t border-vx-line/20 px-6 py-5">
                     <Link
                         :href="route('home')"
-                        class="text-xs uppercase tracking-[0.18em] text-teal-soft transition hover:text-gold-soft"
+                        class="text-xs uppercase tracking-[0.18em] text-vx-accent transition hover:text-vx-accent-hover rtl:tracking-normal"
                     >
                         <span aria-hidden="true" class="inline-block rtl:rotate-180">←</span>
                         {{ t('nav.public_site') }}
@@ -97,13 +98,13 @@ const isActive = (match) => route().current(match);
             </aside>
 
             <div class="min-w-0 flex-1">
-                <nav class="border-b border-navy/10 bg-white">
+                <nav class="border-b border-vx-line/20 bg-vx-surface">
                     <div class="flex h-16 items-center justify-between px-4 sm:px-6 lg:px-8">
                         <div class="flex items-center gap-3 lg:hidden">
                             <span class="h-9 w-9 overflow-hidden rounded-full">
                                 <ApplicationLogo />
                             </span>
-                            <p class="font-display text-lg font-semibold text-navy">{{ title }}</p>
+                            <p class="font-display text-lg font-medium text-vx-ink">{{ title }}</p>
                         </div>
 
                         <div class="hidden lg:flex lg:items-center lg:gap-3">
@@ -113,19 +114,19 @@ const isActive = (match) => route().current(match);
                             >
                                 {{ page.props.auth.user.role_label }}
                             </span>
-                            <p class="text-sm text-navy-muted">
+                            <p class="text-sm text-vx-muted">
                                 {{ page.props.auth.user.name }}
                             </p>
                         </div>
 
                         <div class="flex items-center gap-2">
-                            <LanguageSwitcher solid compact />
+                            <ThemeToggle />`n                            <LanguageSwitcher />
 
                             <Dropdown align="right" width="48">
                                 <template #trigger>
                                     <button
                                         type="button"
-                                        class="inline-flex items-center rounded-sm border border-navy/10 bg-ivory px-3 py-2 text-sm font-medium text-navy"
+                                        class="inline-flex h-9 items-center rounded-md border border-vx-line/30 px-3 text-sm font-medium text-vx-ink transition hover:border-vx-accent"
                                     >
                                         {{ t('nav.account') }}
                                     </button>
@@ -140,7 +141,7 @@ const isActive = (match) => route().current(match);
 
                             <button
                                 type="button"
-                                class="inline-flex h-10 w-10 items-center justify-center rounded-sm border border-navy/10 text-navy lg:hidden"
+                                class="inline-flex h-9 w-9 items-center justify-center rounded-md border border-vx-line/30 text-vx-ink lg:hidden"
                                 @click="mobileOpen = !mobileOpen"
                             >
                                 <span class="sr-only">Menu</span>
@@ -149,12 +150,12 @@ const isActive = (match) => route().current(match);
                         </div>
                     </div>
 
-                    <div v-if="mobileOpen" class="border-t border-navy/10 px-4 py-3 lg:hidden">
+                    <div v-if="mobileOpen" class="border-t border-vx-line/20 px-4 py-3 lg:hidden">
                         <Link
                             v-for="link in links"
                             :key="link.href"
                             :href="link.href"
-                            class="block rounded-sm px-3 py-2 text-sm text-navy"
+                            class="block rounded-md px-3 py-2 text-sm text-vx-ink"
                             @click="mobileOpen = false"
                         >
                             {{ link.label }}
@@ -162,7 +163,7 @@ const isActive = (match) => route().current(match);
                     </div>
                 </nav>
 
-                <header v-if="$slots.header" class="border-b border-navy/10 bg-white">
+                <header v-if="$slots.header" class="border-b border-vx-line/20 bg-vx-surface/60">
                     <div class="px-4 py-6 sm:px-6 lg:px-8">
                         <slot name="header" />
                     </div>

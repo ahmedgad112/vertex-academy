@@ -2,7 +2,10 @@
 
 use App\Http\Controllers\Admin\CourseController as AdminCourseController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\SiteContentController as AdminSiteContentController;
+use App\Http\Controllers\Admin\SiteItemController as AdminSiteItemController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Instructor\CourseController as InstructorCourseController;
 use App\Http\Controllers\Instructor\DashboardController as InstructorDashboardController;
 use App\Http\Controllers\LocaleController;
@@ -14,14 +17,8 @@ use App\Http\Controllers\Student\EnrollmentController;
 use App\Http\Controllers\Student\LibraryController;
 use App\Support\Portal;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
-Route::get('/', function () {
-    return Inertia::render('Home', [
-        'canLogin' => Route::has('login'),
-        'canRegister' => Route::has('register'),
-    ]);
-})->name('home');
+Route::get('/', HomeController::class)->name('home');
 
 Route::post('/locale/{locale}', [LocaleController::class, 'update'])
     ->name('locale.update');
@@ -103,6 +100,18 @@ Route::middleware('auth')->group(function () {
                 Route::get('/courses/{course}/edit', [AdminCourseController::class, 'edit'])->name('courses.edit');
                 Route::put('/courses/{course}', [AdminCourseController::class, 'update'])->name('courses.update');
                 Route::delete('/courses/{course}', [AdminCourseController::class, 'destroy'])->name('courses.destroy');
+            });
+
+            Route::middleware('permission:manage_site_content')->prefix('site')->name('site.')->group(function () {
+                Route::get('/', [AdminSiteContentController::class, 'index'])->name('index');
+                Route::get('/texts', [AdminSiteContentController::class, 'editTexts'])->name('texts.edit');
+                Route::put('/texts', [AdminSiteContentController::class, 'updateTexts'])->name('texts.update');
+                Route::get('/sections/{section}', [AdminSiteItemController::class, 'index'])->name('items.index');
+                Route::get('/sections/{section}/create', [AdminSiteItemController::class, 'create'])->name('items.create');
+                Route::post('/sections/{section}', [AdminSiteItemController::class, 'store'])->name('items.store');
+                Route::get('/items/{item}/edit', [AdminSiteItemController::class, 'edit'])->name('items.edit');
+                Route::put('/items/{item}', [AdminSiteItemController::class, 'update'])->name('items.update');
+                Route::delete('/items/{item}', [AdminSiteItemController::class, 'destroy'])->name('items.destroy');
             });
         });
 });
