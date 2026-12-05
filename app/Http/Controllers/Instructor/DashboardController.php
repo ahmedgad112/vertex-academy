@@ -17,11 +17,11 @@ class DashboardController extends Controller
         $instructorId = $request->user()->id;
 
         $courseIds = Course::query()
-            ->where('instructor_id', $instructorId)
+            ->taughtBy($instructorId)
             ->pluck('id');
 
         $courses = Course::query()
-            ->where('instructor_id', $instructorId)
+            ->taughtBy($instructorId)
             ->withCount('enrollments')
             ->latest()
             ->take(5)
@@ -36,7 +36,7 @@ class DashboardController extends Controller
             'stats' => [
                 'courses' => $courseIds->count(),
                 'published' => Course::query()
-                    ->where('instructor_id', $instructorId)
+                    ->taughtBy($instructorId)
                     ->where('status', 'published')
                     ->count(),
                 'students' => Enrollment::query()

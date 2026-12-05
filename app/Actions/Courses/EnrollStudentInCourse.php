@@ -13,15 +13,33 @@ use Illuminate\Validation\ValidationException;
 
 class EnrollStudentInCourse
 {
-    public function handle(User $student, Course $course, bool $confirmPayment = false): Enrollment
-    {
-        if ($course->status !== CourseStatus::Published) {
+    /**
+     * Enroll a student in a course.
+     *
+     * When `$asAdmin` is true, unpublished (non-archived) courses are allowed and
+     * paid courses are unlocked immediately without checkout.
+     */
+    public function handle(
+        User $student,
+        Course $course,
+        bool $confirmPayment = false,
+        bool $asAdmin = false,
+    ): Enrollment {
+        if ($asAdmin) {
+            if ($course->status === CourseStatus::Archived) {
+                throw ValidationException::withMessages([
+                    'course' => __('admin.courses.enroll.archived'),
+                ]);
+            }
+
+            $confirmPayment = true;
+        } elseif ($course->status !== CourseStatus::Published) {
             throw ValidationException::withMessages([
                 'course' => 'This course is not available for enrollment.',
             ]);
         }
 
-        return DB::transaction(function () use ($student, $course, $confirmPayment) {
+        return DB::transaction(function () use ($student, $course, $confirmPayment, $asAdmin) {
             $enrollment = Enrollment::query()->firstOrNew([
                 'user_id' => $student->id,
                 'course_id' => $course->id,
@@ -29,6 +47,14 @@ class EnrollStudentInCourse
 
             if ($enrollment->exists && $enrollment->isUnlocked()) {
                 return $enrollment;
+            }
+
+            $holdsSeat = $enrollment->exists && $enrollment->status !== EnrollmentStatus::Cancelled;
+
+            if (! $holdsSeat && ! $course->hasAvailableSeats()) {
+                throw ValidationException::withMessages([
+                    'course' => 'This course is full.',
+                ]);
             }
 
             if ($course->isFree()) {
@@ -58,7 +84,7 @@ class EnrollStudentInCourse
                 'status' => EnrollmentStatus::Active,
                 'amount_paid_cents' => $course->price_cents,
                 'currency' => $course->currency,
-                'payment_reference' => 'PAY-'.Str::upper(Str::random(10)),
+                'payment_reference' => ($asAdmin ? 'ADMIN-' : 'PAY-').Str::upper(Str::random(10)),
                 'paid_at' => now(),
                 'unlocked_at' => now(),
             ])->save();

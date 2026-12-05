@@ -2,14 +2,12 @@
 
 namespace App\Http\Controllers\Instructor;
 
-use App\Enums\CourseStatus;
-use App\Enums\CourseType;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Admin\StoreCourseRequest;
-use App\Http\Requests\Admin\UpdateCourseRequest;
 use App\Models\Course;
+use App\Models\CourseWeek;
+use App\Models\User;
+use App\Support\CourseContentPresenter;
 use App\Support\CoursePresenter;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -17,13 +15,16 @@ use Inertia\Response;
 
 class CourseController extends Controller
 {
+    /**
+     * List only the courses the admin assigned to the signed-in instructor.
+     */
     public function index(Request $request): Response
     {
         Gate::authorize('viewAny', Course::class);
 
         $courses = Course::query()
-            ->where('instructor_id', $request->user()->id)
-            ->withCount('enrollments')
+            ->taughtBy($request->user()->id)
+            ->withCount(['enrollments', 'weeks'])
             ->latest()
             ->paginate(12)
             ->withQueryString()
@@ -31,109 +32,52 @@ class CourseController extends Controller
 
         return Inertia::render('Instructor/Courses/Index', [
             'courses' => $courses,
-            'types' => $this->typeOptions(),
         ]);
-    }
-
-    public function create(): Response
-    {
-        Gate::authorize('create', Course::class);
-
-        return Inertia::render('Instructor/Courses/Form', [
-            'course' => null,
-            'types' => $this->typeOptions(),
-            'statuses' => $this->statusOptions(),
-        ]);
-    }
-
-    public function store(StoreCourseRequest $request): RedirectResponse
-    {
-        $validated = $request->validated();
-        $type = CourseType::from($validated['type']);
-        $status = CourseStatus::from($validated['status']);
-        $price = (float) ($validated['price'] ?? 0);
-
-        Course::create([
-            'instructor_id' => $request->user()->id,
-            'title' => $validated['title'],
-            'summary' => $validated['summary'] ?? null,
-            'description' => $validated['description'] ?? null,
-            'type' => $type,
-            'status' => $status,
-            'price_cents' => $type === CourseType::Free ? 0 : (int) round($price * 100),
-            'currency' => strtoupper($validated['currency']),
-            'duration_hours' => $validated['duration_hours'] ?? null,
-            'level' => $validated['level'] ?? null,
-            'published_at' => $status === CourseStatus::Published ? now() : null,
-        ]);
-
-        return redirect()
-            ->route('instructor.courses.index')
-            ->with('success', 'Course created successfully.');
-    }
-
-    public function edit(Course $course): Response
-    {
-        Gate::authorize('update', $course);
-
-        return Inertia::render('Instructor/Courses/Form', [
-            'course' => [
-                ...CoursePresenter::toArray($course),
-                'price' => $course->price_cents / 100,
-            ],
-            'types' => $this->typeOptions(),
-            'statuses' => $this->statusOptions(),
-        ]);
-    }
-
-    public function update(UpdateCourseRequest $request, Course $course): RedirectResponse
-    {
-        Gate::authorize('update', $course);
-
-        $validated = $request->validated();
-        $type = CourseType::from($validated['type']);
-        $status = CourseStatus::from($validated['status']);
-        $price = (float) ($validated['price'] ?? 0);
-
-        $course->update([
-            'title' => $validated['title'],
-            'summary' => $validated['summary'] ?? null,
-            'description' => $validated['description'] ?? null,
-            'type' => $type,
-            'status' => $status,
-            'price_cents' => $type === CourseType::Free ? 0 : (int) round($price * 100),
-            'currency' => strtoupper($validated['currency']),
-            'duration_hours' => $validated['duration_hours'] ?? null,
-            'level' => $validated['level'] ?? null,
-            'published_at' => $status === CourseStatus::Published
-                ? ($course->published_at ?? now())
-                : null,
-        ]);
-
-        return redirect()
-            ->route('instructor.courses.index')
-            ->with('success', 'Course updated successfully.');
     }
 
     /**
-     * @return list<array{value: string, label: string}>
+     * Content workspace of an assigned course. The instructor gets the full
+     * content of the weeks he created; weeks created by co-instructors are
+     * returned as locked placeholders without any lectures or files.
      */
-    protected function typeOptions(): array
+    public function show(Request $request, Course $course): Response
     {
-        return collect(CourseType::cases())->map(fn (CourseType $type) => [
-            'value' => $type->value,
-            'label' => $type->label(),
-        ])->all();
+        Gate::authorize('manageContent', $course);
+
+        $user = $request->user();
+
+        $course->load(['instructor', 'weeks.owner']);
+
+        $course->weeks->each(fn (CourseWeek $week) => $week->setRelation('course', $course));
+
+        $course->weeks
+            ->filter(fn (CourseWeek $week) => $user->can('manage', $week))
+            ->load('lectures.materials');
+
+        return Inertia::render('Instructor/Courses/Manage', [
+            'course' => CoursePresenter::toArray($course),
+            'weeks' => $course->weeks
+                ->map(fn (CourseWeek $week) => $this->weekPayload($user, $week))
+                ->values(),
+            'maxUpload' => CourseContentPresenter::maxUploadLabel(),
+        ]);
     }
 
     /**
-     * @return list<array{value: string, label: string}>
+     * @return array<string, mixed>
      */
-    protected function statusOptions(): array
+    protected function weekPayload(User $user, CourseWeek $week): array
     {
-        return collect(CourseStatus::cases())->map(fn (CourseStatus $status) => [
-            'value' => $status->value,
-            'label' => $status->label(),
-        ])->all();
+        if (! $user->can('manage', $week)) {
+            return [
+                'id' => $week->id,
+                'title' => $week->title,
+                'owner_name' => $week->owner?->name,
+                'locked' => true,
+                'lectures' => [],
+            ];
+        }
+
+        return CourseContentPresenter::week($week);
     }
 }

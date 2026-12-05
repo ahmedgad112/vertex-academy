@@ -3,7 +3,6 @@
 namespace App\Policies;
 
 use App\Enums\Permission;
-use App\Enums\UserRole;
 use App\Models\User;
 
 class UserPolicy
@@ -38,7 +37,7 @@ class UserPolicy
             return false;
         }
 
-        if ($model->role === UserRole::Admin && $this->activeAdminCount() <= 1) {
+        if ($model->isAdmin() && $this->activeAdminCount() <= 1) {
             return false;
         }
 
@@ -48,7 +47,7 @@ class UserPolicy
     protected function activeAdminCount(): int
     {
         return User::query()
-            ->where('role', UserRole::Admin)
+            ->whereHas('roleDefinition', fn ($query) => $query->where('base_role', 'admin'))
             ->where('is_active', true)
             ->count();
     }

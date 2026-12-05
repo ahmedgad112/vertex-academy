@@ -34,7 +34,7 @@ const destroyItem = (item) => {
                     <h2 class="mt-1 font-display text-3xl font-semibold text-vx-ink">{{ section.label }}</h2>
                     <p class="mt-1 text-sm text-vx-muted">{{ section.description }}</p>
                 </div>
-                <Link :href="route('admin.site.items.create', section.value)" class="vx-btn-primary">Add new</Link>
+                <Link v-if="!section.retired" :href="route('admin.site.items.create', section.value)" class="vx-btn vx-btn-primary">Add new</Link>
             </div>
         </template>
 
@@ -42,6 +42,10 @@ const destroyItem = (item) => {
             <div v-if="page.props.flash?.success" class="vx-card mb-5 border-vx-accent/40 px-4 py-3 text-sm text-vx-ink">
                 {{ page.props.flash.success }}
             </div>
+
+            <p v-if="section.retired" class="vx-card mb-5 p-4 text-sm text-vx-muted">
+                This section moved to the schools and programs tables. These rows are kept for the divisions and waves that hang under them and can no longer be edited here.
+            </p>
 
             <p v-if="!items.length" class="vx-card p-6 text-sm text-vx-muted">Nothing here yet. Use “Add new” to create the first item.</p>
 
@@ -69,7 +73,7 @@ const destroyItem = (item) => {
                         </div>
                     </div>
 
-                    <div class="flex shrink-0 gap-4">
+                    <div v-if="!section.retired" class="flex shrink-0 gap-4">
                         <Link :href="route('admin.site.items.edit', item.id)" class="text-xs font-semibold uppercase tracking-[0.12em] text-vx-accent">
                             Edit
                         </Link>

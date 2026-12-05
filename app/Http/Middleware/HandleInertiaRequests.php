@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Impersonation;
 use App\Support\Locale;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -43,13 +44,27 @@ class HandleInertiaRequests extends Middleware
                     'id' => $user->id,
                     'name' => $user->name,
                     'email' => $user->email,
-                    'role' => $user->role->value,
-                    'role_label' => $user->role->label(),
+                    'photo_url' => $user->photoUrl(),
+                    'role' => $user->roleKey(),
+                    'role_label' => $user->roleLabel(),
                     'is_active' => $user->is_active,
                     'portal' => $user->portalRouteName(),
                     'permissions' => $user->permissionValues(),
                 ] : null,
             ],
+            'impersonation' => function () use ($request) {
+                if (! Impersonation::active($request)) {
+                    return null;
+                }
+
+                $impersonator = Impersonation::impersonator($request);
+
+                return [
+                    'active' => true,
+                    'impersonator_name' => $impersonator?->name,
+                    'leave_url' => route('impersonation.leave'),
+                ];
+            },
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
             ],

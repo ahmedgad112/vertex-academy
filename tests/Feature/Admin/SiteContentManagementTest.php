@@ -254,6 +254,6 @@ class SiteContentManagementTest extends TestCase
 
     public function test_guests_are_redirected_to_login(): void
     {
-        $this->get(route('admin.site.index'))->assertRedirect(route('login'));
+        $this->get(route('admin.site.index'))->assertRedirect(route('admin.login'));
     }
 }

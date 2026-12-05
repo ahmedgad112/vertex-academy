@@ -10,17 +10,26 @@ export function useAdminLinks() {
 
     const links = computed(() => {
         const items = [
-            { label: t('portal.overview'), href: route('admin.dashboard'), match: 'admin.dashboard' },
-            { label: t('portal.courses'), href: route('admin.courses.index'), match: 'admin.courses.*' },
+            { label: t('portal.overview'), href: route('admin.dashboard'), match: 'admin.dashboard', group: 'academy', icon: 'overview' },
+            { label: t('portal.courses'), href: route('admin.courses.index'), match: 'admin.courses.*', group: 'academy', icon: 'courses' },
         ];
 
+        if (permissions.value.includes('manage_courses')) {
+            items.push({ label: 'Batches', href: route('admin.batches.index'), match: 'admin.batches.*', group: 'academy', icon: 'batches' });
+        }
+
+        if (permissions.value.includes('manage_certificates')) {
+            items.push({ label: 'Certificates', href: route('admin.certificates.index'), match: 'admin.certificates.*', group: 'academy', icon: 'certificates' });
+        }
+
         if (permissions.value.includes('manage_site_content')) {
-            items.push({ label: t('portal.site'), href: route('admin.site.index'), match: 'admin.site.*' });
+            items.push({ label: t('portal.site'), href: route('admin.site.index'), match: 'admin.site.*', group: 'management', icon: 'site' });
         }
 
         items.push(
-            { label: t('portal.users'), href: route('admin.users.index'), match: 'admin.users.*' },
-            { label: t('portal.profile'), href: route('profile.edit'), match: 'profile.*' },
+            { label: 'Users', href: route('admin.users.index'), match: 'admin.users.index', group: 'management', icon: 'users' },
+            { label: 'Course applicants', href: route('admin.users.applicants'), match: 'admin.users.applicants*', group: 'management', icon: 'users' },
+            { label: 'Roles', href: route('admin.users.roles.index'), match: 'admin.users.roles.*', group: 'management', icon: 'users' },
         );
 
         return items;

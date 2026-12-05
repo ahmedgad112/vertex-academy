@@ -32,8 +32,15 @@ class UpdateCourseRequest extends FormRequest
             'price' => ['nullable', 'numeric', 'min:0'],
             'currency' => ['required', 'string', 'size:3'],
             'duration_hours' => ['nullable', 'integer', 'min:1', 'max:1000'],
+            'capacity' => ['nullable', 'integer', 'min:1', 'max:100000'],
+            'starts_at' => ['nullable', 'date'],
+            'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
             'level' => ['nullable', 'string', 'max:50'],
             'instructor_id' => ['nullable', 'exists:users,id'],
+            'instructor_ids' => ['nullable', 'array'],
+            'instructor_ids.*' => ['integer', 'distinct', 'exists:users,id'],
+            'cover' => ['nullable', 'file', 'max:10240', 'mimes:jpg,jpeg,png,webp,heic,heif'],
+            'remove_cover' => ['sometimes', 'boolean'],
         ];
     }
 }

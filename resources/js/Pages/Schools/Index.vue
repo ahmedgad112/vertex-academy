@@ -98,7 +98,7 @@ const x = computed(() => props.site.texts);
                                 :href="webinar.link_url"
                                 target="_blank"
                                 rel="noopener"
-                                class="vx-btn-outline mt-4 !px-4 !py-2 !text-xs"
+                                class="vx-btn vx-btn-sm vx-btn-outline mt-4"
                             >
                                 {{ t('schools.register') }}
                             </a>

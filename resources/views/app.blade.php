@@ -17,7 +17,13 @@
             (function () {
                 try {
                     var stored = localStorage.getItem('vertex-theme');
-                    document.documentElement.setAttribute('data-theme', stored === 'light' ? 'light' : 'dark');
+                    var theme = 'dark';
+                    if (stored === 'light' || stored === 'dark') {
+                        theme = stored;
+                    } else if (stored === 'auto') {
+                        theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                    }
+                    document.documentElement.setAttribute('data-theme', theme);
                 } catch (e) {}
             })();
         </script>

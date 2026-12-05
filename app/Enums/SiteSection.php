@@ -59,6 +59,21 @@ enum SiteSection: string
         };
     }
 
+    /**
+     * Retired sections moved to their own tables (schools and programs). Their old rows stay for
+     * the divisions and waves that hang under them, but the website no longer reads their content.
+     */
+    public function isRetired(): bool
+    {
+        return match ($this) {
+            self::Schools,
+            self::CertificationPrograms,
+            self::TrainingPrograms,
+            self::ShortCourses => true,
+            default => false,
+        };
+    }
+
     public function parent(): ?self
     {
         return match ($this) {

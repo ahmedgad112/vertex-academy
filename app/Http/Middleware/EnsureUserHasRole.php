@@ -2,7 +2,7 @@
 
 namespace App\Http\Middleware;
 
-use App\Enums\UserRole;
+use App\Enums\Permission;
 use App\Support\Portal;
 use Closure;
 use Illuminate\Http\Request;
@@ -21,12 +21,24 @@ class EnsureUserHasRole
             abort(403);
         }
 
-        $allowed = collect($roles)->map(fn (string $role) => UserRole::from($role));
+        $allowed = collect($roles);
 
-        if (! $allowed->contains($user->role)) {
+        if (! $allowed->contains($user->role) && ! $this->matchesPortalAccess($user, $allowed->all())) {
             return redirect()->route(Portal::homeRoute($user));
         }
 
         return $next($request);
+    }
+
+    /**
+     * Custom roles can still enter a portal when they have its access permission.
+     *
+     * @param  list<string>  $allowed
+     */
+    private function matchesPortalAccess($user, array $allowed): bool
+    {
+        return (in_array('admin', $allowed, true) && $user->hasPermission(Permission::AccessAdminPortal))
+            || (in_array('instructor', $allowed, true) && $user->hasPermission(Permission::AccessInstructorPortal))
+            || (in_array('student', $allowed, true) && $user->hasPermission(Permission::AccessStudentPortal));
     }
 }

@@ -1,8 +1,11 @@
 <script setup>
+import AppButton from '@/Components/AppButton.vue';
+import ViewModeToggle from '@/Components/ViewModeToggle.vue';
 import PortalLayout from '@/Layouts/PortalLayout.vue';
 import { useAdminLinks } from '@/Composables/useAdminLinks';
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { useListViewMode } from '@/Composables/useListViewMode';
+import { useLang } from '@/Composables/useLang';
+import { Head, router, usePage } from '@inertiajs/vue3';
 
 const props = defineProps({
     courses: Object,
@@ -11,8 +14,9 @@ const props = defineProps({
 });
 
 const page = usePage();
-
 const { links } = useAdminLinks();
+const { t } = useLang();
+const { viewMode } = useListViewMode('admin.courses');
 
 const filterType = (type) => {
     router.get(route('admin.courses.index'), { type: type || undefined }, { preserveState: true, replace: true });
@@ -31,15 +35,10 @@ const destroyCourse = (course) => {
         <template #header>
             <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                    <p class="text-xs font-semibold uppercase tracking-[0.2em] text-gold-muted">Catalog</p>
+                    <p class="text-xs font-semibold uppercase tracking-[0.2em] text-gold-muted rtl:tracking-normal">Catalog</p>
                     <h2 class="mt-1 font-display text-3xl font-semibold text-navy">Courses</h2>
                 </div>
-                <Link
-                    :href="route('admin.courses.create')"
-                    class="inline-flex rounded-sm bg-navy px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-ivory"
-                >
-                    Add course
-                </Link>
+                <AppButton :href="route('admin.courses.create')" size="sm">Add course</AppButton>
             </div>
         </template>
 
@@ -48,28 +47,24 @@ const destroyCourse = (course) => {
                 {{ page.props.flash.success }}
             </div>
 
-            <div class="mb-5 flex flex-wrap gap-2">
-                <button
-                    type="button"
-                    class="rounded-sm px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.14em]"
-                    :class="!filters.type ? 'bg-navy text-ivory' : 'border border-navy/15 text-navy'"
-                    @click="filterType(null)"
-                >
-                    All
-                </button>
-                <button
-                    v-for="type in types"
-                    :key="type.value"
-                    type="button"
-                    class="rounded-sm px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.14em]"
-                    :class="filters.type === type.value ? 'bg-navy text-ivory' : 'border border-navy/15 text-navy'"
-                    @click="filterType(type.value)"
-                >
-                    {{ type.label }}
-                </button>
+            <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div class="flex flex-wrap gap-2">
+                    <AppButton variant="tab" :active="!filters.type" @click="filterType(null)">All</AppButton>
+                    <AppButton
+                        v-for="type in types"
+                        :key="type.value"
+                        variant="tab"
+                        :active="filters.type === type.value"
+                        @click="filterType(type.value)"
+                    >
+                        {{ type.label }}
+                    </AppButton>
+                </div>
+
+                <ViewModeToggle v-model="viewMode" />
             </div>
 
-            <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <div v-if="viewMode === 'cards'" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 <article
                     v-for="course in courses.data"
                     :key="course.id"
@@ -87,15 +82,52 @@ const destroyCourse = (course) => {
                         <span class="font-semibold text-navy">{{ course.price_label }}</span>
                         <span class="text-navy-muted">{{ course.students_count || 0 }} students</span>
                     </div>
-                    <div class="mt-4 flex gap-3">
-                        <Link :href="route('admin.courses.edit', course.id)" class="text-xs font-semibold uppercase tracking-[0.12em] text-teal">
+                    <div class="mt-4 grid grid-cols-3 gap-2">
+                        <AppButton :href="route('admin.courses.edit', course.id)" variant="soft" size="sm" class="w-full">
                             Edit
-                        </Link>
-                        <button type="button" class="text-xs font-semibold uppercase tracking-[0.12em] text-red-700" @click="destroyCourse(course)">
+                        </AppButton>
+                        <AppButton variant="danger-ghost" size="sm" class="w-full" @click="destroyCourse(course)">
                             Delete
-                        </button>
+                        </AppButton>
+                        <AppButton :href="route('admin.courses.show', course.id)" size="sm" class="w-full">
+                            Open
+                        </AppButton>
                     </div>
                 </article>
+            </div>
+
+            <div v-else class="overflow-x-auto border border-navy/10 bg-white">
+                <table class="min-w-full divide-y divide-navy/10 text-start text-sm">
+                    <thead class="bg-ivory">
+                        <tr>
+                            <th class="px-4 py-3 font-semibold text-navy">{{ t('applicants.course') }}</th>
+                            <th class="px-4 py-3 font-semibold text-navy">Type</th>
+                            <th class="px-4 py-3 font-semibold text-navy">{{ t('applicants.course_status') }}</th>
+                            <th class="px-4 py-3 font-semibold text-navy">Price</th>
+                            <th class="px-4 py-3 font-semibold text-navy">Students</th>
+                            <th class="px-4 py-3 font-semibold text-navy">{{ t('applicants.action') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-navy/10">
+                        <tr v-for="course in courses.data" :key="course.id">
+                            <td class="px-4 py-3">
+                                <p class="font-medium text-navy">{{ course.title }}</p>
+                                <p class="text-xs text-navy-muted line-clamp-1">{{ course.summary }}</p>
+                            </td>
+                            <td class="px-4 py-3 text-navy-muted">{{ course.type_label }}</td>
+                            <td class="px-4 py-3 text-navy-muted">{{ course.status_label }}</td>
+                            <td class="px-4 py-3 text-navy-muted">{{ course.price_label }}</td>
+                            <td class="px-4 py-3 text-navy-muted">{{ course.students_count || 0 }}</td>
+                            <td class="px-4 py-3">
+                                <div class="flex flex-wrap gap-2">
+                                    <AppButton :href="route('admin.courses.show', course.id)" variant="ghost" size="sm">Open</AppButton>
+                                    <AppButton :href="route('admin.courses.edit', course.id)" variant="soft" size="sm">Edit</AppButton>
+                                    <AppButton variant="danger-ghost" size="sm" @click="destroyCourse(course)">Delete</AppButton>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
         </div>
     </PortalLayout>

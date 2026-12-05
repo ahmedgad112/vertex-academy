@@ -4,13 +4,14 @@ namespace App\Support;
 
 use App\Enums\Permission;
 use App\Enums\UserRole;
+use App\Models\Role;
 
 class RolePermissions
 {
     /**
      * @return list<Permission>
      */
-    public static function for(UserRole $role): array
+    public static function defaultsFor(UserRole $role): array
     {
         return match ($role) {
             UserRole::Admin => [
@@ -25,6 +26,7 @@ class RolePermissions
                 Permission::ManageNews,
                 Permission::ManageSchools,
                 Permission::ManageSiteContent,
+                Permission::ManageCertificates,
                 Permission::ViewReports,
                 Permission::UpdateOwnProfile,
             ],
@@ -49,17 +51,35 @@ class RolePermissions
     /**
      * @return list<string>
      */
-    public static function valuesFor(UserRole $role): array
+    public static function defaultValuesFor(UserRole|string $role): array
     {
+        $role = $role instanceof UserRole ? $role : (UserRole::tryFrom($role) ?? UserRole::Student);
+
         return array_map(
             fn (Permission $permission) => $permission->value,
-            self::for($role),
+            self::defaultsFor($role),
         );
     }
 
-    public static function roleHas(UserRole $role, Permission $permission): bool
+    /**
+     * @return list<string>
+     */
+    public static function valuesForRoleKey(string $roleKey): array
     {
-        return in_array($permission, self::for($role), true);
+        $role = Role::query()->where('key', $roleKey)->first();
+
+        if ($role) {
+            return $role->permissionValues();
+        }
+
+        return self::defaultValuesFor($roleKey);
+    }
+
+    public static function roleHas(UserRole|string $role, Permission $permission): bool
+    {
+        $roleKey = $role instanceof UserRole ? $role->value : $role;
+
+        return in_array($permission->value, self::valuesForRoleKey($roleKey), true);
     }
 
     /**
@@ -69,17 +89,32 @@ class RolePermissions
     {
         $matrix = [];
 
-        foreach (UserRole::cases() as $role) {
-            $matrix[$role->value] = array_map(
+        foreach (Role::query()->orderByDesc('is_system')->orderBy('name')->get() as $role) {
+            $matrix[$role->key] = array_map(
                 fn (Permission $permission) => [
                     'value' => $permission->value,
                     'label' => $permission->label(),
                     'group' => $permission->group(),
                 ],
-                self::for($role),
+                array_map(fn (string $permission) => Permission::from($permission), $role->permissionValues()),
             );
         }
 
         return $matrix;
+    }
+
+    /**
+     * @return list<array{value: string, label: string, group: string}>
+     */
+    public static function allPermissions(): array
+    {
+        return array_map(
+            fn (Permission $permission) => [
+                'value' => $permission->value,
+                'label' => $permission->label(),
+                'group' => $permission->group(),
+            ],
+            Permission::cases(),
+        );
     }
 }

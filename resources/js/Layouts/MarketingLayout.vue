@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed } from 'vue';
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
+import ImpersonationBanner from '@/Components/ImpersonationBanner.vue';
 import LanguageSwitcher from '@/Components/LanguageSwitcher.vue';
 import ThemeToggle from '@/Components/ThemeToggle.vue';
 import { useLang } from '@/Composables/useLang';
@@ -18,6 +19,8 @@ const mobileOpen = ref(false);
 const navLinks = computed(() => [
     { label: t('nav.about'), href: '/#about', active: false },
     { label: t('nav.schools'), href: '/schools', active: page.url.startsWith('/schools') },
+    { label: t('nav.courses'), href: '/courses', active: page.url.startsWith('/courses') },
+    { label: t('nav.graduates'), href: '/graduates', active: page.url.startsWith('/graduates') },
     { label: t('nav.programs'), href: '/#programs', active: false },
     { label: t('nav.leadership'), href: '/#leadership', active: false },
     { label: t('nav.news'), href: '/#news', active: false },
@@ -27,6 +30,7 @@ const navLinks = computed(() => [
 
 <template>
     <div class="min-h-screen overflow-x-hidden bg-vx-bg text-vx-ink" :dir="direction">
+        <ImpersonationBanner />
         <header class="sticky top-0 z-50 border-b border-vx-line/20 bg-vx-bg/95 backdrop-blur-md">
             <div class="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
                 <a href="/#top" class="flex min-w-0 items-center gap-3">
@@ -61,7 +65,7 @@ const navLinks = computed(() => [
                     <LanguageSwitcher class="hidden sm:inline-flex" />
 
                     <template v-if="page.props.auth.user">
-                        <Link :href="route('dashboard')" class="vx-btn-primary !py-2 text-[0.8rem]">
+                        <Link :href="route('dashboard')" class="vx-btn vx-btn-sm vx-btn-primary">
                             {{ t('nav.dashboard') }}
                         </Link>
                     </template>
@@ -76,7 +80,7 @@ const navLinks = computed(() => [
                         <Link
                             v-if="canRegister"
                             :href="route('register')"
-                            class="vx-btn-primary !py-2 text-[0.8rem]"
+                            class="vx-btn vx-btn-sm vx-btn-primary"
                         >
                             {{ t('nav.enroll') }}
                         </Link>

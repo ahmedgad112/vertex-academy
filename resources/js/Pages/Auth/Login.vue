@@ -3,13 +3,20 @@ import Checkbox from '@/Components/Checkbox.vue';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
-import PrimaryButton from '@/Components/PrimaryButton.vue';
-import TextInput from '@/Components/TextInput.vue';
+import PasswordInput from '@/Components/PasswordInput.vue';
 import { useLang } from '@/Composables/useLang';
 import { Head, Link, useForm } from '@inertiajs/vue3';
+import { computed } from 'vue';
 
-defineProps({
+const props = defineProps({
+    portal: {
+        type: String,
+        required: true,
+    },
     canResetPassword: {
+        type: Boolean,
+    },
+    canRegister: {
         type: Boolean,
     },
     status: {
@@ -19,52 +26,73 @@ defineProps({
 
 const { t } = useLang();
 
+const isStudent = computed(() => props.portal === 'student');
+
 const form = useForm({
-    email: '',
+    login: '',
     password: '',
     remember: false,
 });
 
 const submit = () => {
-    form.post(route('login'), {
+    form.post(route(`${props.portal}.login`), {
         onFinish: () => form.reset('password'),
     });
 };
+
+const otherPortals = computed(() =>
+    ['student', 'instructor', 'admin']
+        .filter((portal) => portal !== props.portal)
+        .map((portal) => ({
+            portal,
+            label: t(`portal.${portal}`),
+            href: route(`${portal}.login`),
+        })),
+);
 </script>
 
 <template>
     <GuestLayout>
-        <Head :title="t('auth.login.title')" />
+        <Head :title="t(`auth.login.title_${portal}`)" />
 
-        <div v-if="status" class="mb-4 text-sm font-medium text-green-600">
+        <div class="mb-6">
+            <p class="vx-mono-label">{{ t(`portal.${portal}`) }}</p>
+            <h1 class="mt-2 font-display text-3xl font-semibold text-vx-ink">
+                {{ t(`auth.login.heading_${portal}`) }}
+            </h1>
+            <p class="mt-2 text-base text-vx-muted">{{ t(`auth.login.lead_${portal}`) }}</p>
+        </div>
+
+        <div v-if="status" class="mb-4 text-sm font-medium text-vx-accent">
             {{ status }}
         </div>
 
-        <form @submit.prevent="submit">
+        <form class="space-y-4" @submit.prevent="submit">
             <div>
-                <InputLabel for="email" :value="t('auth.login.email')" />
+                <InputLabel for="login" :value="isStudent ? t('auth.login.identifier') : t('auth.login.email')" />
 
-                <TextInput
-                    id="email"
-                    type="email"
-                    class="mt-1 block w-full"
-                    v-model="form.email"
+                <input
+                    id="login"
+                    v-model="form.login"
+                    :type="isStudent ? 'text' : 'email'"
+                    class="vx-input mt-1 block"
                     required
                     autofocus
                     autocomplete="username"
+                    :placeholder="isStudent ? t('auth.login.identifier_ph') : ''"
                 />
+                <p v-if="isStudent" class="mt-1.5 text-sm text-vx-muted">{{ t('auth.login.identifier_hint') }}</p>
 
-                <InputError class="mt-2" :message="form.errors.email" />
+                <InputError class="mt-2" :message="form.errors.login" />
             </div>
 
-            <div class="mt-4">
+            <div>
                 <InputLabel for="password" :value="t('auth.login.password')" />
 
-                <TextInput
+                <PasswordInput
                     id="password"
-                    type="password"
-                    class="mt-1 block w-full"
                     v-model="form.password"
+                    class="vx-input mt-1 block"
                     required
                     autocomplete="current-password"
                 />
@@ -72,30 +100,42 @@ const submit = () => {
                 <InputError class="mt-2" :message="form.errors.password" />
             </div>
 
-            <div class="mt-4 block">
-                <label class="flex items-center">
-                    <Checkbox name="remember" v-model:checked="form.remember" />
-                    <span class="ms-2 text-sm text-gray-600">{{ t('auth.login.remember') }}</span>
-                </label>
-            </div>
+            <label class="flex items-center">
+                <Checkbox name="remember" v-model:checked="form.remember" />
+                <span class="ms-2 text-sm text-vx-muted">{{ t('auth.login.remember') }}</span>
+            </label>
 
-            <div class="mt-4 flex items-center justify-end">
+            <button type="submit" class="vx-btn vx-btn-primary w-full" :class="{ 'opacity-50': form.processing }" :disabled="form.processing">
+                {{ t('auth.login.submit') }}
+            </button>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
                 <Link
                     v-if="canResetPassword"
                     :href="route('password.request')"
-                    class="rounded-md text-sm text-gray-600 underline hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-navy focus:ring-offset-2"
+                    class="text-vx-muted underline transition hover:text-vx-accent"
                 >
                     {{ t('auth.login.forgot') }}
                 </Link>
 
-                <PrimaryButton
-                    class="ms-4"
-                    :class="{ 'opacity-25': form.processing }"
-                    :disabled="form.processing"
+                <Link
+                    v-if="canRegister"
+                    :href="route('register')"
+                    class="font-semibold text-vx-accent transition hover:text-vx-accent-hover"
                 >
-                    {{ t('auth.login.submit') }}
-                </PrimaryButton>
+                    {{ t('auth.login.create_account') }}
+                </Link>
             </div>
         </form>
+
+        <div class="mt-8 border-t border-vx-line/30 pt-4 text-center text-sm text-vx-muted">
+            <span>{{ t('auth.login.other_portals') }}</span>
+            <template v-for="(other, index) in otherPortals" :key="other.portal">
+                <span v-if="index > 0"> · </span>
+                <Link :href="other.href" class="ms-1 font-semibold text-vx-accent transition hover:text-vx-accent-hover">
+                    {{ other.label }}
+                </Link>
+            </template>
+        </div>
     </GuestLayout>
 </template>

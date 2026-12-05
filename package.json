@@ -22,5 +22,9 @@
     },
     "optionalDependencies": {
         "@laravel/multiplex": "^0.4.1"
+    },
+    "dependencies": {
+        "pdfjs-dist": "^6.5.438",
+        "qrcode": "^1.5.4"
     }
 }

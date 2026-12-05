@@ -3,6 +3,7 @@ import PortalLayout from '@/Layouts/PortalLayout.vue';
 import { useAdminLinks } from '@/Composables/useAdminLinks';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
+import PasswordInput from '@/Components/PasswordInput.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
@@ -108,9 +109,8 @@ const submit = () => {
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div>
                             <InputLabel for="password" :value="isEditing ? 'New password (optional)' : 'Password'" />
-                            <TextInput
+                            <PasswordInput
                                 id="password"
-                                type="password"
                                 v-model="form.password"
                                 class="mt-1 block w-full"
                                 :required="!isEditing"
@@ -120,9 +120,8 @@ const submit = () => {
                         </div>
                         <div>
                             <InputLabel for="password_confirmation" value="Confirm password" />
-                            <TextInput
+                            <PasswordInput
                                 id="password_confirmation"
-                                type="password"
                                 v-model="form.password_confirmation"
                                 class="mt-1 block w-full"
                                 :required="!isEditing"

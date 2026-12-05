@@ -26,6 +26,7 @@ class SiteContentController extends Controller
                 'label' => $section->label(),
                 'description' => $section->description(),
                 'count' => (int) ($counts[$section->value] ?? 0),
+                'retired' => $section->isRetired(),
             ])->all(),
         ]);
     }

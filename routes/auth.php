@@ -17,10 +17,17 @@ Route::middleware('guest')->group(function () {
 
     Route::post('register', [RegisteredUserController::class, 'store']);
 
-    Route::get('login', [AuthenticatedSessionController::class, 'create'])
+    Route::get('login', [AuthenticatedSessionController::class, 'chooser'])
         ->name('login');
 
-    Route::post('login', [AuthenticatedSessionController::class, 'store']);
+    foreach (['student', 'instructor', 'admin'] as $portal) {
+        Route::get("{$portal}/login", [AuthenticatedSessionController::class, 'create'])
+            ->defaults('portal', $portal)
+            ->name("{$portal}.login");
+
+        Route::post("{$portal}/login", [AuthenticatedSessionController::class, 'store'])
+            ->defaults('portal', $portal);
+    }
 
     Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])
         ->name('password.request');

@@ -1,21 +1,16 @@
 <script setup>
+import FlashMessage from '@/Components/FlashMessage.vue';
 import PortalLayout from '@/Layouts/PortalLayout.vue';
-import PrimaryButton from '@/Components/PrimaryButton.vue';
-import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { useLang } from '@/Composables/useLang';
+import { useStudentLinks } from '@/Composables/usePortalLinks';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 
 const props = defineProps({
     course: Object,
 });
 
-const page = usePage();
-
-const links = computed(() => [
-    { label: 'My Desk', href: route('student.dashboard'), match: 'student.dashboard' },
-    { label: 'Browse Courses', href: route('student.courses.index'), match: 'student.courses.*' },
-    { label: 'My Library', href: route('student.library'), match: 'student.library' },
-    { label: 'Profile', href: route('profile.edit'), match: 'profile.*' },
-]);
+const { t } = useLang();
+const { links } = useStudentLinks();
 
 const form = useForm({});
 
@@ -25,37 +20,35 @@ const pay = () => {
 </script>
 
 <template>
-    <Head title="Checkout" />
+    <Head :title="t('student.checkout.title')" />
 
-    <PortalLayout portal="student" title="Student Portal" :links="links">
+    <PortalLayout portal="student" :title="t('portal.student')" :links="links">
         <template #header>
-            <h2 class="font-display text-3xl font-semibold text-navy">Checkout</h2>
+            <h2 class="font-display text-3xl font-semibold text-vx-ink">{{ t('student.checkout.title') }}</h2>
         </template>
 
         <div class="px-4 py-8 sm:px-6 lg:px-8">
-            <div v-if="page.props.flash?.success" class="mb-5 border border-teal/30 bg-teal-mist px-4 py-3 text-sm text-teal-dark">
-                {{ page.props.flash.success }}
-            </div>
+            <FlashMessage />
 
-            <div class="mx-auto max-w-xl border border-navy/10 bg-white p-6">
-                <p class="text-xs font-semibold uppercase tracking-[0.16em] text-teal">{{ course.type_label }}</p>
-                <h3 class="mt-2 font-display text-3xl font-semibold text-navy">{{ course.title }}</h3>
-                <p class="mt-3 text-sm text-navy-muted">{{ course.summary }}</p>
+            <div class="vx-card mx-auto max-w-xl p-6">
+                <p class="vx-mono-label">{{ course.type_label }}</p>
+                <h3 class="mt-2 font-display text-3xl font-semibold text-vx-ink">{{ course.title }}</h3>
+                <p v-if="course.summary" class="mt-3 text-sm text-vx-muted">{{ course.summary }}</p>
 
-                <div class="mt-6 flex items-center justify-between border-t border-navy/10 pt-4">
-                    <span class="text-navy-muted">Total</span>
-                    <span class="font-display text-3xl font-semibold text-navy">{{ course.price_label }}</span>
+                <div class="mt-6 flex items-center justify-between border-t border-vx-line/20 pt-4">
+                    <span class="text-vx-muted">{{ t('student.checkout.total') }}</span>
+                    <span class="font-display text-3xl font-semibold text-vx-ink">{{ course.price_label }}</span>
                 </div>
 
-                <p class="mt-4 text-xs text-navy-muted">
-                    Demo checkout: confirming payment unlocks the course in your library (Udemy-style access).
-                </p>
+                <p class="mt-4 text-xs text-vx-muted">{{ t('student.checkout.note') }}</p>
 
                 <div class="mt-6 flex items-center justify-between gap-3">
-                    <Link :href="route('student.courses.show', course.slug)" class="text-sm underline">Back</Link>
-                    <PrimaryButton :disabled="form.processing" @click="pay">
-                        Pay & unlock
-                    </PrimaryButton>
+                    <Link :href="route('student.courses.show', course.slug)" class="text-sm text-vx-muted underline transition hover:text-vx-accent">
+                        {{ t('student.checkout.back') }}
+                    </Link>
+                    <button type="button" class="vx-btn vx-btn-primary" :class="{ 'opacity-50': form.processing }" :disabled="form.processing" @click="pay">
+                        {{ t('student.checkout.pay') }}
+                    </button>
                 </div>
             </div>
         </div>

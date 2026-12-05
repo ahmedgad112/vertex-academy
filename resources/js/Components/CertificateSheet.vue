@@ -1,0 +1,257 @@
+<script setup>
+import { CERTIFICATE_LAYOUT as LAYOUT, resolveQrLayout, resolveTextLayout, resolveVisibleElements } from '@/Composables/certificateLayout';
+import { loadCertificateDesign } from '@/Composables/certificateDesign';
+import { certificateQrDataUrl } from '@/Composables/useCertificateQr';
+import { useLang } from '@/Composables/useLang';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+
+const props = defineProps({
+    name: { type: String, required: true },
+    serial: { type: String, required: true },
+    course: { type: String, default: '' },
+    verifyUrl: { type: String, default: '' },
+    designUrl: { type: String, default: null },
+    qr: { type: Object, default: null },
+    namePosition: { type: Object, default: null },
+    coursePosition: { type: Object, default: null },
+    elements: { type: Object, default: null },
+    showQr: { type: Boolean, default: true },
+});
+
+const { t } = useLang();
+
+/**
+ * An uploaded design (PDF) replaces the default template as the background. It is drawn as an
+ * image once pdf.js has rendered its first page; the text and the QR code sit on top of it.
+ */
+const designImage = ref('');
+const designFailed = ref(false);
+
+watch(
+    () => props.designUrl,
+    async (url) => {
+        designImage.value = '';
+        designFailed.value = false;
+
+        if (!url) {
+            return;
+        }
+
+        try {
+            designImage.value = (await loadCertificateDesign(url)).dataUrl;
+        } catch (error) {
+            console.error(error);
+            designFailed.value = true;
+        }
+    },
+    { immediate: true },
+);
+
+const sheetStyle = computed(() => {
+    if (!props.designUrl) {
+        return {};
+    }
+
+    return designImage.value
+        ? { backgroundImage: `url(${designImage.value})` }
+        : { backgroundImage: 'none', backgroundColor: '#ffffff' };
+});
+
+/**
+ * Which of the name, the course title and the QR code the design shows (all of them by default),
+ * and where the name and the course title sit (the built-in place unless the design moved them).
+ */
+const visible = computed(() => resolveVisibleElements(props.elements));
+const nameLayout = computed(() => resolveTextLayout('name', props.namePosition));
+const courseLayout = computed(() => resolveTextLayout('course', props.coursePosition));
+
+const boxStyle = (layout) => ({
+    left: `${layout.left * 100}%`,
+    top: `${layout.top * 100}%`,
+    width: `${layout.width * 100}%`,
+    height: `${layout.height * 100}%`,
+});
+
+const NAME_FULL_SIZE = LAYOUT.name.fontSize * 100;
+const NAME_MIN_SCALE = LAYOUT.name.minScale;
+
+const nameBox = ref(null);
+const nameText = ref(null);
+const nameScale = ref(1);
+
+const nameStyle = computed(() => ({
+    ...boxStyle(nameLayout.value),
+    fontSize: `${(NAME_FULL_SIZE * nameLayout.value.scale * nameScale.value).toFixed(3)}cqw`,
+}));
+
+/**
+ * Fit the name to the space between the two ornaments.
+ * Text width grows linearly with the font size, so the width the name would need at the full
+ * size is read from the current render and the font is scaled to the available width.
+ * Works for any script, so long Latin names and Arabic names shrink the same way.
+ */
+const fitName = async () => {
+    await nextTick();
+
+    if (!nameBox.value || !nameText.value || nameBox.value.clientWidth === 0) {
+        return;
+    }
+
+    const neededAtFullSize = nameText.value.scrollWidth / nameScale.value;
+    const scale = Math.min(1, nameBox.value.clientWidth / neededAtFullSize);
+
+    nameScale.value = Math.max(NAME_MIN_SCALE, scale);
+};
+
+let observer = null;
+
+onMounted(() => {
+    fitName();
+    document.fonts?.ready.then(fitName);
+});
+
+/**
+ * The name box comes and goes when the design switches the name on or off, so the size observer
+ * follows whichever element is currently there.
+ */
+watch(
+    nameBox,
+    (element) => {
+        if (typeof ResizeObserver === 'undefined') {
+            return;
+        }
+
+        observer ??= new ResizeObserver(fitName);
+        observer.disconnect();
+
+        if (element) {
+            observer.observe(element);
+            fitName();
+        }
+    },
+    { flush: 'post' },
+);
+
+onBeforeUnmount(() => observer?.disconnect());
+
+watch(() => props.name, fitName);
+
+/**
+ * The QR code opens the public page of the student, so anyone can see how many certificates
+ * the academy issued to him.
+ */
+const qrSrc = ref('');
+
+watch(
+    () => props.verifyUrl,
+    async (url) => {
+        qrSrc.value = url ? await certificateQrDataUrl(url) : '';
+    },
+    { immediate: true },
+);
+
+const qrStyle = computed(() => {
+    const layout = resolveQrLayout(props.qr);
+
+    return {
+        left: `${layout.left * 100}%`,
+        top: `${layout.top * 100}%`,
+        width: `${layout.size * 100}cqw`,
+        height: `${layout.size * 100}cqw`,
+    };
+});
+
+/**
+ * The course title fits on two lines at the full font size; longer titles shrink.
+ */
+const FULL_COURSE_SIZE_CHARACTERS = LAYOUT.course.fullSizeCharacters;
+const FULL_COURSE_SIZE = LAYOUT.course.fontSize * 100;
+
+const courseStyle = computed(() => {
+    const length = Array.from(props.course).length;
+    const shrink = length > FULL_COURSE_SIZE_CHARACTERS ? FULL_COURSE_SIZE_CHARACTERS / length : 1;
+
+    return {
+        ...boxStyle(courseLayout.value),
+        fontSize: `${(FULL_COURSE_SIZE * courseLayout.value.scale * shrink).toFixed(3)}cqw`,
+    };
+});
+</script>
+
+<template>
+    <div class="certificate-sheet" :style="sheetStyle">
+        <p v-if="designFailed" class="certificate-design-error">{{ t('certificates.creatifex.design_failed') }}</p>
+        <div v-if="visible.name" ref="nameBox" class="certificate-name" :style="nameStyle">
+            <span ref="nameText" class="certificate-name-text">{{ name }}</span>
+        </div>
+        <div v-if="course && visible.course" class="certificate-course" :style="courseStyle">{{ course }}</div>
+        <div class="certificate-serial">{{ serial }}</div>
+        <img v-if="showQr && visible.qr && qrSrc" class="certificate-qr" :src="qrSrc" :style="qrStyle" alt="" />
+    </div>
+</template>
+
+<style scoped>
+.certificate-sheet {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 841.89 / 595.28;
+    container-type: inline-size;
+    background: url('/images/certificates/attendance-template.jpg') center / 100% 100% no-repeat;
+    color: #182446;
+    font-family: Georgia, 'Times New Roman', 'Traditional Arabic', Amiri, serif;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+}
+
+.certificate-name {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    text-transform: uppercase;
+    overflow: hidden;
+}
+
+.certificate-name-text {
+    white-space: nowrap;
+}
+
+.certificate-course {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.2;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #5e1924;
+}
+
+.certificate-qr {
+    position: absolute;
+    display: block;
+}
+
+.certificate-design-error {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2cqw;
+    color: #b91c1c;
+}
+
+.certificate-serial {
+    position: absolute;
+    left: 30%;
+    right: 30%;
+    top: 91.6%;
+    text-align: center;
+    font-size: 1.6cqw;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+}
+</style>

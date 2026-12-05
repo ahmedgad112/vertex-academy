@@ -30,6 +30,8 @@ class SiteItemController extends Controller
 
     public function create(SiteSection $section): Response
     {
+        $this->abortIfRetired($section);
+
         return Inertia::render('Admin/Site/ItemForm', [
             'section' => $this->sectionPayload($section),
             'item' => null,
@@ -39,6 +41,8 @@ class SiteItemController extends Controller
 
     public function store(StoreSiteItemRequest $request, SiteSection $section): RedirectResponse
     {
+        $this->abortIfRetired($section);
+
         $item = new SiteItem($this->attributes($request, $section));
         $item->section = $section;
         $item->sort_order = $request->validated('sort_order')
@@ -62,6 +66,8 @@ class SiteItemController extends Controller
 
     public function edit(SiteItem $item): Response
     {
+        $this->abortIfRetired($item->section);
+
         return Inertia::render('Admin/Site/ItemForm', [
             'section' => $this->sectionPayload($item->section),
             'item' => [
@@ -83,6 +89,8 @@ class SiteItemController extends Controller
 
     public function update(UpdateSiteItemRequest $request, SiteItem $item): RedirectResponse
     {
+        $this->abortIfRetired($item->section);
+
         $item->fill($this->attributes($request, $item->section));
         $item->sort_order = $request->validated('sort_order') ?? $item->sort_order;
         $item->is_published = $request->boolean('is_published');
@@ -113,6 +121,8 @@ class SiteItemController extends Controller
     public function destroy(Request $request, SiteItem $item): RedirectResponse
     {
         abort_unless($request->user()?->can('manage_site_content'), 403);
+
+        $this->abortIfRetired($item->section);
 
         $section = $item->section;
 
@@ -159,7 +169,17 @@ class SiteItemController extends Controller
             'fields' => $section->fields(),
             'parent' => $section->parent()?->value,
             'parent_label' => $section->parent()?->label(),
+            'retired' => $section->isRetired(),
         ];
+    }
+
+    /**
+     * Schools, certification programs, training programs and short courses live in their own
+     * tables now; editing their old rows would silently change nothing on the website.
+     */
+    private function abortIfRetired(SiteSection $section): void
+    {
+        abort_if($section->isRetired(), 403, 'This section moved to the schools and programs tables and can no longer be edited here.');
     }
 
     /**

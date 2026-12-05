@@ -1,12 +1,13 @@
 <script setup>
-import DangerButton from '@/Components/DangerButton.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import Modal from '@/Components/Modal.vue';
-import SecondaryButton from '@/Components/SecondaryButton.vue';
-import TextInput from '@/Components/TextInput.vue';
+import PasswordInput from '@/Components/PasswordInput.vue';
+import { useLang } from '@/Composables/useLang';
 import { useForm } from '@inertiajs/vue3';
 import { nextTick, ref } from 'vue';
+
+const { t } = useLang();
 
 const confirmingUserDeletion = ref(false);
 const passwordInput = ref(null);
@@ -18,89 +19,79 @@ const form = useForm({
 const confirmUserDeletion = () => {
     confirmingUserDeletion.value = true;
 
-    nextTick(() => passwordInput.value.focus());
+    nextTick(() => passwordInput.value?.focus?.());
 };
 
 const deleteUser = () => {
     form.delete(route('profile.destroy'), {
         preserveScroll: true,
         onSuccess: () => closeModal(),
-        onError: () => passwordInput.value.focus(),
+        onError: () => passwordInput.value?.focus?.(),
         onFinish: () => form.reset(),
     });
 };
 
 const closeModal = () => {
     confirmingUserDeletion.value = false;
-
     form.clearErrors();
     form.reset();
 };
 </script>
 
 <template>
-    <section class="space-y-6">
-        <header>
-            <h2 class="text-lg font-medium text-gray-900">
-                Delete Account
-            </h2>
+    <section class="rounded-xl border border-red-200/80 bg-white p-6">
+        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-red-600 rtl:tracking-normal">
+            {{ t('portal.profile.delete_eyebrow') }}
+        </p>
+        <h3 class="mt-1 font-display text-xl font-semibold text-navy">{{ t('portal.profile.delete_title') }}</h3>
+        <p class="mt-1 text-sm text-navy-muted">{{ t('portal.profile.delete_lead') }}</p>
 
-            <p class="mt-1 text-sm text-gray-600">
-                Once your account is deleted, all of its resources and data will
-                be permanently deleted. Before deleting your account, please
-                download any data or information that you wish to retain.
-            </p>
-        </header>
-
-        <DangerButton @click="confirmUserDeletion">Delete Account</DangerButton>
+        <button
+            type="button"
+            class="mt-6 inline-flex rounded-md border border-red-200 bg-red-50 px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-red-700 transition hover:bg-red-100"
+            @click="confirmUserDeletion"
+        >
+            {{ t('portal.profile.delete_button') }}
+        </button>
 
         <Modal :show="confirmingUserDeletion" @close="closeModal">
             <div class="p-6">
-                <h2
-                    class="text-lg font-medium text-gray-900"
-                >
-                    Are you sure you want to delete your account?
+                <h2 class="font-display text-xl font-semibold text-navy">
+                    {{ t('portal.profile.delete_confirm_title') }}
                 </h2>
-
-                <p class="mt-1 text-sm text-gray-600">
-                    Once your account is deleted, all of its resources and data
-                    will be permanently deleted. Please enter your password to
-                    confirm you would like to permanently delete your account.
+                <p class="mt-2 text-sm text-navy-muted">
+                    {{ t('portal.profile.delete_confirm_lead') }}
                 </p>
 
                 <div class="mt-6">
-                    <InputLabel
-                        for="password"
-                        value="Password"
-                        class="sr-only"
-                    />
-
-                    <TextInput
+                    <InputLabel for="password" :value="t('portal.profile.current_password')" class="sr-only" />
+                    <PasswordInput
                         id="password"
                         ref="passwordInput"
                         v-model="form.password"
-                        type="password"
-                        class="mt-1 block w-3/4"
-                        placeholder="Password"
+                        class="vx-input mt-1 w-full sm:w-3/4"
+                        :placeholder="t('portal.profile.current_password')"
                         @keyup.enter="deleteUser"
                     />
-
                     <InputError :message="form.errors.password" class="mt-2" />
                 </div>
 
-                <div class="mt-6 flex justify-end">
-                    <SecondaryButton @click="closeModal">
-                        Cancel
-                    </SecondaryButton>
-
-                    <DangerButton
-                        class="ms-3"
-                        :class="{ 'opacity-25': form.processing }"
+                <div class="mt-6 flex justify-end gap-3">
+                    <button
+                        type="button"
+                        class="inline-flex rounded-md border border-navy/15 px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-navy"
+                        @click="closeModal"
+                    >
+                        {{ t('applicants.close') }}
+                    </button>
+                    <button
+                        type="button"
+                        class="inline-flex rounded-md bg-red-700 px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-white disabled:opacity-50"
                         :disabled="form.processing"
                         @click="deleteUser"
                     >
-                        Delete Account
-                    </DangerButton>
+                        {{ t('portal.profile.delete_button') }}
+                    </button>
                 </div>
             </div>
         </Modal>

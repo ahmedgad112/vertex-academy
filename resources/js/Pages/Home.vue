@@ -9,6 +9,7 @@ const props = defineProps({
     canLogin: Boolean,
     canRegister: Boolean,
     site: { type: Object, required: true },
+    courses: { type: Array, default: () => [] },
 });
 
 const { t } = useLang();
@@ -93,11 +94,11 @@ const leaderLabel = (index) => {
                     </p>
 
                     <div class="mt-9 flex flex-wrap items-center gap-3">
-                        <Link :href="route('schools.index')" class="vx-btn-primary">
+                        <Link :href="route('schools.index')" class="vx-btn vx-btn-primary">
                             {{ t('home.hero.cta_schools') }}
                             <span aria-hidden="true" class="inline-block rtl:rotate-180">→</span>
                         </Link>
-                        <a href="#about" class="vx-btn-outline">
+                        <a href="#about" class="vx-btn vx-btn-outline">
                             {{ t('home.hero.cta_about') }}
                         </a>
                     </div>
@@ -298,7 +299,7 @@ const leaderLabel = (index) => {
                         :href="leader.video_url"
                         target="_blank"
                         rel="noopener"
-                        class="vx-btn-outline mt-6"
+                        class="vx-btn vx-btn-outline mt-6"
                     >
                         <span aria-hidden="true">▶</span>
                         {{ x['leadership.watch_video'] }}
@@ -346,6 +347,56 @@ const leaderLabel = (index) => {
             </div>
         </section>
 
+        <!-- Published academy courses -->
+        <section v-if="courses.length" id="courses" class="border-y border-vx-line/20 bg-vx-band/40 py-20 sm:py-24">
+            <div class="section-shell">
+                <p class="eyebrow">{{ t('home.courses.eyebrow') }}</p>
+                <h2 class="mt-4 max-w-3xl display-title">{{ t('home.courses.title') }}</h2>
+                <div class="mt-3 flex flex-wrap items-end justify-between gap-3">
+                    <p class="max-w-2xl body-copy">{{ t('home.courses.lead') }}</p>
+                    <Link :href="route('courses.index')" class="text-xs font-semibold uppercase tracking-[0.14em] text-vx-accent rtl:tracking-normal">
+                        {{ t('home.courses.view_all') }} →
+                    </Link>
+                </div>
+
+                <div class="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                    <article
+                        v-for="(course, index) in courses"
+                        :key="course.id"
+                        class="vx-card vx-card-hover flex flex-col overflow-hidden"
+                    >
+                        <div v-if="course.image_url" class="aspect-[16/10] overflow-hidden bg-vx-elevated">
+                            <img :src="course.image_url" :alt="course.title" class="h-full w-full object-cover" />
+                        </div>
+                        <div class="flex flex-1 flex-col p-6">
+                            <div class="flex items-start justify-between gap-3">
+                                <p class="font-mono text-[0.68rem] text-vx-accent">C.{{ index + 1 }}</p>
+                                <span class="rounded-full border border-vx-line/40 px-2.5 py-0.5 text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-vx-muted rtl:tracking-normal">
+                                    {{ course.status_label }}
+                                </span>
+                            </div>
+                            <h3 class="mt-3 font-display text-xl font-medium leading-snug text-vx-ink">{{ course.title }}</h3>
+                            <p class="mt-3 flex-1 text-sm leading-relaxed text-vx-muted">
+                                {{ course.summary || course.description }}
+                            </p>
+                            <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-vx-line/20 pt-4">
+                                <div>
+                                    <p class="text-sm font-semibold text-vx-ink">{{ course.price_label }}</p>
+                                    <p class="mt-0.5 text-xs text-vx-muted">{{ course.type_label }}</p>
+                                </div>
+                                <Link
+                                    :href="route('courses.show', course.slug)"
+                                    class="text-xs font-semibold uppercase tracking-[0.14em] text-vx-accent transition hover:text-vx-accent-hover rtl:tracking-normal"
+                                >
+                                    {{ t('home.courses.view') }} →
+                                </Link>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
         <!-- Previous experiences -->
         <section id="programs" class="py-20 sm:py-24">
             <div class="section-shell">
@@ -382,7 +433,7 @@ const leaderLabel = (index) => {
                                     :href="program.video_url"
                                     target="_blank"
                                     rel="noopener"
-                                    class="vx-btn-outline mt-5 !px-4 !py-2 !text-xs"
+                                    class="vx-btn vx-btn-sm vx-btn-outline mt-5"
                                 >
                                     ▶ {{ x['leadership.watch_video'] }}
                                 </a>
@@ -437,7 +488,7 @@ const leaderLabel = (index) => {
                                     :href="program.link_url"
                                     target="_blank"
                                     rel="noopener"
-                                    class="vx-btn-primary mt-auto !px-4 !py-2 !text-xs"
+                                    class="vx-btn vx-btn-sm vx-btn-primary mt-auto"
                                 >
                                     {{ x['experience.reserve'] }}
                                 </a>
@@ -547,7 +598,7 @@ const leaderLabel = (index) => {
                         <p>{{ x['contact.email_1'] }}</p>
                         <p>{{ x['contact.email_2'] }}</p>
                     </div>
-                    <Link v-if="canRegister" :href="route('register')" class="vx-btn-primary mt-8">
+                    <Link v-if="canRegister" :href="route('register')" class="vx-btn vx-btn-primary mt-8">
                         {{ t('home.contact.create_account') }}
                     </Link>
                 </div>
@@ -566,7 +617,7 @@ const leaderLabel = (index) => {
                         <textarea rows="4" class="vx-input mt-2" :placeholder="t('home.contact.message_ph')" />
                     </label>
                     <div class="sm:col-span-2">
-                        <button type="submit" class="vx-btn-primary">
+                        <button type="submit" class="vx-btn vx-btn-primary">
                             {{ t('home.contact.send') }}
                         </button>
                     </div>

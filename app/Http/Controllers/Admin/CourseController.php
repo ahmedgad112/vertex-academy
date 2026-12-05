@@ -2,14 +2,23 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\Courses\EnrollStudentInCourse;
 use App\Enums\CourseStatus;
 use App\Enums\CourseType;
+use App\Enums\Permission;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\EnrollStudentRequest;
 use App\Http\Requests\Admin\StoreCourseRequest;
 use App\Http\Requests\Admin\UpdateCourseRequest;
+use App\Models\Batch;
+use App\Models\Certificate;
 use App\Models\Course;
+use App\Models\CourseWeek;
+use App\Models\Enrollment;
 use App\Models\User;
+use App\Support\CourseContentPresenter;
+use App\Support\CourseCoverProcessor;
 use App\Support\CoursePresenter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -60,15 +69,148 @@ class CourseController extends Controller
         ]);
     }
 
-    public function store(StoreCourseRequest $request): RedirectResponse
+    public function store(StoreCourseRequest $request, CourseCoverProcessor $covers): RedirectResponse
     {
-        $data = $this->payload($request->validated(), $request->user()->id);
+        $validated = $request->validated();
 
-        Course::create($data);
+        $course = Course::create($this->payload($validated, $request->user()->id));
+        $course->assignInstructors($this->instructorIds($validated, $course->instructor_id));
+
+        if ($request->hasFile('cover')) {
+            $course->update([
+                'thumbnail_path' => $covers->store($request->file('cover'), $course->id),
+            ]);
+        }
 
         return redirect()
             ->route('admin.courses.index')
             ->with('success', 'Course created successfully.');
+    }
+
+    /**
+     * Course details with the students enrolled in it and their certificates.
+     */
+    public function show(Request $request, Course $course): Response
+    {
+        Gate::authorize('update', $course);
+
+        $course->load(['instructor', 'weeks.owner', 'weeks.lectures.materials']);
+
+        $courseCertificates = Certificate::query()
+            ->with(['user:id,name,email', 'batch:id,name,number'])
+            ->where('course_id', $course->id)
+            ->orderBy('batch_id')
+            ->orderBy('id')
+            ->get();
+
+        $certificatesByUser = $courseCertificates->keyBy('user_id');
+
+        $students = Enrollment::query()
+            ->with('user.studentProfile.batch')
+            ->where('course_id', $course->id)
+            ->get()
+            ->sortBy(fn (Enrollment $enrollment) => mb_strtolower($enrollment->user->name))
+            ->values()
+            ->map(function (Enrollment $enrollment) use ($certificatesByUser) {
+                $certificate = $certificatesByUser->get($enrollment->user_id);
+
+                return [
+                    'id' => $enrollment->user->id,
+                    'name' => $enrollment->user->name,
+                    'email' => $enrollment->user->email,
+                    'id_passport' => $enrollment->user->studentProfile?->id_passport,
+                    'batch' => $enrollment->user->studentProfile?->batch?->name,
+                    'status_label' => $enrollment->status->label(),
+                    'certificate_serial' => $certificate?->serial,
+                    'certificate_published' => $certificate?->isPublished() ?? false,
+                ];
+            });
+
+        $batches = Batch::query()
+            ->where('course_id', $course->id)
+            ->withCount('studentProfiles')
+            ->orderBy('number')
+            ->get()
+            ->map(fn (Batch $batch) => [
+                'id' => $batch->id,
+                'name' => $batch->name,
+                'students' => $batch->student_profiles_count,
+                'certificates' => Certificate::query()->where('batch_id', $batch->id)->count(),
+                'published_certificates' => Certificate::query()
+                    ->where('batch_id', $batch->id)
+                    ->published()
+                    ->count(),
+            ]);
+
+        $unlockedStudentIds = Enrollment::query()
+            ->where('course_id', $course->id)
+            ->unlocked()
+            ->pluck('user_id');
+
+        $availableStudents = User::query()
+            ->where('role', UserRole::Student)
+            ->where('is_active', true)
+            ->whereNotIn('id', $unlockedStudentIds)
+            ->orderBy('name')
+            ->get(['id', 'name', 'email'])
+            ->map(fn (User $student) => [
+                'id' => $student->id,
+                'name' => $student->name,
+                'email' => $student->email,
+            ]);
+
+        return Inertia::render('Admin/Courses/Show', [
+            'course' => CoursePresenter::toArray($course),
+            'students' => $students,
+            'availableStudents' => $availableStudents,
+            'batches' => $batches,
+            'courseCertificates' => $courseCertificates->map(fn (Certificate $certificate) => [
+                'id' => $certificate->id,
+                'user_id' => $certificate->user_id,
+                'name' => $certificate->user?->name,
+                'email' => $certificate->user?->email,
+                'batch' => $certificate->batch?->name,
+                'serial' => $certificate->serial,
+                'published' => $certificate->isPublished(),
+                'published_at' => $certificate->published_at?->toDateString(),
+            ])->values(),
+            'weeks' => $course->weeks->map(fn (CourseWeek $week) => CourseContentPresenter::week($week))->values(),
+            'maxUpload' => CourseContentPresenter::maxUploadLabel(),
+            'can' => [
+                'generateCertificates' => $request->user()->hasPermission(Permission::ManageCertificates),
+            ],
+        ]);
+    }
+
+    public function enroll(
+        EnrollStudentRequest $request,
+        Course $course,
+        EnrollStudentInCourse $enroll,
+    ): RedirectResponse {
+        Gate::authorize('update', $course);
+
+        $student = User::query()->findOrFail($request->integer('user_id'));
+
+        $alreadyUnlocked = Enrollment::query()
+            ->where('user_id', $student->id)
+            ->where('course_id', $course->id)
+            ->unlocked()
+            ->exists();
+
+        $enroll->handle($student, $course, confirmPayment: true, asAdmin: true);
+
+        $batchId = $request->validated('batch_id');
+
+        if ($batchId !== null) {
+            $student->studentProfile()->updateOrCreate(
+                ['user_id' => $student->id],
+                ['batch_id' => $batchId],
+            );
+        }
+
+        return back()->with('success', $alreadyUnlocked
+            ? __('admin.courses.enroll.flash.already', ['name' => $student->name])
+            : __('admin.courses.enroll.flash.enrolled', ['name' => $student->name]));
     }
 
     public function edit(Course $course): Response
@@ -80,6 +222,10 @@ class CourseController extends Controller
                 ...CoursePresenter::toArray($course->load('instructor')),
                 'price' => $course->price_cents / 100,
                 'instructor_id' => $course->instructor_id,
+                'instructor_ids' => $course->instructors()
+                    ->pluck('users.id')
+                    ->sortBy(fn (int $id) => $id === $course->instructor_id ? 0 : 1)
+                    ->values(),
             ],
             'types' => $this->typeOptions(),
             'statuses' => $this->statusOptions(),
@@ -91,24 +237,53 @@ class CourseController extends Controller
         ]);
     }
 
-    public function update(UpdateCourseRequest $request, Course $course): RedirectResponse
+    public function update(UpdateCourseRequest $request, Course $course, CourseCoverProcessor $covers): RedirectResponse
     {
-        $course->update($this->payload($request->validated(), $course->instructor_id));
+        $validated = $request->validated();
+
+        $course->update($this->payload($validated, $course->instructor_id));
+        $course->assignInstructors($this->instructorIds($validated, $course->instructor_id));
+
+        if ($request->boolean('remove_cover') && ! $request->hasFile('cover')) {
+            $covers->delete($course->thumbnail_path);
+            $course->update(['thumbnail_path' => null]);
+        }
+
+        if ($request->hasFile('cover')) {
+            $course->update([
+                'thumbnail_path' => $covers->store($request->file('cover'), $course->id, $course->thumbnail_path),
+            ]);
+        }
 
         return redirect()
             ->route('admin.courses.index')
             ->with('success', 'Course updated successfully.');
     }
 
-    public function destroy(Course $course): RedirectResponse
+    public function destroy(Course $course, CourseCoverProcessor $covers): RedirectResponse
     {
         Gate::authorize('delete', $course);
 
+        $covers->delete($course->thumbnail_path);
+        $course->purgeContentFiles();
         $course->delete();
 
         return redirect()
             ->route('admin.courses.index')
             ->with('success', 'Course deleted successfully.');
+    }
+
+    /**
+     * The first id is the lead instructor of the course.
+     *
+     * @param  array<string, mixed>  $validated
+     * @return list<int>
+     */
+    protected function instructorIds(array $validated, int $fallbackInstructorId): array
+    {
+        $ids = array_map('intval', $validated['instructor_ids'] ?? []);
+
+        return $ids !== [] ? $ids : [$fallbackInstructorId];
     }
 
     /**
@@ -131,6 +306,9 @@ class CourseController extends Controller
             'price_cents' => $type === CourseType::Free ? 0 : (int) round($price * 100),
             'currency' => strtoupper($validated['currency']),
             'duration_hours' => $validated['duration_hours'] ?? null,
+            'capacity' => $validated['capacity'] ?? null,
+            'starts_at' => $validated['starts_at'] ?? null,
+            'ends_at' => $validated['ends_at'] ?? null,
             'level' => $validated['level'] ?? null,
             'published_at' => $status === CourseStatus::Published ? now() : null,
         ];

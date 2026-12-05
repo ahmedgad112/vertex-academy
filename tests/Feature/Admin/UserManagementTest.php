@@ -59,13 +59,13 @@ class UserManagementTest extends TestCase
     {
         $user = User::factory()->student()->inactive()->create();
 
-        $response = $this->post('/login', [
-            'email' => $user->email,
+        $response = $this->post(route('student.login'), [
+            'login' => $user->email,
             'password' => 'password',
         ]);
 
         $this->assertGuest();
-        $response->assertSessionHasErrors('email');
+        $response->assertSessionHasErrors('login');
     }
 
     public function test_student_cannot_manage_users(): void
@@ -75,6 +75,24 @@ class UserManagementTest extends TestCase
         $this->actingAs($student)
             ->get(route('admin.users.index'))
             ->assertRedirect(route('student.dashboard'));
+    }
+
+    public function test_admin_can_search_users_by_student_id_passport(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $match = User::factory()->student()->create(['name' => 'ID Match Student']);
+        $match->studentProfile()->create(['id_passport' => '28501011234567']);
+        $other = User::factory()->student()->create(['name' => 'Other Student']);
+        $other->studentProfile()->create(['id_passport' => '29999999999999']);
+
+        $this->actingAs($admin)
+            ->get(route('admin.users.index', ['search' => '28501011234567']))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Admin/Users/Index')
+                ->has('users.data', 1)
+                ->where('users.data.0.name', 'ID Match Student')
+                ->where('users.data.0.id_passport', '28501011234567'));
     }
 
     public function test_admin_has_expected_permissions(): void

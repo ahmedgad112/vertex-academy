@@ -2,6 +2,7 @@
 import GuestLayout from '@/Layouts/GuestLayout.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
+import PasswordInput from '@/Components/PasswordInput.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 import { useLang } from '@/Composables/useLang';
@@ -175,9 +176,8 @@ const submit = () => {
 
             <div>
                 <InputLabel for="password" :value="t('auth.register.password')" />
-                <TextInput
+                <PasswordInput
                     id="password"
-                    type="password"
                     class="mt-1 block w-full"
                     v-model="form.password"
                     required
@@ -188,9 +188,8 @@ const submit = () => {
 
             <div>
                 <InputLabel for="password_confirmation" :value="t('auth.register.password_confirm')" />
-                <TextInput
+                <PasswordInput
                     id="password_confirmation"
-                    type="password"
                     class="mt-1 block w-full"
                     v-model="form.password_confirmation"
                     required
@@ -201,7 +200,7 @@ const submit = () => {
 
             <div class="flex items-center justify-between gap-3 pt-2">
                 <Link
-                    :href="route('login')"
+                    :href="route('student.login')"
                     class="text-sm text-navy-muted underline hover:text-navy"
                 >
                     {{ t('auth.register.already') }}

@@ -1,8 +1,9 @@
 <script setup>
+import CourseCard from '@/Components/CourseCard.vue';
 import PortalLayout from '@/Layouts/PortalLayout.vue';
 import { useLang } from '@/Composables/useLang';
+import { useStudentLinks } from '@/Composables/usePortalLinks';
 import { Head, Link } from '@inertiajs/vue3';
-import { computed } from 'vue';
 
 defineProps({
     student: Object,
@@ -12,13 +13,7 @@ defineProps({
 });
 
 const { t } = useLang();
-
-const links = computed(() => [
-    { label: t('portal.my_desk'), href: route('student.dashboard'), match: 'student.dashboard' },
-    { label: t('portal.browse_courses'), href: route('student.courses.index'), match: 'student.courses.*' },
-    { label: t('portal.my_library'), href: route('student.library'), match: 'student.library' },
-    { label: t('portal.profile'), href: route('profile.edit'), match: 'profile.*' },
-]);
+const { links } = useStudentLinks();
 </script>
 
 <template>
@@ -26,59 +21,79 @@ const links = computed(() => [
 
     <PortalLayout portal="student" :title="t('portal.student')" :links="links">
         <template #header>
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-[0.2em] text-teal">{{ t('student.dashboard.welcome') }}</p>
-                <h2 class="mt-1 font-display text-3xl font-semibold text-navy">{{ student.name }}</h2>
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                    <p class="vx-mono-label">{{ t('student.dashboard.welcome') }}</p>
+                    <h2 class="mt-1 font-display text-3xl font-semibold text-vx-ink">{{ student.name }}</h2>
+                </div>
+                <Link :href="route('courses.index')" class="vx-btn vx-btn-primary">
+                    {{ t('student.dashboard.browse') }}
+                </Link>
             </div>
         </template>
 
-        <div class="px-4 py-8 sm:px-6 lg:px-8">
+        <div class="space-y-10 px-4 py-8 sm:px-6 lg:px-8">
             <div class="grid gap-4 md:grid-cols-3">
-                <article class="border border-navy/10 bg-white p-5">
-                    <p class="text-xs uppercase tracking-[0.16em] text-navy-muted">{{ t('student.dashboard.library') }}</p>
-                    <p class="mt-3 font-display text-4xl text-navy">{{ stats.library }}</p>
-                    <p class="mt-2 text-sm text-navy-muted">{{ t('student.dashboard.unlocked') }}</p>
-                </article>
-                <article class="border border-navy/10 bg-white p-5">
-                    <p class="text-xs uppercase tracking-[0.16em] text-navy-muted">{{ t('student.dashboard.pending') }}</p>
-                    <p class="mt-3 font-display text-4xl text-navy">{{ stats.pending }}</p>
-                    <p class="mt-2 text-sm text-navy-muted">{{ t('student.dashboard.awaiting') }}</p>
-                </article>
-                <article class="border border-navy/10 bg-white p-5">
-                    <p class="text-xs uppercase tracking-[0.16em] text-navy-muted">{{ t('student.dashboard.catalog') }}</p>
-                    <p class="mt-3 font-display text-4xl text-navy">{{ stats.available }}</p>
-                    <p class="mt-2 text-sm text-navy-muted">{{ t('student.dashboard.published') }}</p>
-                </article>
+                <Link :href="route('student.library')" class="vx-card vx-card-hover p-5">
+                    <p class="vx-mono-label">{{ t('student.dashboard.library') }}</p>
+                    <p class="mt-3 font-display text-4xl text-vx-ink">{{ stats.library }}</p>
+                    <p class="mt-2 text-sm text-vx-muted">{{ t('student.dashboard.unlocked') }}</p>
+                </Link>
+                <Link :href="route('student.library')" class="vx-card vx-card-hover p-5">
+                    <p class="vx-mono-label">{{ t('student.dashboard.pending') }}</p>
+                    <p class="mt-3 font-display text-4xl text-vx-ink">{{ stats.pending }}</p>
+                    <p class="mt-2 text-sm text-vx-muted">{{ t('student.dashboard.awaiting') }}</p>
+                </Link>
+                <Link :href="route('courses.index')" class="vx-card vx-card-hover p-5">
+                    <p class="vx-mono-label">{{ t('student.dashboard.catalog') }}</p>
+                    <p class="mt-3 font-display text-4xl text-vx-ink">{{ stats.available }}</p>
+                    <p class="mt-2 text-sm text-vx-muted">{{ t('student.dashboard.published') }}</p>
+                </Link>
             </div>
 
-            <div class="mt-8 grid gap-6 lg:grid-cols-2">
-                <section class="border border-navy/10 bg-white p-6">
-                    <div class="flex items-center justify-between">
-                        <h3 class="font-display text-2xl font-semibold text-navy">{{ t('student.dashboard.continue') }}</h3>
-                        <Link :href="route('student.library')" class="text-xs font-semibold uppercase tracking-[0.12em] text-teal">{{ t('student.dashboard.library') }}</Link>
-                    </div>
-                    <div v-if="recent.length" class="mt-4 space-y-3">
-                        <div v-for="course in recent" :key="course.id" class="border-t border-navy/10 pt-3">
-                            <p class="font-medium text-navy">{{ course.title }}</p>
-                            <p class="text-xs text-navy-muted">{{ course.type_label }} · {{ course.enrollment?.progress_percent || 0 }}%</p>
-                        </div>
-                    </div>
-                    <p v-else class="mt-3 text-sm text-navy-muted">{{ t('student.dashboard.empty') }}</p>
-                </section>
+            <section>
+                <div class="flex items-center justify-between">
+                    <h3 class="font-display text-2xl font-semibold text-vx-ink">{{ t('student.dashboard.continue') }}</h3>
+                    <Link v-if="recent.length" :href="route('student.library')" class="text-xs font-semibold uppercase tracking-[0.12em] text-vx-accent rtl:tracking-normal">
+                        {{ t('student.dashboard.view_all') }}
+                    </Link>
+                </div>
 
-                <section class="border border-navy/10 bg-navy p-6 text-ivory">
-                    <div class="flex items-center justify-between">
-                        <h3 class="font-display text-2xl font-semibold">{{ t('student.dashboard.featured') }}</h3>
-                        <Link :href="route('student.courses.index')" class="text-xs font-semibold uppercase tracking-[0.12em] text-gold-soft">{{ t('portal.browse_courses') }}</Link>
-                    </div>
-                    <div class="mt-4 space-y-3">
-                        <div v-for="course in featured" :key="course.id" class="border-t border-white/10 pt-3">
-                            <p class="font-medium">{{ course.title }}</p>
-                            <p class="text-xs text-ivory/60">{{ course.type_label }} · {{ course.price_label }}</p>
+                <div v-if="recent.length" class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                    <article v-for="course in recent" :key="course.id" class="vx-card p-5">
+                        <p class="vx-mono-label">{{ course.type_label }}</p>
+                        <h4 class="mt-2 font-display text-xl font-semibold text-vx-ink">{{ course.title }}</h4>
+                        <div class="mt-4">
+                            <div class="flex justify-between text-xs text-vx-muted">
+                                <span>{{ t('student.library.progress') }}</span>
+                                <span>{{ course.enrollment?.progress_percent || 0 }}%</span>
+                            </div>
+                            <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-vx-elevated">
+                                <div class="h-full rounded-full bg-vx-accent" :style="{ width: `${course.enrollment?.progress_percent || 0}%` }" />
+                            </div>
                         </div>
-                    </div>
-                </section>
-            </div>
+                        <Link
+                            :href="route('student.courses.learn', course.slug)"
+                            class="mt-4 inline-block text-xs font-semibold uppercase tracking-[0.12em] text-vx-accent rtl:tracking-normal"
+                        >
+                            {{ t('student.library.continue') }}
+                        </Link>
+                    </article>
+                </div>
+                <div v-else class="vx-card mt-4 p-6 text-sm text-vx-muted">
+                    {{ t('student.dashboard.empty') }}
+                    <Link :href="route('courses.index')" class="font-semibold text-vx-accent underline">
+                        {{ t('student.dashboard.browse') }}
+                    </Link>
+                </div>
+            </section>
+
+            <section v-if="featured.length">
+                <h3 class="font-display text-2xl font-semibold text-vx-ink">{{ t('student.dashboard.featured') }}</h3>
+                <div class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                    <CourseCard v-for="course in featured" :key="course.id" :course="course" />
+                </div>
+            </section>
         </div>
     </PortalLayout>
 </template>

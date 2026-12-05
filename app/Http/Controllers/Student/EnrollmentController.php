@@ -22,12 +22,12 @@ class EnrollmentController extends Controller
         if ($enrollment->isUnlocked()) {
             return redirect()
                 ->route('student.library')
-                ->with('success', 'Course added to your library.');
+                ->with('success', __('student.flash.added'));
         }
 
         return redirect()
             ->route('student.courses.checkout', $course)
-            ->with('success', 'Complete payment to unlock this course.');
+            ->with('success', __('student.flash.complete_payment'));
     }
 
     public function checkout(Request $request, Course $course): Response
@@ -54,6 +54,6 @@ class EnrollmentController extends Controller
 
         return redirect()
             ->route('student.library')
-            ->with('success', 'Payment successful. Course unlocked in your library.');
+            ->with('success', __('student.flash.paid'));
     }
 }

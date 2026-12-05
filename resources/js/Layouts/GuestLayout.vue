@@ -36,7 +36,7 @@ const { t, direction } = useLang();
         </div>
 
         <div
-            class="vx-card relative mt-8 w-full overflow-hidden px-6 py-8 shadow-[0_30px_80px_-40px_rgb(var(--vx-accent)/0.35)] sm:max-w-md sm:rounded-xl"
+            class="vx-card relative mt-8 w-full overflow-hidden border-vx-line/40 px-6 py-8 shadow-[0_24px_60px_-40px_rgb(var(--vx-accent)/0.3)] sm:max-w-lg sm:rounded-xl sm:px-10 sm:py-10"
         >
             <slot />
         </div>

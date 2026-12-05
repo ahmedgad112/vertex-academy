@@ -26,7 +26,11 @@ class CoursePresenter
             'price_label' => $course->priceLabel(),
             'currency' => $course->currency,
             'duration_hours' => $course->duration_hours,
+            'capacity' => $course->capacity,
+            'starts_at' => $course->starts_at?->toDateString(),
+            'ends_at' => $course->ends_at?->toDateString(),
             'level' => $course->level,
+            'image_url' => $course->imageUrl(),
             'requires_payment' => $course->requiresPayment(),
             'instructor' => $course->relationLoaded('instructor') && $course->instructor
                 ? [
@@ -36,6 +40,7 @@ class CoursePresenter
                 : null,
             'students_count' => $course->enrollments_count
                 ?? ($course->relationLoaded('enrollments') ? $course->enrollments->count() : null),
+            'weeks_count' => $course->weeks_count,
             'enrollment' => $enrollment ? [
                 'id' => $enrollment->id,
                 'status' => $enrollment->status->value,
@@ -43,6 +48,10 @@ class CoursePresenter
                 'unlocked' => $enrollment->isUnlocked(),
                 'progress_percent' => $enrollment->progress_percent,
                 'paid_at' => $enrollment->paid_at?->toDateTimeString(),
+                'unlocked_at' => $enrollment->unlocked_at?->toDateString(),
+                'amount_paid_label' => $enrollment->amount_paid_cents > 0
+                    ? strtoupper((string) $enrollment->currency).' '.number_format($enrollment->amount_paid_cents / 100, 2)
+                    : null,
             ] : null,
         ];
     }

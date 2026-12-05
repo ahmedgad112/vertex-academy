@@ -2,8 +2,9 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Auth\LoginRequest;
+use App\Http\Requests\Auth\PortalLoginRequest;
 use App\Support\Portal;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,20 +16,34 @@ use Inertia\Response;
 class AuthenticatedSessionController extends Controller
 {
     /**
-     * Display the login view.
+     * Display the portal chooser (student / instructor).
      */
-    public function create(): Response
+    public function chooser(): Response
     {
-        return Inertia::render('Auth/Login', [
-            'canResetPassword' => Route::has('password.request'),
+        return Inertia::render('Auth/PortalChooser', [
             'status' => session('status'),
         ]);
     }
 
     /**
-     * Handle an incoming authentication request.
+     * Display the login view of a single portal.
      */
-    public function store(LoginRequest $request): RedirectResponse
+    public function create(string $portal): Response
+    {
+        $role = UserRole::from($portal);
+
+        return Inertia::render('Auth/Login', [
+            'portal' => $role->value,
+            'canResetPassword' => Route::has('password.request'),
+            'canRegister' => $role === UserRole::Student && Route::has('register'),
+            'status' => session('status'),
+        ]);
+    }
+
+    /**
+     * Handle an incoming authentication request for a portal.
+     */
+    public function store(PortalLoginRequest $request): RedirectResponse
     {
         $request->authenticate();
 

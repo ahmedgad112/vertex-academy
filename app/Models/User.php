@@ -8,14 +8,18 @@ use App\Support\RolePermissions;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 
-#[Fillable(['name', 'email', 'password', 'role', 'is_active'])]
-#[Hidden(['password', 'remember_token'])]
+#[Fillable(['name', 'email', 'password', 'role', 'is_active', 'permission_overrides'])]
+#[Hidden(['password', 'remember_token', 'certificate_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -29,9 +33,25 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
-            'role' => UserRole::class,
             'is_active' => 'boolean',
+            'permission_overrides' => 'array',
         ];
+    }
+
+    protected function role(): Attribute
+    {
+        return Attribute::make(
+            get: fn (?string $value) => $value !== null && UserRole::tryFrom($value) ? UserRole::from($value) : $value,
+            set: fn (UserRole|string $value) => $value instanceof UserRole ? $value->value : $value,
+        );
+    }
+
+    /**
+     * @return BelongsTo<Role, $this>
+     */
+    public function roleDefinition(): BelongsTo
+    {
+        return $this->belongsTo(Role::class, 'role', 'key');
     }
 
     /**
@@ -43,11 +63,41 @@ class User extends Authenticatable
     }
 
     /**
-     * @return HasMany<Course, $this>
+     * @return BelongsToMany<Course, $this>
      */
-    public function instructedCourses(): HasMany
+    public function instructedCourses(): BelongsToMany
     {
-        return $this->hasMany(Course::class, 'instructor_id');
+        return $this->belongsToMany(Course::class, 'course_instructor')->withTimestamps();
+    }
+
+    /**
+     * @return HasMany<Certificate, $this>
+     */
+    public function certificates(): HasMany
+    {
+        return $this->hasMany(Certificate::class);
+    }
+
+    /**
+     * The random, permanent token that identifies the student on the public certificates page.
+     * It is created the first time it is needed and never changes afterwards.
+     */
+    public function ensureCertificateToken(): string
+    {
+        if ($this->certificate_token === null) {
+            $this->forceFill(['certificate_token' => Str::random(32)])->save();
+        }
+
+        return $this->certificate_token;
+    }
+
+    public function photoUrl(): ?string
+    {
+        if (! $this->photo_path) {
+            return null;
+        }
+
+        return asset('storage/'.$this->photo_path);
     }
 
     /**
@@ -60,26 +110,28 @@ class User extends Authenticatable
 
     public function isAdmin(): bool
     {
-        return $this->role === UserRole::Admin;
+        return $this->roleBase() === UserRole::Admin;
     }
 
     public function isInstructor(): bool
     {
-        return $this->role === UserRole::Instructor;
+        return $this->roleBase() === UserRole::Instructor;
     }
 
     public function isStudent(): bool
     {
-        return $this->role === UserRole::Student;
+        return $this->roleBase() === UserRole::Student;
     }
 
     public function hasRole(UserRole|string ...$roles): bool
     {
-        $values = collect($roles)->map(
-            fn (UserRole|string $role) => $role instanceof UserRole ? $role : UserRole::from($role),
-        );
+        return collect($roles)->contains(function (UserRole|string $role): bool {
+            if ($role instanceof UserRole) {
+                return $this->roleBase() === $role;
+            }
 
-        return $values->contains($this->role);
+            return $this->roleKey() === $role;
+        });
     }
 
     public function hasPermission(Permission|string $permission): bool
@@ -92,10 +144,18 @@ class User extends Authenticatable
             ? $permission
             : Permission::from($permission);
 
-        return RolePermissions::roleHas($this->role, $permission);
+        $overrides = $this->permissionOverrides();
+
+        if (array_key_exists($permission->value, $overrides)) {
+            return (bool) $overrides[$permission->value];
+        }
+
+        return RolePermissions::roleHas($this->roleKey(), $permission);
     }
 
     /**
+     * Effective permissions after applying per-user overrides on top of the role.
+     *
      * @return list<string>
      */
     public function permissionValues(): array
@@ -104,11 +164,66 @@ class User extends Authenticatable
             return [];
         }
 
-        return RolePermissions::valuesFor($this->role);
+        $permissions = collect(RolePermissions::valuesForRoleKey($this->roleKey()));
+
+        foreach ($this->permissionOverrides() as $permission => $allowed) {
+            if ($allowed) {
+                $permissions->push($permission);
+
+                continue;
+            }
+
+            $permissions = $permissions->reject(fn (string $value) => $value === $permission);
+        }
+
+        return $permissions->unique()->values()->all();
+    }
+
+    /**
+     * Per-user allow/deny map keyed by permission value. Missing keys inherit the role.
+     *
+     * @return array<string, bool>
+     */
+    public function permissionOverrides(): array
+    {
+        $overrides = $this->permission_overrides ?? [];
+
+        if (! is_array($overrides)) {
+            return [];
+        }
+
+        $normalized = [];
+
+        foreach ($overrides as $permission => $allowed) {
+            if (! is_string($permission) || Permission::tryFrom($permission) === null) {
+                continue;
+            }
+
+            $normalized[$permission] = (bool) $allowed;
+        }
+
+        return $normalized;
     }
 
     public function portalRouteName(): string
     {
-        return $this->role->portalRoute();
+        return $this->roleBase()->portalRoute();
+    }
+
+    public function roleBase(): UserRole
+    {
+        $base = $this->roleDefinition?->base_role ?: $this->roleKey();
+
+        return UserRole::tryFrom($base) ?? UserRole::Student;
+    }
+
+    public function roleLabel(): string
+    {
+        return $this->roleDefinition?->name ?? $this->roleBase()->label();
+    }
+
+    public function roleKey(): string
+    {
+        return $this->role instanceof UserRole ? $this->role->value : (string) $this->role;
     }
 }

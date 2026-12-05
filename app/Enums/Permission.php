@@ -20,6 +20,7 @@ enum Permission: string
     case ManageSchools = 'manage_schools';
     case ManageSiteContent = 'manage_site_content';
     case ViewReports = 'view_reports';
+    case ManageCertificates = 'manage_certificates';
 
     case ViewAssignedPrograms = 'view_assigned_programs';
     case ManageOwnCourses = 'manage_own_courses';
@@ -48,6 +49,7 @@ enum Permission: string
             self::ManageSchools => 'Manage schools',
             self::ManageSiteContent => 'Manage site content',
             self::ViewReports => 'View reports',
+            self::ManageCertificates => 'Generate and publish certificates',
             self::ViewAssignedPrograms => 'View assigned programs',
             self::ManageOwnCourses => 'Manage own courses',
             self::ManageOwnSessions => 'Manage own sessions',
@@ -75,6 +77,7 @@ enum Permission: string
             self::ManageNews,
             self::ManageSchools,
             self::ManageSiteContent,
+            self::ManageCertificates,
             self::ViewReports => 'Academy',
             self::ViewAssignedPrograms,
             self::ManageOwnCourses,

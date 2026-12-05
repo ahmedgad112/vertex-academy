@@ -2,7 +2,10 @@
 
 namespace App\Support;
 
+use App\Enums\ProgramKind;
 use App\Enums\SiteSection;
+use App\Models\Program;
+use App\Models\School;
 use App\Models\SiteItem;
 use Illuminate\Support\Collection;
 
@@ -23,7 +26,7 @@ class SitePresenter
             'leaders' => self::items(SiteSection::Leadership, $locale),
             'advisors' => self::items(SiteSection::AdvisoryBoard, $locale),
             'certifications' => self::certifications($locale),
-            'trainings' => self::items(SiteSection::TrainingPrograms, $locale),
+            'trainings' => self::programsOfKind(ProgramKind::Training, $locale),
             'recognitions' => self::items(SiteSection::Recognitions, $locale),
             'partners' => self::items(SiteSection::Partners, $locale),
             'schools' => self::schools($locale),
@@ -40,7 +43,7 @@ class SitePresenter
         return [
             'texts' => SiteTexts::forLocale($locale),
             'schools' => self::schools($locale),
-            'shortCourses' => self::items(SiteSection::ShortCourses, $locale),
+            'shortCourses' => self::programsOfKind(ProgramKind::ShortCourse, $locale),
             'webinars' => self::items(SiteSection::Webinars, $locale),
         ];
     }
@@ -59,18 +62,38 @@ class SitePresenter
     }
 
     /**
+     * Published programs of one kind (training programs, short courses).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function programsOfKind(ProgramKind $kind, string $locale): array
+    {
+        return Program::query()
+            ->where('kind', $kind->value)
+            ->published()
+            ->ordered()
+            ->get()
+            ->map(fn (Program $program) => $program->toPublicArray($locale))
+            ->all();
+    }
+
+    /**
+     * The certification programs with their waves. The waves are still site content rows that
+     * hang under the row the program was copied from.
+     *
      * @return list<array<string, mixed>>
      */
     public static function certifications(string $locale): array
     {
-        return SiteItem::query()
-            ->inSection(SiteSection::CertificationPrograms)
+        return Program::query()
+            ->where('kind', ProgramKind::Certification->value)
             ->published()
-            ->with(['children' => fn ($query) => $query->where('is_published', true)])
+            ->ordered()
+            ->with(['legacyItem.children' => fn ($query) => $query->where('is_published', true)])
             ->get()
-            ->map(fn (SiteItem $item) => [
-                ...$item->toPublicArray($locale),
-                'waves' => $item->children
+            ->map(fn (Program $program) => [
+                ...$program->toPublicArray($locale),
+                'waves' => ($program->legacyItem?->children ?? collect())
                     ->map(fn (SiteItem $wave) => $wave->toPublicArray($locale))
                     ->values()
                     ->all(),
@@ -83,23 +106,23 @@ class SitePresenter
      */
     public static function schools(string $locale): array
     {
-        return SiteItem::query()
-            ->inSection(SiteSection::Schools)
+        return School::query()
             ->published()
-            ->with(['children' => fn ($query) => $query->where('is_published', true)])
+            ->ordered()
+            ->with(['legacyItem.children' => fn ($query) => $query->where('is_published', true)])
             ->get()
-            ->map(fn (SiteItem $school) => self::school($school, $locale))
+            ->map(fn (School $school) => self::school($school, $locale))
             ->all();
     }
 
     /**
      * @return array<string, mixed>
      */
-    public static function school(SiteItem $school, string $locale): array
+    public static function school(School $school, string $locale): array
     {
-        $divisions = $school->relationLoaded('children')
-            ? $school->children
-            : $school->children()->where('is_published', true)->get();
+        $divisions = $school->relationLoaded('legacyItem')
+            ? ($school->legacyItem?->children ?? collect())
+            : ($school->legacyItem?->children()->where('is_published', true)->get() ?? collect());
 
         return [
             ...$school->toPublicArray($locale),

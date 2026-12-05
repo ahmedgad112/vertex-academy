@@ -62,6 +62,7 @@ class DatabaseSeeder extends Seeder
 
         $this->call(CourseSeeder::class);
         $this->call(SiteContentSeeder::class);
+        $this->call(InstructorUserSeeder::class);
 
         unset($admin, $instructor);
     }

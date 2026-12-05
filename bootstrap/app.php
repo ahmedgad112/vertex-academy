@@ -23,6 +23,15 @@ return Application::configure(basePath: dirname(__DIR__))
             AddLinkHeadersForPreloadedAssets::class,
         ]);
 
+        $middleware->redirectGuestsTo(fn (Request $request) => match (true) {
+            $request->is('student', 'student/*') => route('student.login'),
+            $request->is('instructor', 'instructor/*') => route('instructor.login'),
+            $request->is('admin', 'admin/*') => route('admin.login'),
+            default => route('login'),
+        });
+
+        $middleware->redirectUsersTo(fn () => route('dashboard'));
+
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
             'permission' => EnsureUserHasPermission::class,

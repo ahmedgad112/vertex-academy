@@ -2,8 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\SiteSection;
-use App\Models\SiteItem;
+use App\Models\School;
 use App\Support\SitePresenter;
 use App\Support\SiteTexts;
 use Inertia\Inertia;
@@ -22,8 +21,7 @@ class SchoolController extends Controller
 
     public function show(string $school): Response
     {
-        $selected = SiteItem::query()
-            ->inSection(SiteSection::Schools)
+        $selected = School::query()
             ->published()
             ->where('slug', $school)
             ->firstOrFail();

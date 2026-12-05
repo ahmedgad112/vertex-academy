@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\SiteSection;
+use App\Models\School;
 use App\Models\SiteContent;
 use App\Models\SiteItem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -50,9 +51,14 @@ class SitePagesTest extends TestCase
 
     public function test_schools_pages_show_divisions_of_a_school(): void
     {
-        $school = SiteItem::factory()->inSection(SiteSection::Schools)->create(['title_en' => 'Laboratory Medicine']);
+        $legacy = SiteItem::factory()->inSection(SiteSection::Schools)->create(['title_en' => 'Laboratory Medicine']);
+        $school = School::factory()->create([
+            'name_en' => 'Laboratory Medicine',
+            'slug' => 'laboratory-medicine',
+            'legacy_site_item_id' => $legacy->id,
+        ]);
         SiteItem::factory()->inSection(SiteSection::Divisions)->create([
-            'parent_id' => $school->id,
+            'parent_id' => $legacy->id,
             'title_en' => 'Blood Transfusion',
             'body_en' => "Diploma one\nDiploma two",
         ]);
@@ -72,7 +78,7 @@ class SitePagesTest extends TestCase
 
     public function test_unknown_or_unpublished_school_returns_not_found(): void
     {
-        $school = SiteItem::factory()->inSection(SiteSection::Schools)->unpublished()->create();
+        $school = School::factory()->unpublished()->create();
 
         $this->get(route('schools.show', $school->slug))->assertNotFound();
         $this->get(route('schools.show', 'missing'))->assertNotFound();

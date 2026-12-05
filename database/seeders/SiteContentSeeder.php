@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Actions\Site\ImportSchoolsAndPrograms;
 use App\Enums\SiteSection;
 use App\Models\SiteItem;
 use Illuminate\Database\Seeder;
@@ -26,6 +27,9 @@ class SiteContentSeeder extends Seeder
         $this->seedPartners();
         $this->seedSchools();
         $this->seedShortCourses();
+
+        // Schools and programs live in their own tables; this copies the seeded rows into them.
+        app(ImportSchoolsAndPrograms::class)->handle();
     }
 
     private function seedCoreObjectives(): void

@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
+import ImpersonationBanner from '@/Components/ImpersonationBanner.vue';
 import { Link, usePage } from '@inertiajs/vue3';
 
 const showingNavigationDropdown = ref(false);
@@ -22,6 +23,7 @@ const isActive = (match) => route().current(match);
 
 <template>
     <div class="min-h-screen bg-ivory">
+        <ImpersonationBanner />
         <div class="lg:flex">
             <!-- Sidebar -->
             <aside

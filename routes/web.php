@@ -1,20 +1,43 @@
 <?php
 
+use App\Http\Controllers\Admin\AttendanceController as AdminAttendanceController;
+use App\Http\Controllers\Admin\BatchController as AdminBatchController;
+use App\Http\Controllers\Admin\CertificateController as AdminCertificateController;
+use App\Http\Controllers\Admin\CertificateDesignController as AdminCertificateDesignController;
 use App\Http\Controllers\Admin\CourseController as AdminCourseController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\ImpersonationController as AdminImpersonationController;
+use App\Http\Controllers\Admin\RoleController as AdminRoleController;
 use App\Http\Controllers\Admin\SiteContentController as AdminSiteContentController;
 use App\Http\Controllers\Admin\SiteItemController as AdminSiteItemController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
+use App\Http\Controllers\CertificateDesignFileController;
+use App\Http\Controllers\CourseController;
+use App\Http\Controllers\GraduateController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\Instructor\AttendanceController as InstructorAttendanceController;
 use App\Http\Controllers\Instructor\CourseController as InstructorCourseController;
+use App\Http\Controllers\Instructor\CourseWeekController as InstructorCourseWeekController;
 use App\Http\Controllers\Instructor\DashboardController as InstructorDashboardController;
+use App\Http\Controllers\Instructor\LectureController as InstructorLectureController;
+use App\Http\Controllers\Instructor\LectureMaterialController as InstructorLectureMaterialController;
+use App\Http\Controllers\Instructor\ProfileController as InstructorProfileController;
+use App\Http\Controllers\LeaveImpersonationController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\MaterialFileController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ProfilePhotoController;
 use App\Http\Controllers\SchoolController;
+use App\Http\Controllers\Student\AttendanceController as StudentAttendanceController;
 use App\Http\Controllers\Student\CourseCatalogController;
+use App\Http\Controllers\Student\CourseCertificateController as StudentCourseCertificateController;
+use App\Http\Controllers\Student\CourseLearningController;
 use App\Http\Controllers\Student\DashboardController as StudentDashboardController;
 use App\Http\Controllers\Student\EnrollmentController;
 use App\Http\Controllers\Student\LibraryController;
+use App\Http\Controllers\Student\ProfileController as StudentProfileController;
+use App\Http\Controllers\Student\StudentPhotoController;
+use App\Http\Controllers\StudentCertificatesController;
 use App\Support\Portal;
 use Illuminate\Support\Facades\Route;
 
@@ -23,23 +46,50 @@ Route::get('/', HomeController::class)->name('home');
 Route::post('/locale/{locale}', [LocaleController::class, 'update'])
     ->name('locale.update');
 
+Route::get('/graduates', [GraduateController::class, 'index'])->name('graduates.index');
+Route::get('/graduates/{token}', [GraduateController::class, 'show'])
+    ->where('token', '[A-Za-z0-9]{32,64}')
+    ->middleware('throttle:60,1')
+    ->name('graduates.show');
+
+Route::get('/certificates/student/{token}', StudentCertificatesController::class)
+    ->where('token', '[A-Za-z0-9]{32,64}')
+    ->middleware('throttle:60,1')
+    ->name('certificates.student');
+
 Route::get('/schools', [SchoolController::class, 'index'])->name('schools.index');
 Route::get('/schools/{school}', [SchoolController::class, 'show'])->name('schools.show');
+Route::get('/courses', [CourseController::class, 'index'])->name('courses.index');
+Route::get('/courses/{course:slug}', [CourseController::class, 'show'])->name('courses.show');
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', function () {
         return redirect()->route(Portal::homeRoute(auth()->user()));
     })->name('dashboard');
 
+    Route::post('/impersonation/leave', LeaveImpersonationController::class)->name('impersonation.leave');
+
+    Route::get('/materials/{material}', MaterialFileController::class)->name('materials.show');
+    Route::get('/certificate-designs/{design}/file', CertificateDesignFileController::class)->name('certificate-designs.file');
+
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::post('/profile/photo', [ProfilePhotoController::class, 'store'])->name('profile.photo.store');
+    Route::delete('/profile/photo', [ProfilePhotoController::class, 'destroy'])->name('profile.photo.destroy');
 
     Route::middleware(['role:student', 'permission:access_student_portal'])
         ->prefix('student')
         ->name('student.')
         ->group(function () {
             Route::get('/', StudentDashboardController::class)->name('dashboard');
+
+            Route::middleware('permission:update_own_profile')->group(function () {
+                Route::get('/profile', [StudentProfileController::class, 'edit'])->name('profile.edit');
+                Route::patch('/profile', [StudentProfileController::class, 'update'])->name('profile.update');
+                Route::post('/profile/photo', [StudentPhotoController::class, 'store'])->name('profile.photo.store');
+                Route::delete('/profile/photo', [StudentPhotoController::class, 'destroy'])->name('profile.photo.destroy');
+            });
 
             Route::middleware('permission:enroll_in_programs')->group(function () {
                 Route::get('/courses', [CourseCatalogController::class, 'index'])->name('courses.index');
@@ -51,6 +101,10 @@ Route::middleware('auth')->group(function () {
 
             Route::middleware('permission:access_library')->group(function () {
                 Route::get('/library', LibraryController::class)->name('library');
+                Route::get('/attendance', StudentAttendanceController::class)->name('attendance');
+                Route::get('/courses/{course:slug}/learn', CourseLearningController::class)->name('courses.learn');
+                Route::get('/courses/{course:slug}/certificate', [StudentCourseCertificateController::class, 'show'])->name('courses.certificate');
+                Route::get('/courses/{course:slug}/certificate/pdf', [StudentCourseCertificateController::class, 'pdf'])->name('courses.certificate.pdf');
             });
         });
 
@@ -60,12 +114,34 @@ Route::middleware('auth')->group(function () {
         ->group(function () {
             Route::get('/', InstructorDashboardController::class)->name('dashboard');
 
+            Route::middleware('permission:update_own_profile')->group(function () {
+                Route::get('/profile', [InstructorProfileController::class, 'edit'])->name('profile.edit');
+                Route::patch('/profile', [InstructorProfileController::class, 'update'])->name('profile.update');
+                Route::post('/profile/photo', [ProfilePhotoController::class, 'store'])->name('profile.photo.store');
+                Route::delete('/profile/photo', [ProfilePhotoController::class, 'destroy'])->name('profile.photo.destroy');
+            });
+
             Route::middleware('permission:manage_own_courses')->group(function () {
                 Route::get('/courses', [InstructorCourseController::class, 'index'])->name('courses.index');
-                Route::get('/courses/create', [InstructorCourseController::class, 'create'])->name('courses.create');
-                Route::post('/courses', [InstructorCourseController::class, 'store'])->name('courses.store');
-                Route::get('/courses/{course}/edit', [InstructorCourseController::class, 'edit'])->name('courses.edit');
-                Route::put('/courses/{course}', [InstructorCourseController::class, 'update'])->name('courses.update');
+                Route::get('/courses/{course}', [InstructorCourseController::class, 'show'])->name('courses.show');
+
+                Route::post('/courses/{course}/weeks', [InstructorCourseWeekController::class, 'store'])->name('weeks.store');
+                Route::patch('/weeks/{week}', [InstructorCourseWeekController::class, 'update'])->name('weeks.update');
+                Route::delete('/weeks/{week}', [InstructorCourseWeekController::class, 'destroy'])->name('weeks.destroy');
+
+                Route::post('/weeks/{week}/lectures', [InstructorLectureController::class, 'store'])->name('lectures.store');
+                Route::patch('/lectures/{lecture}', [InstructorLectureController::class, 'update'])->name('lectures.update');
+                Route::delete('/lectures/{lecture}', [InstructorLectureController::class, 'destroy'])->name('lectures.destroy');
+
+                Route::post('/lectures/{lecture}/materials', [InstructorLectureMaterialController::class, 'store'])->name('materials.store');
+                Route::delete('/materials/{material}', [InstructorLectureMaterialController::class, 'destroy'])->name('materials.destroy');
+            });
+
+            Route::middleware('permission:manage_own_sessions')->group(function () {
+                Route::get('/courses/{course}/attendance', [InstructorAttendanceController::class, 'index'])->name('attendance.index');
+                Route::get('/batches/{batch}/attendance', [InstructorAttendanceController::class, 'show'])->name('attendance.show');
+                Route::post('/batches/{batch}/attendance', [InstructorAttendanceController::class, 'store'])->name('attendance.store');
+                Route::patch('/batches/{batch}/attendance/record', [InstructorAttendanceController::class, 'upsert'])->name('attendance.upsert');
             });
         });
 
@@ -77,16 +153,22 @@ Route::middleware('auth')->group(function () {
 
             Route::middleware('permission:view_users')->group(function () {
                 Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
+                Route::get('/users/applicants', [AdminUserController::class, 'applicants'])->name('users.applicants');
+                Route::get('/users/applicants/courses/{course}', [AdminUserController::class, 'courseApplicants'])->name('users.applicants.course');
+                Route::get('/users/roles', [AdminRoleController::class, 'index'])->name('users.roles.index');
+                Route::post('/users/{user}/impersonate', [AdminImpersonationController::class, 'store'])->name('users.impersonate');
             });
 
             Route::middleware('permission:create_users')->group(function () {
                 Route::get('/users/create', [AdminUserController::class, 'create'])->name('users.create');
                 Route::post('/users', [AdminUserController::class, 'store'])->name('users.store');
+                Route::post('/users/roles', [AdminRoleController::class, 'store'])->name('users.roles.store');
             });
 
             Route::middleware('permission:update_users')->group(function () {
                 Route::get('/users/{user}/edit', [AdminUserController::class, 'edit'])->name('users.edit');
                 Route::put('/users/{user}', [AdminUserController::class, 'update'])->name('users.update');
+                Route::patch('/users/roles/{role}/permissions', [AdminRoleController::class, 'updatePermissions'])->name('users.roles.permissions.update');
             });
 
             Route::middleware('permission:delete_users')->group(function () {
@@ -97,10 +179,47 @@ Route::middleware('auth')->group(function () {
                 Route::get('/courses', [AdminCourseController::class, 'index'])->name('courses.index');
                 Route::get('/courses/create', [AdminCourseController::class, 'create'])->name('courses.create');
                 Route::post('/courses', [AdminCourseController::class, 'store'])->name('courses.store');
+                Route::get('/courses/{course}', [AdminCourseController::class, 'show'])->name('courses.show');
+                Route::post('/courses/{course}/enrollments', [AdminCourseController::class, 'enroll'])->name('courses.enroll');
                 Route::get('/courses/{course}/edit', [AdminCourseController::class, 'edit'])->name('courses.edit');
                 Route::put('/courses/{course}', [AdminCourseController::class, 'update'])->name('courses.update');
                 Route::delete('/courses/{course}', [AdminCourseController::class, 'destroy'])->name('courses.destroy');
+                Route::get('/batches', [AdminBatchController::class, 'index'])->name('batches.index');
+                Route::post('/batches', [AdminBatchController::class, 'store'])->name('batches.store');
+                Route::get('/batches/{batch}/attendance', [AdminAttendanceController::class, 'show'])->name('batches.attendance');
+
+                // Weeks, lectures and files of a course. They reuse the instructor controllers; the policy lets an admin manage every week.
+                Route::post('/courses/{course}/weeks', [InstructorCourseWeekController::class, 'store'])->name('weeks.store');
+                Route::patch('/weeks/{week}', [InstructorCourseWeekController::class, 'update'])->name('weeks.update');
+                Route::delete('/weeks/{week}', [InstructorCourseWeekController::class, 'destroy'])->name('weeks.destroy');
+                Route::post('/weeks/{week}/lectures', [InstructorLectureController::class, 'store'])->name('lectures.store');
+                Route::patch('/lectures/{lecture}', [InstructorLectureController::class, 'update'])->name('lectures.update');
+                Route::delete('/lectures/{lecture}', [InstructorLectureController::class, 'destroy'])->name('lectures.destroy');
+                Route::post('/lectures/{lecture}/materials', [InstructorLectureMaterialController::class, 'store'])->name('materials.store');
+                Route::delete('/materials/{material}', [InstructorLectureMaterialController::class, 'destroy'])->name('materials.destroy');
             });
+
+            Route::middleware('permission:manage_certificates')->prefix('certificates')->name('certificates.')->group(function () {
+                Route::get('/', [AdminCertificateController::class, 'index'])->name('index');
+                Route::post('/', [AdminCertificateController::class, 'generate'])->name('generate');
+                Route::get('/print', [AdminCertificateController::class, 'print'])->name('print');
+                Route::post('/designs', [AdminCertificateDesignController::class, 'store'])->name('designs.store');
+                Route::get('/designs/{design}', [AdminCertificateDesignController::class, 'edit'])->name('designs.edit');
+                Route::patch('/designs/{design}/layout', [AdminCertificateDesignController::class, 'updateLayout'])->name('designs.layout.update');
+                Route::delete('/designs/{design}', [AdminCertificateDesignController::class, 'destroy'])->name('designs.destroy');
+            });
+
+            Route::post('/courses/{course}/certificates', [AdminCertificateController::class, 'generateForCourse'])
+                ->middleware('permission:manage_certificates')
+                ->name('courses.certificates.generate');
+
+            Route::post('/courses/{course}/certificates/publish', [AdminCertificateController::class, 'publishForCourse'])
+                ->middleware('permission:manage_certificates')
+                ->name('courses.certificates.publish');
+
+            Route::post('/courses/{course}/certificates/unpublish', [AdminCertificateController::class, 'unpublishForCourse'])
+                ->middleware('permission:manage_certificates')
+                ->name('courses.certificates.unpublish');
 
             Route::middleware('permission:manage_site_content')->prefix('site')->name('site.')->group(function () {
                 Route::get('/', [AdminSiteContentController::class, 'index'])->name('index');

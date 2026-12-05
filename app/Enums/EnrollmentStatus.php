@@ -12,10 +12,10 @@ enum EnrollmentStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::PendingPayment => 'Pending payment',
-            self::Active => 'Active',
-            self::Completed => 'Completed',
-            self::Cancelled => 'Cancelled',
+            self::PendingPayment => __('enrollment.status.pending_payment'),
+            self::Active => __('enrollment.status.active'),
+            self::Completed => __('enrollment.status.completed'),
+            self::Cancelled => __('enrollment.status.cancelled'),
         };
     }
 

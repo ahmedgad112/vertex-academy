@@ -1,54 +1,73 @@
 <script setup>
+import FlashMessage from '@/Components/FlashMessage.vue';
 import PortalLayout from '@/Layouts/PortalLayout.vue';
-import { Head, Link, usePage } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { useLang } from '@/Composables/useLang';
+import { useInstructorLinks } from '@/Composables/usePortalLinks';
+import { Head, Link } from '@inertiajs/vue3';
 
 defineProps({
     courses: Object,
-    types: Array,
 });
 
-const page = usePage();
-
-const links = computed(() => [
-    { label: 'Instructor Desk', href: route('instructor.dashboard'), match: 'instructor.dashboard' },
-    { label: 'My Courses', href: route('instructor.courses.index'), match: 'instructor.courses.*' },
-    { label: 'Profile', href: route('profile.edit'), match: 'profile.*' },
-]);
+const { t } = useLang();
+const { links } = useInstructorLinks();
 </script>
 
 <template>
-    <Head title="My Courses · Instructor" />
+    <Head :title="t('portal.my_courses')" />
 
-    <PortalLayout portal="instructor" title="Instructor Portal" :links="links">
+    <PortalLayout portal="instructor" :title="t('portal.instructor')" :links="links">
         <template #header>
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                <h2 class="font-display text-3xl font-semibold text-navy">My courses</h2>
-                <Link :href="route('instructor.courses.create')" class="rounded-sm bg-navy px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-ivory">
-                    New course
-                </Link>
+            <div>
+                <p class="vx-mono-label">{{ t('instructor.courses.assigned') }}</p>
+                <h2 class="mt-1 font-display text-3xl font-semibold text-vx-ink">{{ t('portal.my_courses') }}</h2>
             </div>
         </template>
 
         <div class="px-4 py-8 sm:px-6 lg:px-8">
-            <div v-if="page.props.flash?.success" class="mb-5 border border-teal/30 bg-teal-mist px-4 py-3 text-sm text-teal-dark">
-                {{ page.props.flash.success }}
-            </div>
+            <FlashMessage />
 
-            <div class="grid gap-4 md:grid-cols-2">
-                <article v-for="course in courses.data" :key="course.id" class="border border-navy/10 bg-white p-5">
-                    <p class="text-xs font-semibold uppercase tracking-[0.14em] text-teal">{{ course.type_label }}</p>
-                    <h3 class="mt-2 font-display text-2xl font-semibold text-navy">{{ course.title }}</h3>
-                    <p class="mt-2 text-sm text-navy-muted">{{ course.summary }}</p>
-                    <div class="mt-4 flex items-center justify-between text-sm">
-                        <span>{{ course.price_label }}</span>
-                        <span>{{ course.students_count || 0 }} students</span>
+            <div v-if="courses.data.length" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                <article v-for="course in courses.data" :key="course.id" class="vx-card flex flex-col p-5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="vx-mono-label">{{ course.type_label }}</span>
+                        <span
+                            class="rounded-sm px-2 py-1 text-xs font-semibold"
+                            :class="course.status === 'published' ? 'bg-vx-accent/10 text-vx-accent' : 'bg-vx-elevated text-vx-muted'"
+                        >
+                            {{ course.status_label }}
+                        </span>
                     </div>
-                    <Link :href="route('instructor.courses.edit', course.id)" class="mt-4 inline-block text-xs font-semibold uppercase tracking-[0.12em] text-teal">
-                        Edit →
-                    </Link>
+                    <h3 class="mt-3 font-display text-xl font-semibold text-vx-ink">{{ course.title }}</h3>
+                    <p v-if="course.summary" class="mt-2 flex-1 text-sm text-vx-muted">{{ course.summary }}</p>
+                    <div v-else class="flex-1" />
+                    <div class="mt-4 flex items-center justify-between text-sm text-vx-muted">
+                        <span>{{ t('instructor.courses.weeks_count', { count: course.weeks_count || 0 }) }}</span>
+                        <span>{{ t('instructor.courses.students', { count: course.students_count || 0 }) }}</span>
+                    </div>
+                    <div class="mt-4 flex flex-wrap gap-2">
+                        <Link :href="route('instructor.courses.show', course.id)" class="vx-btn vx-btn-primary">
+                            {{ t('instructor.courses.manage') }}
+                        </Link>
+                        <Link :href="route('instructor.attendance.index', course.id)" class="vx-btn vx-btn-outline">
+                            {{ t('attendance.instructor.title') }}
+                        </Link>
+                    </div>
                 </article>
             </div>
+            <p v-else class="vx-card p-6 text-sm text-vx-muted">{{ t('instructor.dashboard.empty') }}</p>
+
+            <nav v-if="courses.last_page > 1" class="mt-8 flex items-center justify-between text-sm">
+                <Link v-if="courses.prev_page_url" :href="courses.prev_page_url" class="vx-btn vx-btn-outline" preserve-scroll>
+                    {{ t('student.catalog.previous') }}
+                </Link>
+                <span v-else />
+                <span class="text-vx-muted">{{ courses.current_page }} / {{ courses.last_page }}</span>
+                <Link v-if="courses.next_page_url" :href="courses.next_page_url" class="vx-btn vx-btn-outline" preserve-scroll>
+                    {{ t('student.catalog.next') }}
+                </Link>
+                <span v-else />
+            </nav>
         </div>
     </PortalLayout>
 </template>
