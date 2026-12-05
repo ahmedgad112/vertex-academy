@@ -3,7 +3,6 @@ import GuestLayout from '@/Layouts/GuestLayout.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PasswordInput from '@/Components/PasswordInput.vue';
-import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 import { useLang } from '@/Composables/useLang';
 import { Head, Link, useForm } from '@inertiajs/vue3';
@@ -59,14 +58,12 @@ const submit = () => {
     <GuestLayout>
         <Head :title="t('auth.register.title')" />
 
-        <div class="mb-6">
-            <p class="text-[0.68rem] font-semibold uppercase tracking-[0.2em] text-teal">
-                {{ t('auth.register.eyebrow') }}
-            </p>
-            <h1 class="mt-2 font-display text-2xl font-semibold text-navy">
+        <div class="space-y-2">
+            <p class="vx-mono-label">{{ t('auth.register.eyebrow') }}</p>
+            <h1 class="font-display text-2xl font-semibold leading-tight text-vx-ink sm:text-3xl">
                 {{ t('auth.register.heading') }}
             </h1>
-            <p class="mt-2 text-sm text-navy-muted">
+            <p class="max-w-md text-sm leading-relaxed text-vx-muted sm:text-base">
                 {{ t('auth.register.lead') }}
             </p>
         </div>
@@ -198,17 +195,25 @@ const submit = () => {
                 <InputError class="mt-2" :message="form.errors.password_confirmation" />
             </div>
 
-            <div class="flex items-center justify-between gap-3 pt-2">
-                <Link
-                    :href="route('student.login')"
-                    class="text-sm text-navy-muted underline hover:text-navy"
+            <div class="space-y-4 pt-2">
+                <button
+                    type="submit"
+                    class="vx-btn vx-btn-primary w-full"
+                    :class="{ 'opacity-50': form.processing }"
+                    :disabled="form.processing"
                 >
-                    {{ t('auth.register.already') }}
-                </Link>
-
-                <PrimaryButton :class="{ 'opacity-25': form.processing }" :disabled="form.processing">
                     {{ t('auth.register.submit') }}
-                </PrimaryButton>
+                </button>
+
+                <p class="text-center text-sm text-vx-muted">
+                    {{ t('auth.register.already') }}
+                    <Link
+                        :href="route('student.login')"
+                        class="ms-1 font-semibold text-vx-accent transition hover:text-vx-accent-hover"
+                    >
+                        {{ t('nav.sign_in') }}
+                    </Link>
+                </p>
             </div>
         </form>
     </GuestLayout>

@@ -55,87 +55,115 @@ const otherPortals = computed(() =>
     <GuestLayout>
         <Head :title="t(`auth.login.title_${portal}`)" />
 
-        <div class="mb-7 space-y-2">
+        <div class="space-y-2">
             <p class="vx-mono-label">{{ t(`portal.${portal}`) }}</p>
-            <h1 class="font-display text-3xl font-semibold leading-tight text-vx-ink">
+            <h1 class="font-display text-2xl font-semibold leading-tight text-vx-ink sm:text-3xl">
                 {{ t(`auth.login.heading_${portal}`) }}
             </h1>
-            <p class="text-base leading-relaxed text-vx-muted">{{ t(`auth.login.lead_${portal}`) }}</p>
+            <p class="max-w-md text-sm leading-relaxed text-vx-muted sm:text-base">
+                {{ t(`auth.login.lead_${portal}`) }}
+            </p>
         </div>
 
-        <div v-if="status" class="mb-4 text-sm font-medium text-vx-accent">
+        <div
+            v-if="status"
+            class="mt-5 rounded-lg border border-vx-accent/25 bg-vx-accent/10 px-3.5 py-2.5 text-sm font-medium text-vx-accent"
+        >
             {{ status }}
         </div>
 
-        <form class="space-y-4" @submit.prevent="submit">
-            <div>
+        <form class="mt-7 space-y-5" @submit.prevent="submit">
+            <div class="space-y-1.5">
                 <InputLabel for="login" :value="isStudent ? t('auth.login.identifier') : t('auth.login.email')" />
 
                 <input
                     id="login"
                     v-model="form.login"
                     :type="isStudent ? 'text' : 'email'"
-                    class="vx-input mt-1 block"
+                    class="vx-input block"
                     required
                     autofocus
                     autocomplete="username"
                     :placeholder="isStudent ? t('auth.login.identifier_ph') : ''"
                 />
-                <p v-if="isStudent" class="mt-1.5 text-sm text-vx-muted">{{ t('auth.login.identifier_hint') }}</p>
+                <p v-if="isStudent" class="text-sm leading-relaxed text-vx-muted">
+                    {{ t('auth.login.identifier_hint') }}
+                </p>
 
-                <InputError class="mt-2" :message="form.errors.login" />
+                <InputError :message="form.errors.login" />
             </div>
 
-            <div>
+            <div class="space-y-1.5">
                 <InputLabel for="password" :value="t('auth.login.password')" />
 
                 <PasswordInput
                     id="password"
                     v-model="form.password"
-                    class="vx-input mt-1 block"
+                    class="vx-input block"
                     required
                     autocomplete="current-password"
                 />
 
-                <InputError class="mt-2" :message="form.errors.password" />
+                <InputError :message="form.errors.password" />
             </div>
 
-            <label class="flex items-center">
-                <Checkbox name="remember" v-model:checked="form.remember" />
-                <span class="ms-2 text-sm text-vx-muted">{{ t('auth.login.remember') }}</span>
-            </label>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <label class="inline-flex items-center gap-2">
+                    <Checkbox name="remember" v-model:checked="form.remember" />
+                    <span class="text-sm text-vx-muted">{{ t('auth.login.remember') }}</span>
+                </label>
 
-            <button type="submit" class="vx-btn vx-btn-primary w-full" :class="{ 'opacity-50': form.processing }" :disabled="form.processing">
-                {{ t('auth.login.submit') }}
-            </button>
-
-            <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
                 <Link
                     v-if="canResetPassword"
                     :href="route('password.request')"
-                    class="text-vx-muted underline transition hover:text-vx-accent"
+                    class="text-sm font-medium text-vx-muted transition hover:text-vx-accent"
                 >
                     {{ t('auth.login.forgot') }}
                 </Link>
-
-                <Link
-                    v-if="canRegister"
-                    :href="route('register')"
-                    class="font-semibold text-vx-accent transition hover:text-vx-accent-hover"
-                >
-                    {{ t('auth.login.create_account') }}
-                </Link>
             </div>
+
+            <button
+                type="submit"
+                class="vx-btn vx-btn-primary w-full"
+                :class="{ 'opacity-50': form.processing }"
+                :disabled="form.processing"
+            >
+                {{ t('auth.login.submit') }}
+            </button>
         </form>
 
-        <div class="mt-8 border-t border-vx-line/30 pt-4 text-center text-sm text-vx-muted">
-            <span>{{ t('auth.login.other_portals') }}</span>
-            <template v-for="(other, index) in otherPortals" :key="other.portal">
-                <span v-if="index > 0"> · </span>
-                <Link :href="other.href" class="ms-1 font-semibold text-vx-accent transition hover:text-vx-accent-hover">
+        <div
+            v-if="canRegister"
+            class="mt-6 flex flex-col items-stretch gap-3 rounded-xl border border-vx-line/25 bg-vx-surface/70 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+        >
+            <p class="text-sm text-vx-muted">{{ t('auth.login.no_account') }}</p>
+            <Link :href="route('register')" class="vx-btn vx-btn-sm vx-btn-primary shrink-0">
+                {{ t('auth.login.enroll') }}
+            </Link>
+        </div>
+
+        <div class="mt-7 border-t border-vx-line/25 pt-5">
+            <p class="text-center text-xs font-medium uppercase tracking-[0.14em] text-vx-muted rtl:tracking-normal">
+                {{ t('auth.login.other_portals') }}
+            </p>
+            <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <Link
+                    v-for="other in otherPortals"
+                    :key="other.portal"
+                    :href="other.href"
+                    class="vx-btn vx-btn-outline w-full"
+                >
                     {{ other.label }}
                 </Link>
-            </template>
+            </div>
+            <div class="mt-3 text-center">
+                <Link
+                    :href="route('login')"
+                    class="text-sm font-medium text-vx-muted transition hover:text-vx-accent"
+                >
+                    ← {{ t('auth.login.back_to_portals') }}
+                </Link>
+            </div>
         </div>
     </GuestLayout>
 </template>

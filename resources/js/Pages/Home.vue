@@ -598,8 +598,8 @@ const leaderLabel = (index) => {
                         <p>{{ x['contact.email_1'] }}</p>
                         <p>{{ x['contact.email_2'] }}</p>
                     </div>
-                    <Link v-if="canRegister" :href="route('register')" class="vx-btn vx-btn-primary mt-8">
-                        {{ t('home.contact.create_account') }}
+                    <Link v-if="canLogin" :href="route('login')" class="vx-btn vx-btn-primary mt-8">
+                        {{ t('nav.sign_in') }}
                     </Link>
                 </div>
 

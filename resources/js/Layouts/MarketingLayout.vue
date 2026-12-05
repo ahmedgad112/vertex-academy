@@ -9,7 +9,10 @@ import { Link, usePage } from '@inertiajs/vue3';
 
 defineProps({
     canLogin: Boolean,
-    canRegister: Boolean,
+    canRegister: {
+        type: Boolean,
+        default: false,
+    },
 });
 
 const page = usePage();
@@ -156,22 +159,13 @@ onBeforeUnmount(() => {
                             {{ t('nav.dashboard') }}
                         </Link>
                     </template>
-                    <template v-else>
-                        <Link
-                            v-if="canLogin"
-                            :href="route('login')"
-                            class="hidden px-2 text-sm font-medium text-vx-muted transition hover:text-vx-ink lg:inline"
-                        >
-                            {{ t('nav.sign_in') }}
-                        </Link>
-                        <Link
-                            v-if="canRegister"
-                            :href="route('register')"
-                            class="vx-btn vx-btn-sm vx-btn-primary hidden lg:inline-flex"
-                        >
-                            {{ t('nav.enroll') }}
-                        </Link>
-                    </template>
+                    <Link
+                        v-else-if="canLogin"
+                        :href="route('login')"
+                        class="vx-btn vx-btn-sm vx-btn-primary hidden lg:inline-flex"
+                    >
+                        {{ t('nav.sign_in') }}
+                    </Link>
 
                     <button
                         type="button"
@@ -234,24 +228,14 @@ onBeforeUnmount(() => {
                         >
                             {{ t('nav.dashboard') }}
                         </Link>
-                        <template v-else>
-                            <Link
-                                v-if="canLogin"
-                                :href="route('login')"
-                                class="block rounded-md px-3 py-2 text-sm font-medium text-vx-ink transition hover:bg-vx-surface hover:text-vx-accent"
-                                @click="closeMenus"
-                            >
-                                {{ t('nav.sign_in') }}
-                            </Link>
-                            <Link
-                                v-if="canRegister"
-                                :href="route('register')"
-                                class="block rounded-md px-3 py-2 text-sm font-semibold text-vx-accent transition hover:bg-vx-surface"
-                                @click="closeMenus"
-                            >
-                                {{ t('nav.enroll') }}
-                            </Link>
-                        </template>
+                        <Link
+                            v-else-if="canLogin"
+                            :href="route('login')"
+                            class="block rounded-md px-3 py-2 text-sm font-semibold text-vx-accent transition hover:bg-vx-surface"
+                            @click="closeMenus"
+                        >
+                            {{ t('nav.sign_in') }}
+                        </Link>
 
                         <div class="flex items-center gap-2 px-3 pt-2">
                             <ThemeToggle />

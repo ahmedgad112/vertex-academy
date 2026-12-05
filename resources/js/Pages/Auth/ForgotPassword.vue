@@ -2,15 +2,16 @@
 import GuestLayout from '@/Layouts/GuestLayout.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
-import PrimaryButton from '@/Components/PrimaryButton.vue';
-import TextInput from '@/Components/TextInput.vue';
-import { Head, useForm } from '@inertiajs/vue3';
+import { useLang } from '@/Composables/useLang';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 
 defineProps({
     status: {
         type: String,
     },
 });
+
+const { t } = useLang();
 
 const form = useForm({
     email: '',
@@ -23,46 +24,56 @@ const submit = () => {
 
 <template>
     <GuestLayout>
-        <Head title="Forgot Password" />
+        <Head :title="t('auth.login.forgot')" />
 
-        <div class="mb-4 text-sm text-gray-600">
-            Forgot your password? No problem. Just let us know your email
-            address and we will email you a password reset link that will allow
-            you to choose a new one.
+        <div class="space-y-2">
+            <p class="vx-mono-label">{{ t('auth.login.title') }}</p>
+            <h1 class="font-display text-2xl font-semibold leading-tight text-vx-ink sm:text-3xl">
+                {{ t('auth.login.forgot') }}
+            </h1>
+            <p class="max-w-md text-sm leading-relaxed text-vx-muted sm:text-base">
+                {{ t('auth.forgot.lead') }}
+            </p>
         </div>
 
         <div
             v-if="status"
-            class="mb-4 text-sm font-medium text-green-600"
+            class="mt-5 rounded-lg border border-vx-accent/25 bg-vx-accent/10 px-3.5 py-2.5 text-sm font-medium text-vx-accent"
         >
             {{ status }}
         </div>
 
-        <form @submit.prevent="submit">
-            <div>
-                <InputLabel for="email" value="Email" />
+        <form class="mt-7 space-y-5" @submit.prevent="submit">
+            <div class="space-y-1.5">
+                <InputLabel for="email" :value="t('auth.login.email')" />
 
-                <TextInput
+                <input
                     id="email"
-                    type="email"
-                    class="mt-1 block w-full"
                     v-model="form.email"
+                    type="email"
+                    class="vx-input block"
                     required
                     autofocus
                     autocomplete="username"
                 />
 
-                <InputError class="mt-2" :message="form.errors.email" />
+                <InputError :message="form.errors.email" />
             </div>
 
-            <div class="mt-4 flex items-center justify-end">
-                <PrimaryButton
-                    :class="{ 'opacity-25': form.processing }"
-                    :disabled="form.processing"
-                >
-                    Email Password Reset Link
-                </PrimaryButton>
-            </div>
+            <button
+                type="submit"
+                class="vx-btn vx-btn-primary w-full"
+                :class="{ 'opacity-50': form.processing }"
+                :disabled="form.processing"
+            >
+                {{ t('auth.forgot.submit') }}
+            </button>
+
+            <p class="text-center text-sm text-vx-muted">
+                <Link :href="route('login')" class="font-semibold text-vx-accent transition hover:text-vx-accent-hover">
+                    ← {{ t('auth.login.back_to_portals') }}
+                </Link>
+            </p>
         </form>
     </GuestLayout>
 </template>

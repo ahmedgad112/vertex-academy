@@ -23,6 +23,7 @@ class AuthenticatedSessionController extends Controller
     {
         return Inertia::render('Auth/PortalChooser', [
             'status' => session('status'),
+            'canRegister' => Route::has('register'),
         ]);
     }
 
