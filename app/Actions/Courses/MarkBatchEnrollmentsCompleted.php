@@ -10,17 +10,20 @@ use App\Models\StudentProfile;
 class MarkBatchEnrollmentsCompleted
 {
     /**
-     * Set every batch student's course enrollment to 100% progress and completed status.
+     * Set every batch student's enrollments (for all linked courses) to 100% / completed.
      *
      * @return array{updated: int, already_complete: int, missing_enrollment: int}
      */
     public function handle(Batch $batch): array
     {
+        $batch->loadMissing('courses:id');
+        $courseIds = $batch->courseIds();
+
         $userIds = StudentProfile::query()
             ->where('batch_id', $batch->id)
             ->pluck('user_id');
 
-        if ($userIds->isEmpty()) {
+        if ($userIds->isEmpty() || $courseIds === []) {
             return [
                 'updated' => 0,
                 'already_complete' => 0,
@@ -29,7 +32,7 @@ class MarkBatchEnrollmentsCompleted
         }
 
         $enrollments = Enrollment::query()
-            ->where('course_id', $batch->course_id)
+            ->whereIn('course_id', $courseIds)
             ->whereIn('user_id', $userIds)
             ->get();
 
@@ -39,7 +42,7 @@ class MarkBatchEnrollmentsCompleted
             ->count();
 
         $updated = Enrollment::query()
-            ->where('course_id', $batch->course_id)
+            ->whereIn('course_id', $courseIds)
             ->whereIn('user_id', $userIds)
             ->where(function ($query): void {
                 $query->where('progress_percent', '!=', 100)
@@ -51,10 +54,12 @@ class MarkBatchEnrollmentsCompleted
                 'status' => EnrollmentStatus::Completed,
             ]);
 
+        $expected = $userIds->count() * count($courseIds);
+
         return [
             'updated' => $updated,
             'already_complete' => $alreadyComplete,
-            'missing_enrollment' => $userIds->count() - $enrollments->count(),
+            'missing_enrollment' => max(0, $expected - $enrollments->count()),
         ];
     }
 }

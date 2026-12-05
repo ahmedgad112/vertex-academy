@@ -58,7 +58,7 @@ class StudentImportTest extends TestCase
         $this->assertNotNull($alice->email_verified_at);
         $this->assertSame($batch->id, $alice->studentProfile->batch_id);
         $this->assertSame('28501011234567', $alice->studentProfile->id_passport);
-        $this->assertSame($course->id, $batch->fresh()->course_id);
+        $this->assertTrue($batch->fresh()->courses()->where('courses.id', $course->id)->exists());
         $this->assertSame(
             EnrollmentStatus::Active,
             $course->enrollments()->where('user_id', $alice->id)->firstOrFail()->status,

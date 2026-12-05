@@ -16,18 +16,22 @@ class RecalculateBatchProgress
      * Derive each batch student's course progress from attendance:
      * attended sessions (present + late) ÷ distinct session dates × 100.
      *
-     * When no sessions exist yet, enrollments are left unchanged.
+     * Progress is written to enrollments for every course linked to the batch.
      *
      * @return int Number of enrollments updated
      */
     public function handle(Batch $batch): int
     {
+        $batch->loadMissing('courses:id');
+
         $totalSessions = (int) AttendanceRecord::query()
             ->where('batch_id', $batch->id)
             ->selectRaw('count(distinct session_date) as aggregate')
             ->value('aggregate');
 
-        if ($totalSessions === 0 || $batch->course_id === null) {
+        $courseIds = $batch->courseIds();
+
+        if ($totalSessions === 0 || $courseIds === []) {
             return 0;
         }
 
@@ -54,21 +58,23 @@ class RecalculateBatchProgress
             $percent = (int) round(($attended / $totalSessions) * 100);
             $percent = min(100, max(0, $percent));
 
-            $enrollment = Enrollment::query()
-                ->where('user_id', $userId)
-                ->where('course_id', $batch->course_id)
-                ->first();
+            foreach ($courseIds as $courseId) {
+                $enrollment = Enrollment::query()
+                    ->where('user_id', $userId)
+                    ->where('course_id', $courseId)
+                    ->first();
 
-            if ($enrollment === null || ! $enrollment->status->unlocksAccess()) {
-                continue;
+                if ($enrollment === null || ! $enrollment->status->unlocksAccess()) {
+                    continue;
+                }
+
+                $enrollment->forceFill([
+                    'progress_percent' => $percent,
+                    'status' => $percent >= 100 ? EnrollmentStatus::Completed : EnrollmentStatus::Active,
+                ])->save();
+
+                $updated++;
             }
-
-            $enrollment->forceFill([
-                'progress_percent' => $percent,
-                'status' => $percent >= 100 ? EnrollmentStatus::Completed : EnrollmentStatus::Active,
-            ])->save();
-
-            $updated++;
         }
 
         return $updated;

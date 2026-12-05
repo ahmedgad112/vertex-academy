@@ -210,7 +210,7 @@ const fieldClass = 'mt-1 block w-full rounded-md border-gray-300 shadow-sm focus
 <template>
     <Head :title="`${design.name} · Creatifex`" />
 
-    <PortalLayout portal="admin" title="Admin Portal" :links="links">
+    <PortalLayout portal="admin" :title="t('portal.admin')" :links="links">
         <template #header>
             <div>
                 <Link :href="route('admin.certificates.index')" class="text-xs font-semibold uppercase tracking-[0.2em] text-gold-muted">

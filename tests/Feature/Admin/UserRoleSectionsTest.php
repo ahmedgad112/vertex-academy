@@ -46,8 +46,7 @@ class UserRoleSectionsTest extends TestCase
             'title' => 'Comprehensive Accreditation Program - ISO 15189',
             'instructor_id' => $admin->id,
         ]);
-        $batch = Batch::factory()->create([
-            'course_id' => $course->id,
+        $batch = Batch::factory()->withCourses($course)->create([
             'name' => 'Batch 1',
             'number' => 1,
         ]);
@@ -96,7 +95,7 @@ class UserRoleSectionsTest extends TestCase
         $admin = User::factory()->admin()->create();
         $course = Course::factory()->create(['title' => 'Histology', 'instructor_id' => $admin->id]);
         Course::factory()->create(['title' => 'Empty Course', 'instructor_id' => $admin->id]);
-        $batch = Batch::factory()->create(['course_id' => $course->id, 'name' => 'Batch 1', 'number' => 1]);
+        $batch = Batch::factory()->withCourses($course)->create(['name' => 'Batch 1', 'number' => 1]);
         $applicant = User::factory()->student()->create(['name' => 'Applicant Student']);
         User::factory()->student()->create(['name' => 'No Application']);
 
@@ -128,8 +127,8 @@ class UserRoleSectionsTest extends TestCase
         $admin = User::factory()->admin()->create();
         $course = Course::factory()->create(['title' => 'Histology', 'instructor_id' => $admin->id]);
         $otherCourse = Course::factory()->create(['title' => 'Pathology', 'instructor_id' => $admin->id]);
-        $batch = Batch::factory()->create(['course_id' => $course->id, 'name' => 'Batch 1', 'number' => 1]);
-        $otherBatch = Batch::factory()->create(['course_id' => $course->id, 'name' => 'Batch 2', 'number' => 2]);
+        $batch = Batch::factory()->withCourses($course)->create(['name' => 'Batch 1', 'number' => 1]);
+        $otherBatch = Batch::factory()->withCourses($course)->create(['name' => 'Batch 2', 'number' => 2]);
 
         $applicants = User::factory()->student()->count(16)->create();
         foreach ($applicants as $index => $applicant) {

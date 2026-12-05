@@ -123,7 +123,7 @@ class CertificateDesignTest extends TestCase
                 ->has('designs', 1, fn ($design) => $design->where('name', 'Gold border')->etc())
                 ->where('maxDesignSize', '10 MB')
                 ->has('courses', 1, fn ($item) => $item->where('title', 'ISO 15189 Program')->etc())
-                ->where('batches', fn ($batches) => $batches->contains(fn ($item) => $item['id'] === $batch->id && $item['course_id'] === $course->id)));
+                ->where('batches', fn ($batches) => $batches->contains(fn ($item) => $item['id'] === $batch->id && in_array($course->id, $item['course_ids'] ?? [], true))));
     }
 
     public function test_generating_with_a_design_prints_every_certificate_of_the_batch_on_it(): void

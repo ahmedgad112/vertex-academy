@@ -29,7 +29,7 @@ const user = computed(() => page.props.auth.user);
 <template>
     <Head :title="`${t('portal.profile')} · Admin`" />
 
-    <PortalLayout portal="admin" title="Admin Portal" :links="links">
+    <PortalLayout portal="admin" :title="t('portal.admin')" :links="links">
         <template #header>
             <div>
                 <p class="text-xs font-semibold uppercase tracking-[0.2em] text-gold-muted rtl:tracking-normal">

@@ -185,7 +185,7 @@ const details = computed(() => [
 <template>
     <Head :title="`${course.title} · Admin`" />
 
-    <PortalLayout portal="admin" title="Admin Portal" :links="links">
+    <PortalLayout portal="admin" :title="t('portal.admin')" :links="links">
         <template #header>
             <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div>

@@ -10,7 +10,12 @@ const { preference, setPreference } = useTheme();
 const languageOptions = computed(() =>
     (locales.value || []).map((item) => ({
         code: item.code,
-        label: item.code === 'en' ? 'English' : item.native_label || item.label || item.code,
+        label:
+            item.code === 'en'
+                ? t('nav.lang.english')
+                : item.code === 'ar'
+                  ? t('nav.lang.arabic')
+                  : item.native_label || item.label || item.code,
     })),
 );
 
@@ -82,7 +87,7 @@ const segmentClass = (active) =>
             :href="route('logout')"
             method="post"
             as="button"
-            class="inline-flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-sm text-vx-muted transition hover:bg-vx-elevated/55 hover:text-vx-ink"
+            class="inline-flex w-full items-center justify-center gap-2.5 rounded-xl px-2 py-2.5 text-center text-sm text-vx-muted transition hover:bg-rose-600/15 hover:text-rose-600"
         >
             <svg viewBox="0 0 20 20" fill="currentColor" class="h-5 w-5 shrink-0" aria-hidden="true">
                 <path fill-rule="evenodd" clip-rule="evenodd" :d="logoutIcon" />

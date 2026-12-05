@@ -20,10 +20,10 @@ class MarkBatchProgressComplete extends Command
         $query = Batch::query()->where('number', (int) $this->option('batch'));
 
         if (filled($this->option('course'))) {
-            $query->whereHas('course', fn ($course) => $course->where('slug', $this->option('course')));
+            $query->whereHas('courses', fn ($course) => $course->where('slug', $this->option('course')));
         }
 
-        $batch = $query->with('course:id,title,slug')->first();
+        $batch = $query->with('courses:id,title,slug')->first();
 
         if ($batch === null) {
             $this->error('Batch not found.');
@@ -33,7 +33,8 @@ class MarkBatchProgressComplete extends Command
 
         $result = $action->handle($batch);
 
-        $this->info("Batch {$batch->name} · {$batch->course?->title}");
+        $courseTitles = $batch->courses->pluck('title')->filter()->implode(' · ') ?: '—';
+        $this->info("Batch {$batch->name} · {$courseTitles}");
         $this->info("Updated: {$result['updated']}");
         $this->info("Already complete: {$result['already_complete']}");
         $this->info("Missing enrollment: {$result['missing_enrollment']}");

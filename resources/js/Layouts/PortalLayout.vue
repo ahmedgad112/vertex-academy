@@ -1,11 +1,8 @@
 <script setup>
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
-import Dropdown from '@/Components/Dropdown.vue';
-import DropdownLink from '@/Components/DropdownLink.vue';
 import ImpersonationBanner from '@/Components/ImpersonationBanner.vue';
-import LanguageSwitcher from '@/Components/LanguageSwitcher.vue';
+import ProfileReminderBanner from '@/Components/ProfileReminderBanner.vue';
 import SidebarAccountPanel from '@/Components/SidebarAccountPanel.vue';
-import ThemeToggle from '@/Components/ThemeToggle.vue';
 import { useLang } from '@/Composables/useLang';
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
@@ -115,12 +112,18 @@ const groupedLinks = computed(() => {
 const profileHref = computed(() =>
     ['student', 'instructor'].includes(props.portal) ? route(`${props.portal}.profile.edit`) : route('profile.edit'),
 );
+
+const profileMatch = computed(() => (props.portal === 'admin' ? 'profile.*' : `${props.portal}.profile.*`));
 </script>
 
 <template>
-    <div class="min-h-screen bg-vx-bg text-vx-ink lg:h-screen lg:overflow-hidden" :dir="direction">
-        <ImpersonationBanner />
-        <div class="lg:flex lg:h-full">
+    <!--
+      Document-level scroll (no h-screen / overflow-hidden shell) so:
+      - the top student name bar scrolls away instead of staying pinned
+      - full-page screenshot tools can capture the whole page
+    -->
+    <div class="min-h-screen overflow-x-hidden bg-vx-bg text-vx-ink" :dir="direction">
+        <div class="lg:flex">
             <aside
                 class="hidden w-72 shrink-0 flex-col text-vx-ink lg:fixed lg:inset-y-0 ltr:lg:left-0 rtl:lg:right-0 lg:flex lg:h-screen lg:overflow-y-auto ltr:border-e rtl:border-s border-vx-line/20"
                 :class="accent.sidebar"
@@ -139,10 +142,9 @@ const profileHref = computed(() =>
                     </div>
 
                     <Link
-                        v-if="portal === 'admin'"
                         :href="profileHref"
                         class="mt-4 flex items-center gap-3 rounded-2xl bg-vx-elevated/55 px-2.5 py-2 transition hover:bg-vx-elevated/75"
-                        :class="isActive('profile.*') ? 'ring-1 ring-vx-accent/40' : ''"
+                        :class="isActive(profileMatch) ? 'ring-1 ring-vx-accent/40' : ''"
                         :aria-label="t('nav.profile')"
                     >
                         <span class="h-11 w-11 shrink-0 overflow-hidden rounded-xl bg-vx-band ring-1 ring-vx-line/25">
@@ -226,72 +228,40 @@ const profileHref = computed(() =>
                 </nav>
 
                 <div class="border-t border-vx-line/20 px-4 py-4">
-                    <SidebarAccountPanel v-if="portal === 'admin'" />
-
-                    <Link
-                        v-else
-                        :href="route('home')"
-                        class="text-xs uppercase tracking-[0.18em] text-vx-accent transition hover:text-vx-accent-hover rtl:tracking-normal"
-                    >
-                        <span aria-hidden="true" class="inline-block rtl:rotate-180">←</span>
-                        {{ t('nav.public_site') }}
-                    </Link>
+                    <SidebarAccountPanel />
                 </div>
             </aside>
 
-            <div class="min-w-0 flex-1 lg:flex lg:h-screen lg:flex-col lg:overflow-hidden ltr:lg:ml-72 rtl:lg:mr-72">
+            <div class="min-w-0 flex-1 ltr:lg:ml-72 rtl:lg:mr-72">
+                <ImpersonationBanner />
+                <ProfileReminderBanner v-if="portal === 'student'" />
+
                 <nav class="border-b border-vx-line/20 bg-vx-surface">
-                    <div class="flex h-16 items-center justify-between px-4 sm:px-6 lg:px-8">
-                        <div class="flex items-center gap-3 lg:hidden">
-                            <span class="h-9 w-9 overflow-hidden rounded-full">
+                    <div class="flex min-h-14 items-center justify-between gap-3 px-4 py-2 sm:min-h-16 sm:px-6 lg:px-8">
+                        <div class="flex min-w-0 flex-1 items-center gap-3 lg:hidden">
+                            <span class="h-9 w-9 shrink-0 overflow-hidden rounded-full">
                                 <ApplicationLogo />
                             </span>
-                            <p class="font-display text-lg font-medium text-vx-ink">{{ title }}</p>
+                            <p class="truncate font-display text-base font-medium text-vx-ink sm:text-lg">{{ title }}</p>
                         </div>
 
-                        <div class="hidden lg:flex lg:items-center lg:gap-3">
+                        <div class="hidden min-w-0 lg:flex lg:items-center lg:gap-3">
                             <span
-                                class="rounded-sm px-2.5 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.16em]"
+                                class="shrink-0 rounded-sm px-2.5 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.16em]"
                                 :class="accent.chip"
                             >
                                 {{ page.props.auth.user.role_label }}
                             </span>
-                            <p class="text-sm text-vx-muted">
+                            <p class="truncate text-sm text-vx-muted">
                                 {{ page.props.auth.user.name }}
                             </p>
                         </div>
 
-                        <div class="flex items-center gap-2">
-                            <template v-if="portal !== 'admin'">
-                                <ThemeToggle />
-                                <LanguageSwitcher />
-                            </template>
-
-                            <Dropdown v-if="portal !== 'admin'" align="right" width="48">
-                                <template #trigger>
-                                    <button
-                                        type="button"
-                                        class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-vx-line/30 text-vx-ink transition hover:border-vx-accent hover:bg-vx-accent/10 hover:text-vx-accent"
-                                        :class="isActive('profile.*') ? 'border-vx-accent/50 bg-vx-accent/10 text-vx-accent' : ''"
-                                        :title="t('nav.account')"
-                                        :aria-label="t('nav.account')"
-                                    >
-                                        <svg viewBox="0 0 20 20" fill="currentColor" class="h-5 w-5" aria-hidden="true">
-                                            <path fill-rule="evenodd" clip-rule="evenodd" :d="sidebarIconPaths.profile" />
-                                        </svg>
-                                    </button>
-                                </template>
-                                <template #content>
-                                    <DropdownLink :href="profileHref">{{ t('nav.profile') }}</DropdownLink>
-                                    <DropdownLink :href="route('logout')" method="post" as="button">
-                                        {{ t('nav.logout') }}
-                                    </DropdownLink>
-                                </template>
-                            </Dropdown>
-
+                        <div class="flex shrink-0 items-center gap-2">
                             <button
                                 type="button"
-                                class="inline-flex h-9 w-9 items-center justify-center rounded-md border border-vx-line/30 text-vx-ink lg:hidden"
+                                class="inline-flex h-10 w-10 items-center justify-center rounded-md border border-vx-line/30 text-vx-ink lg:hidden"
+                                :aria-expanded="mobileOpen"
                                 @click="mobileOpen = !mobileOpen"
                             >
                                 <span class="sr-only">Menu</span>
@@ -300,7 +270,43 @@ const profileHref = computed(() =>
                         </div>
                     </div>
 
-                    <div v-if="mobileOpen" class="space-y-3 border-t border-vx-line/20 px-4 py-3 lg:hidden">
+                    <div
+                        v-if="mobileOpen"
+                        class="max-h-[min(75vh,36rem)] space-y-3 overflow-y-auto overscroll-contain border-t border-vx-line/20 px-4 py-3 lg:hidden"
+                    >
+                        <Link
+                            :href="profileHref"
+                            class="flex items-center gap-3 rounded-2xl bg-vx-elevated/55 px-2.5 py-2 transition hover:bg-vx-elevated/75"
+                            :class="isActive(profileMatch) ? 'ring-1 ring-vx-accent/40' : ''"
+                            @click="mobileOpen = false"
+                        >
+                            <span class="h-11 w-11 shrink-0 overflow-hidden rounded-xl bg-vx-band ring-1 ring-vx-line/25">
+                                <img
+                                    v-if="page.props.auth.user.photo_url"
+                                    :src="page.props.auth.user.photo_url"
+                                    :alt="page.props.auth.user.name"
+                                    class="h-full w-full object-cover"
+                                />
+                                <span
+                                    v-else
+                                    class="inline-flex h-full w-full items-center justify-center text-vx-muted"
+                                    aria-hidden="true"
+                                >
+                                    <svg viewBox="0 0 20 20" fill="currentColor" class="h-5 w-5">
+                                        <path fill-rule="evenodd" clip-rule="evenodd" :d="sidebarIconPaths.profile" />
+                                    </svg>
+                                </span>
+                            </span>
+                            <span class="min-w-0 flex-1 text-start">
+                                <span class="block truncate text-sm font-semibold text-vx-ink">
+                                    {{ page.props.auth.user.name }}
+                                </span>
+                                <span class="mt-0.5 block truncate text-xs text-vx-muted">
+                                    {{ page.props.auth.user.email }}
+                                </span>
+                            </span>
+                        </Link>
+
                         <section v-for="group in groupedLinks" :key="`mobile-${group.key}`">
                             <p
                                 v-if="group.heading"
@@ -312,7 +318,7 @@ const profileHref = computed(() =>
                                 v-for="link in group.items"
                                 :key="link.href"
                                 :href="link.href"
-                                class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition"
+                                class="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition"
                                 :class="
                                     isActive(link.match)
                                         ? 'bg-vx-accent/12 text-vx-accent'
@@ -321,7 +327,7 @@ const profileHref = computed(() =>
                                 @click="mobileOpen = false"
                             >
                                 <span
-                                    class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-vx-line/25"
+                                    class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-vx-line/25"
                                 >
                                     <svg viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4" aria-hidden="true">
                                         <path
@@ -331,37 +337,23 @@ const profileHref = computed(() =>
                                         />
                                     </svg>
                                 </span>
-                                {{ link.label }}
+                                <span class="truncate">{{ link.label }}</span>
                             </Link>
                         </section>
 
-                        <div v-if="portal === 'admin'" class="space-y-3 border-t border-vx-line/20 pt-3">
-                            <Link
-                                :href="profileHref"
-                                class="inline-flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-vx-ink hover:bg-vx-elevated/60"
-                                @click="mobileOpen = false"
-                            >
-                                <span class="inline-flex h-8 w-8 items-center justify-center rounded-full border border-vx-line/25">
-                                    <svg viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4" aria-hidden="true">
-                                        <path fill-rule="evenodd" clip-rule="evenodd" :d="sidebarIconPaths.profile" />
-                                    </svg>
-                                </span>
-                                {{ t('nav.profile') }}
-                            </Link>
-                            <div @click="mobileOpen = false">
-                                <SidebarAccountPanel />
-                            </div>
+                        <div class="space-y-3 border-t border-vx-line/20 pt-3" @click="mobileOpen = false">
+                            <SidebarAccountPanel />
                         </div>
                     </div>
                 </nav>
 
                 <header v-if="$slots.header" class="border-b border-vx-line/20 bg-vx-surface/60">
-                    <div class="px-4 py-6 sm:px-6 lg:px-8">
+                    <div class="px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
                         <slot name="header" />
                     </div>
                 </header>
 
-                <main class="lg:flex-1 lg:overflow-y-auto">
+                <main class="min-w-0">
                     <slot />
                 </main>
             </div>

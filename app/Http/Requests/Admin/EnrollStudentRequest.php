@@ -27,7 +27,7 @@ class EnrollStudentRequest extends FormRequest
             'batch_id' => [
                 'nullable',
                 'integer',
-                Rule::exists('batches', 'id')->where(fn ($query) => $query->where('course_id', $courseId)),
+                Rule::exists('batch_course', 'batch_id')->where(fn ($query) => $query->where('course_id', $courseId)),
             ],
         ];
     }

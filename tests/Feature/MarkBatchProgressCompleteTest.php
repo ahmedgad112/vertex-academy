@@ -20,8 +20,7 @@ class MarkBatchProgressCompleteTest extends TestCase
             'title' => 'Comprehensive Accreditation Program - ISO 15189',
             'slug' => 'comprehensive-accreditation-program-iso-15189',
         ]);
-        $batch = Batch::factory()->create([
-            'course_id' => $course->id,
+        $batch = Batch::factory()->withCourses($course)->create([
             'number' => 1,
             'name' => 'Batch 1',
         ]);
@@ -77,7 +76,7 @@ class MarkBatchProgressCompleteTest extends TestCase
     public function test_running_twice_does_not_change_already_complete_rows(): void
     {
         $course = Course::factory()->create();
-        $batch = Batch::factory()->create(['course_id' => $course->id, 'number' => 1]);
+        $batch = Batch::factory()->withCourses($course)->create(['number' => 1]);
         $student = User::factory()->student()->create();
         $student->studentProfile()->create(['batch_id' => $batch->id]);
 

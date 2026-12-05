@@ -23,8 +23,7 @@ class CourseCertificatesPresenter
             ->orderBy('id')
             ->get();
 
-        $batches = Batch::query()
-            ->where('course_id', $course->id)
+        $batches = $course->batches()
             ->withCount('studentProfiles')
             ->orderBy('number')
             ->get()

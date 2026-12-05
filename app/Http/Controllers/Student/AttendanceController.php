@@ -18,13 +18,14 @@ class AttendanceController extends Controller
     public function __invoke(Request $request): Response
     {
         $user = $request->user();
-        $profile = $user->studentProfile()->with('batch.course:id,title,slug')->first();
+        $profile = $user->studentProfile()->with('batch.courses:id,title,slug')->first();
         $batch = $profile?->batch;
 
         if ($batch === null) {
             return Inertia::render('Student/Attendance/Index', [
                 'batch' => null,
                 'course' => null,
+                'courses' => [],
                 'summary' => null,
                 'records' => [],
                 'enrollment' => null,
@@ -44,10 +45,14 @@ class AttendanceController extends Controller
 
         $attended = $records->filter(fn (AttendanceRecord $record) => $record->status->countsAsAttended())->count();
 
-        $enrollment = $batch->course_id
+        $courseIds = $batch->courseIds();
+        $primaryCourse = $batch->courses->first();
+
+        $enrollment = $courseIds !== []
             ? Enrollment::query()
                 ->where('user_id', $user->id)
-                ->where('course_id', $batch->course_id)
+                ->whereIn('course_id', $courseIds)
+                ->orderByDesc('progress_percent')
                 ->first()
             : null;
 
@@ -56,11 +61,16 @@ class AttendanceController extends Controller
                 'id' => $batch->id,
                 'name' => $batch->name,
             ],
-            'course' => $batch->course ? [
-                'id' => $batch->course->id,
-                'title' => $batch->course->title,
-                'slug' => $batch->course->slug,
+            'course' => $primaryCourse ? [
+                'id' => $primaryCourse->id,
+                'title' => $primaryCourse->title,
+                'slug' => $primaryCourse->slug,
             ] : null,
+            'courses' => $batch->courses->map(fn ($course) => [
+                'id' => $course->id,
+                'title' => $course->title,
+                'slug' => $course->slug,
+            ])->values(),
             'summary' => [
                 'total_sessions' => $totalSessions,
                 'attended' => $attended,

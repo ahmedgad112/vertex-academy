@@ -17,12 +17,12 @@ const leave = () => {
 <template>
     <div
         v-if="impersonation?.active"
-        class="sticky top-0 z-[60] border-b border-gold/35 bg-navy px-4 py-2.5 text-ivory shadow-sm"
+        class="shrink-0 border-b border-gold/35 bg-navy px-3 py-2.5 text-ivory shadow-sm sm:px-4"
     >
-        <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
-            <div class="flex min-w-0 items-center gap-3">
+        <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+            <div class="flex min-w-0 items-start gap-3 sm:items-center">
                 <span
-                    class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-gold/30 bg-ivory/10 text-gold"
+                    class="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-gold/30 bg-ivory/10 text-gold sm:mt-0"
                     aria-hidden="true"
                 >
                     <svg viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4">
@@ -33,7 +33,7 @@ const leave = () => {
                         />
                     </svg>
                 </span>
-                <p class="text-sm leading-snug">
+                <p class="min-w-0 break-words text-sm leading-snug">
                     {{
                         t('impersonation.banner', {
                             name: page.props.auth.user?.name || '',
@@ -42,7 +42,7 @@ const leave = () => {
                     }}
                 </p>
             </div>
-            <AppButton variant="banner" size="sm" @click="leave">
+            <AppButton class="w-full shrink-0 sm:w-auto" variant="banner" size="sm" @click="leave">
                 <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                     <path
                         fill-rule="evenodd"

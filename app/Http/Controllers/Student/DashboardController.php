@@ -27,18 +27,35 @@ class DashboardController extends Controller
             ->where('status', EnrollmentStatus::PendingPayment)
             ->count();
 
-        $recent = Enrollment::query()
+        $unlocked = Enrollment::query()
             ->with('course.instructor')
             ->where('user_id', $user->id)
             ->unlocked()
             ->latest('unlocked_at')
-            ->take(3)
             ->get()
             ->map(fn (Enrollment $enrollment) => CoursePresenter::toArray($enrollment->course, $enrollment));
+
+        $recent = $unlocked
+            ->filter(fn (array $course) => (int) ($course['enrollment']['progress_percent'] ?? 0) < 100)
+            ->take(3)
+            ->values();
+
+        $finished = $unlocked
+            ->filter(fn (array $course) => (int) ($course['enrollment']['progress_percent'] ?? 0) >= 100)
+            ->take(6)
+            ->values();
+
+        $enrolledCourseIds = Enrollment::query()
+            ->where('user_id', $user->id)
+            ->pluck('course_id');
 
         $featured = Course::query()
             ->published()
             ->with('instructor')
+            ->when(
+                $enrolledCourseIds->isNotEmpty(),
+                fn ($query) => $query->whereNotIn('id', $enrolledCourseIds),
+            )
             ->latest('published_at')
             ->take(3)
             ->get()
@@ -56,6 +73,7 @@ class DashboardController extends Controller
                 'available' => Course::query()->published()->count(),
             ],
             'recent' => $recent,
+            'finished' => $finished,
             'featured' => $featured,
         ]);
     }

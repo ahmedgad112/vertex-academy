@@ -30,7 +30,7 @@ class AdminCourseCertificatesTest extends TestCase
         $admin = User::factory()->admin()->create();
         $course = Course::factory()->create(['title' => 'ISO 15189 Program']);
         $batch = Batch::query()->where('number', 1)->firstOrFail();
-        $batch->update(['course_id' => $course->id]);
+        $batch->courses()->sync([$course->id]);
 
         $this->enrolledStudentInBatch($course, $batch, 'Alice Example');
         $this->enrolledStudentInBatch($course, $batch, 'Bob Example');
@@ -54,7 +54,7 @@ class AdminCourseCertificatesTest extends TestCase
         $admin = User::factory()->admin()->create();
         $course = Course::factory()->create();
         $batch = Batch::query()->where('number', 1)->firstOrFail();
-        $batch->update(['course_id' => $course->id]);
+        $batch->courses()->sync([$course->id]);
         $otherBatch = Batch::createNext();
 
         $this->enrolledStudentInBatch($course, $batch, 'Alice Example');
@@ -77,7 +77,7 @@ class AdminCourseCertificatesTest extends TestCase
         $admin = User::factory()->admin()->create();
         $course = Course::factory()->create(['title' => 'Old Title']);
         $batch = Batch::query()->where('number', 1)->firstOrFail();
-        $batch->update(['course_id' => $course->id]);
+        $batch->courses()->sync([$course->id]);
         $student = $this->enrolledStudentInBatch($course, $batch, 'Alice Example');
 
         $this->actingAs($admin)->post(route('admin.courses.certificates.generate', $course));

@@ -183,11 +183,11 @@ class Course extends Model
     }
 
     /**
-     * @return HasMany<Batch, $this>
+     * @return BelongsToMany<Batch, $this>
      */
-    public function batches(): HasMany
+    public function batches(): BelongsToMany
     {
-        return $this->hasMany(Batch::class)->orderBy('number')->orderBy('id');
+        return $this->belongsToMany(Batch::class)->withTimestamps()->orderBy('number')->orderBy('batches.id');
     }
 
     /**

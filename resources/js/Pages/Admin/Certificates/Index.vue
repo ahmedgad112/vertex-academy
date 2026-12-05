@@ -59,19 +59,29 @@ const form = useForm({
     batch_id: firstBatch?.id ?? '',
 });
 
-const courseId = ref(firstBatch ? (firstBatch.course_id ?? NO_COURSE) : '');
+const courseId = ref(
+    firstBatch
+        ? (firstBatch.course_ids?.length ? firstBatch.course_ids[0] : (firstBatch.course_id ?? NO_COURSE))
+        : '',
+);
 
 const courseOptions = computed(() => {
     const options = props.courses.map((course) => ({ id: course.id, title: course.title }));
 
-    if (props.batches.some((batch) => batch.course_id === null)) {
+    if (props.batches.some((batch) => !(batch.course_ids?.length || batch.course_id))) {
         options.push({ id: NO_COURSE, title: t('certificates.creatifex.no_course') });
     }
 
     return options;
 });
 
-const batchesOfCourse = computed(() => props.batches.filter((batch) => (batch.course_id ?? NO_COURSE) === Number(courseId.value)));
+const batchesOfCourse = computed(() =>
+    props.batches.filter((batch) => {
+        const ids = batch.course_ids?.length ? batch.course_ids.map(Number) : [batch.course_id ?? NO_COURSE];
+
+        return ids.includes(Number(courseId.value));
+    }),
+);
 
 const selectedBatch = computed(() => props.batches.find((batch) => batch.id === Number(form.batch_id)));
 
@@ -110,7 +120,7 @@ const openPrintView = () => {
 <template>
     <Head title="Certificates · Admin" />
 
-    <PortalLayout portal="admin" title="Admin Portal" :links="links">
+    <PortalLayout portal="admin" :title="t('portal.admin')" :links="links">
         <template #header>
             <div>
                 <p class="text-xs font-semibold uppercase tracking-[0.2em] text-gold-muted rtl:tracking-normal">

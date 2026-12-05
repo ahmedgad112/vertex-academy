@@ -9,6 +9,7 @@ use App\Models\Program;
 use App\Models\School;
 use App\Models\SiteItem;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Copy the schools and the program-like site content rows into the schools and programs tables.
@@ -108,12 +109,18 @@ class ImportSchoolsAndPrograms
             ->each(function (SiteItem $item) use ($kinds, &$created): void {
                 $schoolSlug = self::PROGRAM_SCHOOLS[$item->title_en] ?? null;
 
+                $nameEn = $item->title_en ?: (string) $item->title_ar;
+                $slug = filled($item->slug)
+                    ? (string) $item->slug
+                    : (Str::slug($nameEn) ?: Str::slug((string) $item->title_ar) ?: 'program-'.$item->id);
+
                 $program = Program::query()->firstOrCreate(
                     ['legacy_site_item_id' => $item->id],
                     [
                         'school_id' => $schoolSlug ? School::query()->where('slug', $schoolSlug)->value('id') : null,
                         'kind' => $kinds[$item->section->value],
-                        'name_en' => $item->title_en ?: (string) $item->title_ar,
+                        'slug' => $slug,
+                        'name_en' => $nameEn,
                         'name_ar' => $item->title_ar,
                         'subtitle_en' => $item->subtitle_en,
                         'subtitle_ar' => $item->subtitle_ar,

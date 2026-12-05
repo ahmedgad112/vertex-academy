@@ -87,7 +87,7 @@ const submit = () => {
 <template>
     <Head :title="isEditing ? 'Edit Course' : 'Create Course'" />
 
-    <PortalLayout portal="admin" title="Admin Portal" :links="links">
+    <PortalLayout portal="admin" :title="t('portal.admin')" :links="links">
         <template #header>
             <h2 class="font-display text-3xl font-semibold text-navy">
                 {{ isEditing ? 'Edit course' : 'Create course' }}

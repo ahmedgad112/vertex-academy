@@ -21,7 +21,7 @@ class AttendanceTest extends TestCase
         $instructor = User::factory()->instructor()->create();
         $course = Course::factory()->create();
         $course->assignInstructors([$instructor->id]);
-        $batch = Batch::factory()->create(['course_id' => $course->id, 'number' => 1]);
+        $batch = Batch::factory()->withCourses($course)->create();
 
         $present = User::factory()->student()->create();
         $absent = User::factory()->student()->create();
@@ -69,7 +69,7 @@ class AttendanceTest extends TestCase
         $instructor = User::factory()->instructor()->create();
         $course = Course::factory()->create();
         $course->assignInstructors([$instructor->id]);
-        $batch = Batch::factory()->create(['course_id' => $course->id]);
+        $batch = Batch::factory()->withCourses($course)->create();
         $student = User::factory()->student()->create();
         $student->studentProfile()->create(['batch_id' => $batch->id]);
         Enrollment::factory()->create([
@@ -100,7 +100,7 @@ class AttendanceTest extends TestCase
         $other = User::factory()->instructor()->create();
         $course = Course::factory()->create();
         $course->assignInstructors([$other->id]);
-        $batch = Batch::factory()->create(['course_id' => $course->id]);
+        $batch = Batch::factory()->withCourses($course)->create();
         $student = User::factory()->student()->create();
         $student->studentProfile()->create(['batch_id' => $batch->id]);
 
@@ -119,7 +119,7 @@ class AttendanceTest extends TestCase
         $instructor = User::factory()->instructor()->create();
         $course = Course::factory()->create();
         $course->assignInstructors([$instructor->id]);
-        $batch = Batch::factory()->create(['course_id' => $course->id, 'number' => 1]);
+        $batch = Batch::factory()->withCourses($course)->create();
         $student = User::factory()->student()->create();
         $student->studentProfile()->create(['batch_id' => $batch->id]);
         Enrollment::factory()->create([
@@ -171,7 +171,7 @@ class AttendanceTest extends TestCase
     {
         $student = User::factory()->student()->create();
         $course = Course::factory()->create();
-        $batch = Batch::factory()->create(['course_id' => $course->id]);
+        $batch = Batch::factory()->withCourses($course)->create();
         $student->studentProfile()->create(['batch_id' => $batch->id]);
         Enrollment::factory()->create([
             'user_id' => $student->id,
@@ -205,13 +205,14 @@ class AttendanceTest extends TestCase
     {
         $admin = User::factory()->admin()->create();
         $course = Course::factory()->create();
-        $batch = Batch::factory()->create(['course_id' => $course->id]);
+        $batch = Batch::factory()->withCourses($course)->create();
         $student = User::factory()->student()->create();
         $student->studentProfile()->create(['batch_id' => $batch->id]);
         AttendanceRecord::factory()->create([
             'user_id' => $student->id,
             'batch_id' => $batch->id,
             'session_date' => '2026-12-01',
+            'status' => AttendanceStatus::Present,
         ]);
 
         $this->actingAs($admin)
@@ -220,6 +221,53 @@ class AttendanceTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->component('Admin/Attendance/Show')
                 ->where('summary.sessions', 1)
-                ->has('students', 1));
+                ->has('students', 1)
+                ->where('students.0.attendance_percent', 100));
+    }
+
+    public function test_admin_can_view_student_attendance_profile_in_batch(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $course = Course::factory()->create();
+        $batch = Batch::factory()->withCourses($course)->create();
+        $student = User::factory()->student()->create(['name' => 'Profile Student']);
+        $student->studentProfile()->create(['batch_id' => $batch->id]);
+
+        AttendanceRecord::factory()->create([
+            'user_id' => $student->id,
+            'batch_id' => $batch->id,
+            'session_date' => '2026-12-01',
+            'status' => AttendanceStatus::Present,
+        ]);
+        AttendanceRecord::factory()->create([
+            'user_id' => $student->id,
+            'batch_id' => $batch->id,
+            'session_date' => '2026-12-02',
+            'status' => AttendanceStatus::Absent,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.batches.attendance.student', [$batch, $student]))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Admin/Attendance/Student')
+                ->where('student.name', 'Profile Student')
+                ->where('summary.total_sessions', 2)
+                ->where('summary.attended', 1)
+                ->where('summary.progress_percent', 50)
+                ->has('records', 2));
+    }
+
+    public function test_admin_cannot_open_student_attendance_outside_batch(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $course = Course::factory()->create();
+        $batch = Batch::factory()->withCourses($course)->create();
+        $outsider = User::factory()->student()->create();
+        $outsider->studentProfile()->create(['batch_id' => null]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.batches.attendance.student', [$batch, $outsider]))
+            ->assertNotFound();
     }
 }

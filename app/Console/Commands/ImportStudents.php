@@ -64,15 +64,16 @@ class ImportStudents extends Command
         $existing = 0;
 
         DB::transaction(function () use ($rows, $batch, $course, &$credentials, &$created, &$existing): void {
-            if ($course !== null && $batch->course_id !== $course->id) {
-                $batch->forceFill(['course_id' => $course->id])->save();
+            if ($course !== null && ! $batch->courses()->where('courses.id', $course->id)->exists()) {
+                $batch->courses()->syncWithoutDetaching([$course->id]);
             }
 
             foreach ($rows as $row) {
                 $user = User::query()->where('email', $row['email'])->first();
 
                 if ($user === null) {
-                    $password = Str::password(10, symbols: false);
+                    $idPassport = $row['id_passport'] !== '' ? mb_strtoupper($row['id_passport']) : '';
+                    $password = $idPassport !== '' ? $idPassport : Str::password(10, symbols: false);
 
                     $user = new User;
                     $user->forceFill([
@@ -87,7 +88,7 @@ class ImportStudents extends Command
                     $credentials[] = [
                         'name' => $user->name,
                         'email' => $user->email,
-                        'id_passport' => $row['id_passport'],
+                        'id_passport' => $idPassport,
                         'password' => $password,
                     ];
 

@@ -236,10 +236,17 @@ class UserController extends Controller
     {
         $validated = $request->validated();
         DB::transaction(function () use ($validated) {
+            $isStudent = ($validated['role'] ?? null) === 'student'
+                || Role::query()->where('key', $validated['role'])->value('base_role') === 'student';
+            $idPassport = isset($validated['id_passport']) ? trim((string) $validated['id_passport']) : '';
+            $password = $isStudent && $idPassport !== ''
+                ? $idPassport
+                : $validated['password'];
+
             $user = User::create([
                 'name' => $validated['name'],
                 'email' => $validated['email'],
-                'password' => $validated['password'],
+                'password' => $password,
                 'role' => $validated['role'],
                 'is_active' => $validated['is_active'] ?? true,
                 'email_verified_at' => now(),

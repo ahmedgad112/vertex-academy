@@ -126,8 +126,7 @@ class CourseController extends Controller
                 ];
             });
 
-        $batches = Batch::query()
-            ->where('course_id', $course->id)
+        $batches = $course->batches()
             ->withCount('studentProfiles')
             ->orderBy('number')
             ->get()

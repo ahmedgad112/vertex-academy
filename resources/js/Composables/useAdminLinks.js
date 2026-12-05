@@ -15,11 +15,11 @@ export function useAdminLinks() {
         ];
 
         if (permissions.value.includes('manage_courses')) {
-            items.push({ label: 'Batches', href: route('admin.batches.index'), match: 'admin.batches.*', group: 'academy', icon: 'batches' });
+            items.push({ label: t('portal.batches'), href: route('admin.batches.index'), match: 'admin.batches.*', group: 'academy', icon: 'batches' });
         }
 
         if (permissions.value.includes('manage_certificates')) {
-            items.push({ label: 'Certificates', href: route('admin.certificates.index'), match: 'admin.certificates.*', group: 'academy', icon: 'certificates' });
+            items.push({ label: t('portal.certificates'), href: route('admin.certificates.index'), match: 'admin.certificates.*', group: 'academy', icon: 'certificates' });
         }
 
         if (permissions.value.includes('manage_site_content')) {
@@ -27,9 +27,9 @@ export function useAdminLinks() {
         }
 
         items.push(
-            { label: 'Users', href: route('admin.users.index'), match: 'admin.users.index', group: 'management', icon: 'users' },
-            { label: 'Course applicants', href: route('admin.users.applicants'), match: 'admin.users.applicants*', group: 'management', icon: 'users' },
-            { label: 'Roles', href: route('admin.users.roles.index'), match: 'admin.users.roles.*', group: 'management', icon: 'users' },
+            { label: t('portal.users_list'), href: route('admin.users.index'), match: 'admin.users.index', group: 'management', icon: 'users' },
+            { label: t('portal.course_applicants'), href: route('admin.users.applicants'), match: 'admin.users.applicants*', group: 'management', icon: 'users' },
+            { label: t('portal.roles'), href: route('admin.users.roles.index'), match: 'admin.users.roles.*', group: 'management', icon: 'users' },
         );
 
         return items;

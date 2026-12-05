@@ -29,7 +29,7 @@ class CertificatePublishTest extends TestCase
         $admin = User::factory()->admin()->create();
         $course = Course::factory()->create();
         $batch = Batch::query()->where('number', 1)->firstOrFail();
-        $batch->update(['course_id' => $course->id]);
+        $batch->courses()->sync([$course->id]);
         $student = $this->studentInCourseBatch($course, $batch);
 
         $this->actingAs($admin)
@@ -53,7 +53,7 @@ class CertificatePublishTest extends TestCase
         $admin = User::factory()->admin()->create();
         $course = Course::factory()->create();
         $batch = Batch::query()->where('number', 1)->firstOrFail();
-        $batch->update(['course_id' => $course->id]);
+        $batch->courses()->sync([$course->id]);
 
         $alice = $this->studentInCourseBatch($course, $batch, 'Alice Example');
         $bob = $this->studentInCourseBatch($course, $batch, 'Bob Example');
@@ -101,7 +101,7 @@ class CertificatePublishTest extends TestCase
         $admin = User::factory()->admin()->create();
         $course = Course::factory()->create();
         $batch = Batch::query()->where('number', 1)->firstOrFail();
-        $batch->update(['course_id' => $course->id]);
+        $batch->courses()->sync([$course->id]);
         $alice = $this->studentInCourseBatch($course, $batch, 'Alice Example');
         $bob = $this->studentInCourseBatch($course, $batch, 'Bob Example');
 
@@ -127,7 +127,7 @@ class CertificatePublishTest extends TestCase
         $admin = User::factory()->admin()->create();
         $course = Course::factory()->create();
         $batch = Batch::query()->where('number', 1)->firstOrFail();
-        $batch->update(['course_id' => $course->id]);
+        $batch->courses()->sync([$course->id]);
         $student = $this->studentInCourseBatch($course, $batch);
 
         $this->actingAs($admin)->post(route('admin.courses.certificates.generate', $course));

@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\PortalLoginRequest;
 use App\Support\Portal;
+use App\Support\StudentProfileReminder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -48,6 +49,8 @@ class AuthenticatedSessionController extends Controller
         $request->authenticate();
 
         $request->session()->regenerate();
+
+        StudentProfileReminder::resetForLogin($request);
 
         return redirect()->intended(
             route(Portal::homeRoute($request->user()), absolute: false),

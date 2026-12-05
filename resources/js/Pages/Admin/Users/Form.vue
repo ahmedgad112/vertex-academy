@@ -50,7 +50,7 @@ const submit = () => {
 <template>
     <Head :title="isEditing ? 'Edit User' : 'Create User'" />
 
-    <PortalLayout portal="admin" title="Admin Portal" :links="links">
+    <PortalLayout portal="admin" :title="t('portal.admin')" :links="links">
         <template #header>
             <div>
                 <p class="text-xs font-semibold uppercase tracking-[0.2em] text-gold-muted">

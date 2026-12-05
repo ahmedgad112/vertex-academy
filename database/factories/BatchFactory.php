@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Batch;
+use App\Models\Course;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -22,7 +23,31 @@ class BatchFactory extends Factory
         return [
             'number' => $number,
             'name' => "Batch {$number}",
-            'course_id' => null,
         ];
+    }
+
+    /**
+     * Attach one or more courses after the batch is created.
+     *
+     * @param  Course|list<Course|int>|int|null  $courses
+     */
+    public function withCourses(Course|array|int|null $courses = null): static
+    {
+        return $this->afterCreating(function (Batch $batch) use ($courses): void {
+            if ($courses === null) {
+                $courses = Course::factory()->create();
+            }
+
+            $ids = collect(is_array($courses) ? $courses : [$courses])
+                ->map(fn (Course|int $course) => $course instanceof Course ? $course->id : (int) $course)
+                ->filter()
+                ->unique()
+                ->values()
+                ->all();
+
+            if ($ids !== []) {
+                $batch->courses()->syncWithoutDetaching($ids);
+            }
+        });
     }
 }

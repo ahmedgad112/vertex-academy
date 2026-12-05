@@ -24,7 +24,7 @@ class AttendanceRecordPolicy
         }
 
         if ($user->hasPermission(Permission::ManageOwnSessions) || $user->hasPermission(Permission::ViewAssignedStudents)) {
-            return $batch->course !== null && $batch->course->isTaughtBy($user);
+            return $batch->isTaughtBy($user);
         }
 
         return false;
@@ -37,8 +37,7 @@ class AttendanceRecordPolicy
         }
 
         return $user->hasPermission(Permission::ManageOwnSessions)
-            && $batch->course !== null
-            && $batch->course->isTaughtBy($user);
+            && $batch->isTaughtBy($user);
     }
 
     public function viewOwn(User $user, AttendanceRecord $record): bool

@@ -19,7 +19,8 @@ class StoreBatchRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'course_id' => ['required', 'integer', 'exists:courses,id'],
+            'course_ids' => ['required', 'array', 'min:1'],
+            'course_ids.*' => ['integer', 'distinct', 'exists:courses,id'],
             'name' => ['nullable', 'string', 'max:255'],
         ];
     }

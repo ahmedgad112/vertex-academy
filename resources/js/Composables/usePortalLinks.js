@@ -27,11 +27,11 @@ export function useStudentLinks() {
             icon: 'attendance',
         },
         {
-            label: t('portal.profile'),
-            href: route('student.profile.edit'),
-            match: 'student.profile.*',
-            group: 'account',
-            icon: 'profile',
+            label: t('portal.certificates'),
+            href: route('student.certificates.index'),
+            match: ['student.certificates.*', 'student.courses.certificate', 'student.courses.certificate.pdf'],
+            group: 'learning',
+            icon: 'certificates',
         },
     ]);
 
@@ -55,13 +55,6 @@ export function useInstructorLinks() {
             match: ['instructor.courses.*', 'instructor.attendance.*'],
             group: 'academy',
             icon: 'courses',
-        },
-        {
-            label: t('portal.profile'),
-            href: route('instructor.profile.edit'),
-            match: 'instructor.profile.*',
-            group: 'account',
-            icon: 'profile',
         },
     ]);
 

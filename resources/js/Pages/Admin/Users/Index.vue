@@ -58,7 +58,7 @@ const loginAs = (user) => {
 <template>
     <Head title="Users & Permissions · Admin" />
 
-    <PortalLayout portal="admin" title="Admin Portal" :links="links">
+    <PortalLayout portal="admin" :title="t('portal.admin')" :links="links">
         <template #header>
             <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div>
@@ -83,15 +83,15 @@ const loginAs = (user) => {
 
             <div class="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                 <div class="flex flex-wrap gap-2">
-                    <AppButton :href="route('admin.users.index')" variant="tab" :active="true">Users</AppButton>
-                    <AppButton :href="route('admin.users.applicants')" variant="tab">Applicants</AppButton>
-                    <AppButton :href="route('admin.users.roles.index')" variant="tab">Roles</AppButton>
+                    <AppButton :href="route('admin.users.index')" variant="tab" :active="true">{{ t('portal.users_list') }}</AppButton>
+                    <AppButton :href="route('admin.users.applicants')" variant="tab">{{ t('portal.applicants') }}</AppButton>
+                    <AppButton :href="route('admin.users.roles.index')" variant="tab">{{ t('portal.roles') }}</AppButton>
                 </div>
 
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
                     <div class="flex flex-wrap gap-2">
                         <AppButton variant="tab" :active="!filters.role" @click="applyFilters({ role: undefined })">
-                            All
+                            {{ t('admin.all') }}
                         </AppButton>
                         <AppButton
                             v-for="role in roles"

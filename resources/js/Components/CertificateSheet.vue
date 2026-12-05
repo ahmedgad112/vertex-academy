@@ -26,35 +26,43 @@ const { t } = useLang();
  */
 const designImage = ref('');
 const designFailed = ref(false);
+const designLoading = ref(false);
 
 watch(
     () => props.designUrl,
     async (url) => {
         designImage.value = '';
         designFailed.value = false;
+        designLoading.value = false;
 
         if (!url) {
             return;
         }
+
+        designLoading.value = true;
 
         try {
             designImage.value = (await loadCertificateDesign(url)).dataUrl;
         } catch (error) {
             console.error(error);
             designFailed.value = true;
+        } finally {
+            designLoading.value = false;
         }
     },
     { immediate: true },
 );
 
+/**
+ * Never blank the sheet to white while a design PDF is still rendering — that produced a
+ * white page with orphaned name/serial text. Keep the default template until the design is ready.
+ */
 const sheetStyle = computed(() => {
-    if (!props.designUrl) {
-        return {};
+    if (designImage.value) {
+        return { backgroundImage: `url(${designImage.value})` };
     }
 
-    return designImage.value
-        ? { backgroundImage: `url(${designImage.value})` }
-        : { backgroundImage: 'none', backgroundColor: '#ffffff' };
+    return {};
 });
 
 /**
@@ -181,6 +189,9 @@ const courseStyle = computed(() => {
 <template>
     <div class="certificate-sheet" :style="sheetStyle">
         <p v-if="designFailed" class="certificate-design-error">{{ t('certificates.creatifex.design_failed') }}</p>
+        <p v-else-if="designLoading" class="certificate-design-loading" aria-live="polite">
+            {{ t('student.certificate.loading') }}
+        </p>
         <div v-if="visible.name" ref="nameBox" class="certificate-name" :style="nameStyle">
             <span ref="nameText" class="certificate-name-text">{{ name }}</span>
         </div>
@@ -242,6 +253,21 @@ const courseStyle = computed(() => {
     justify-content: center;
     font-size: 2cqw;
     color: #b91c1c;
+}
+
+.certificate-design-loading {
+    position: absolute;
+    inset: auto 0 4% 0;
+    z-index: 2;
+    margin: 0 auto;
+    width: fit-content;
+    border-radius: 999px;
+    background: rgb(24 36 70 / 0.82);
+    color: #f8f5ef;
+    font-size: 1.5cqw;
+    font-family: system-ui, sans-serif;
+    letter-spacing: 0.04em;
+    padding: 0.55cqw 1.4cqw;
 }
 
 .certificate-serial {

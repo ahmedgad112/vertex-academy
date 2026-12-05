@@ -43,19 +43,19 @@ const submit = () => {
                 <p class="text-xs font-semibold uppercase tracking-[0.2em] text-gold-muted rtl:tracking-normal">
                     {{ t('portal.section.account') }}
                 </p>
-                <h2 class="mt-1 font-display text-3xl font-semibold text-navy">{{ t('portal.profile') }}</h2>
+                <h2 class="mt-1 font-display text-2xl font-semibold text-navy sm:text-3xl">{{ t('portal.profile') }}</h2>
                 <p class="mt-1 text-sm text-navy-muted">{{ t('portal.profile.details_lead') }}</p>
             </div>
         </template>
 
-        <div class="px-4 py-8 sm:px-6 lg:px-8">
+        <div class="px-3 py-6 sm:px-6 sm:py-8 lg:px-8">
             <FlashMessage />
 
-            <div class="grid gap-6 xl:grid-cols-[300px_1fr]">
-                <aside class="h-fit rounded-xl border border-navy/10 bg-white p-6">
+            <div class="grid min-w-0 gap-6 xl:grid-cols-[300px_1fr]">
+                <aside class="h-fit min-w-0 rounded-xl border border-navy/10 bg-white p-4 sm:p-6">
                     <div class="min-w-0">
-                        <p class="truncate font-display text-xl font-semibold text-navy">{{ student.name }}</p>
-                        <p dir="ltr" class="truncate text-sm text-navy-muted rtl:text-right">{{ student.email }}</p>
+                        <p class="break-words font-display text-xl font-semibold text-navy">{{ student.name }}</p>
+                        <p dir="ltr" class="break-all text-sm text-navy-muted rtl:text-right">{{ student.email }}</p>
                     </div>
 
                     <div class="mt-5 border-t border-navy/10 pt-5">
@@ -89,7 +89,7 @@ const submit = () => {
                 </aside>
 
                 <div class="space-y-6">
-                    <section class="rounded-xl border border-navy/10 bg-white p-6">
+                    <section class="min-w-0 rounded-xl border border-navy/10 bg-white p-4 sm:p-6">
                         <p class="text-xs font-semibold uppercase tracking-[0.14em] text-teal rtl:tracking-normal">
                             {{ t('portal.profile.details_title') }}
                         </p>

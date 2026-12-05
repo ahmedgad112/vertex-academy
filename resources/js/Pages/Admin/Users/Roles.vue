@@ -62,7 +62,7 @@ const updateRolePermissions = (role, permissionValue, enabled) => {
 <template>
     <Head title="Roles · Admin" />
 
-    <PortalLayout portal="admin" title="Admin Portal" :links="links">
+    <PortalLayout portal="admin" :title="t('portal.admin')" :links="links">
         <template #header>
             <div>
                 <p class="text-xs font-semibold uppercase tracking-[0.2em] text-gold-muted">Access control</p>

@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Support\Impersonation;
 use App\Support\Locale;
+use App\Support\StudentProfileReminder;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -68,6 +69,7 @@ class HandleInertiaRequests extends Middleware
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
             ],
+            'profileReminder' => fn () => StudentProfileReminder::shared($request),
         ];
     }
 }

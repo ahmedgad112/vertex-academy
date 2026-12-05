@@ -59,7 +59,7 @@ class CertificateController extends Controller
      */
     public function generateForCourse(Request $request, Course $course, GenerateBatchCertificates $generator): RedirectResponse
     {
-        $batches = Batch::query()->where('course_id', $course->id)->orderBy('number')->get();
+        $batches = $course->batches()->orderBy('number')->get();
 
         if ($batches->isEmpty()) {
             return back()->withErrors(['certificates' => 'This course has no batch yet.']);
@@ -158,11 +158,12 @@ class CertificateController extends Controller
     }
 
     /**
-     * @return list<array{id: int, number: int, name: string, course_id: int|null, students: int, certificates: int}>
+     * @return list<array{id: int, number: int, name: string, course_ids: list<int>, students: int, certificates: int}>
      */
     protected function batchOptions(): array
     {
         return Batch::query()
+            ->with(['courses:id'])
             ->withCount(['studentProfiles as students_count'])
             ->orderBy('number')
             ->get()
@@ -170,7 +171,7 @@ class CertificateController extends Controller
                 'id' => $batch->id,
                 'number' => $batch->number,
                 'name' => $batch->name,
-                'course_id' => $batch->course_id,
+                'course_ids' => $batch->courseIds(),
                 'students' => $batch->students_count,
                 'certificates' => Certificate::query()->where('batch_id', $batch->id)->count(),
             ])

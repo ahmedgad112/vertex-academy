@@ -28,29 +28,39 @@ class GenerateBatchCertificates
                 ->orderBy('name')
                 ->get();
 
+            $batch->loadMissing('courses:id');
+            $courseIds = $batch->courseIds();
+
+            if ($courseIds === []) {
+                return;
+            }
+
             foreach ($students as $student) {
-                $alreadyIssued = Certificate::query()
-                    ->where('user_id', $student->id)
-                    ->where('batch_id', $batch->id)
-                    ->exists();
+                foreach ($courseIds as $courseId) {
+                    $alreadyIssued = Certificate::query()
+                        ->where('user_id', $student->id)
+                        ->where('batch_id', $batch->id)
+                        ->where('course_id', $courseId)
+                        ->exists();
 
-                if ($alreadyIssued) {
-                    continue;
+                    if ($alreadyIssued) {
+                        continue;
+                    }
+
+                    $student->ensureCertificateToken();
+
+                    $sequence = Certificate::nextSequence();
+
+                    Certificate::query()->create([
+                        'user_id' => $student->id,
+                        'batch_id' => $batch->id,
+                        'course_id' => $courseId,
+                        'certificate_design_id' => $design?->id,
+                        'sequence' => $sequence,
+                        'serial' => Certificate::serialFor($sequence),
+                        'issued_at' => now(),
+                    ]);
                 }
-
-                $student->ensureCertificateToken();
-
-                $sequence = Certificate::nextSequence();
-
-                Certificate::query()->create([
-                    'user_id' => $student->id,
-                    'batch_id' => $batch->id,
-                    'course_id' => $batch->course_id,
-                    'certificate_design_id' => $design?->id,
-                    'sequence' => $sequence,
-                    'serial' => Certificate::serialFor($sequence),
-                    'issued_at' => now(),
-                ]);
             }
 
             if ($design !== null) {

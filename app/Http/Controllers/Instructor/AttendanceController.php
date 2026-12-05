@@ -46,7 +46,7 @@ class AttendanceController extends Controller
 
     public function show(Request $request, Batch $batch): Response
     {
-        $batch->load('course');
+        $batch->load(['courses:id,title']);
         Gate::authorize('mark', [AttendanceRecord::class, $batch]);
 
         $sessionDate = $request->string('session_date')->toString() ?: now()->toDateString();
@@ -71,11 +71,17 @@ class AttendanceController extends Controller
             ->map(fn ($date) => $date->toDateString())
             ->values();
 
+        $primaryCourse = $batch->courses->first();
+
         return Inertia::render('Instructor/Attendance/Register', [
             'course' => [
-                'id' => $batch->course->id,
-                'title' => $batch->course->title,
+                'id' => $primaryCourse?->id,
+                'title' => $primaryCourse?->title,
             ],
+            'courses' => $batch->courses->map(fn ($course) => [
+                'id' => $course->id,
+                'title' => $course->title,
+            ])->values(),
             'batch' => [
                 'id' => $batch->id,
                 'name' => $batch->name,
@@ -102,7 +108,7 @@ class AttendanceController extends Controller
         Batch $batch,
         SaveBatchAttendance $saver,
     ): RedirectResponse|JsonResponse {
-        $batch->load('course');
+        $batch->load(['courses:id,title']);
         Gate::authorize('mark', [AttendanceRecord::class, $batch]);
 
         $result = $saver->handle(
@@ -134,7 +140,7 @@ class AttendanceController extends Controller
         Batch $batch,
         SaveBatchAttendance $saver,
     ): JsonResponse {
-        $batch->load('course');
+        $batch->load(['courses:id,title']);
         Gate::authorize('mark', [AttendanceRecord::class, $batch]);
 
         $result = $saver->handle(

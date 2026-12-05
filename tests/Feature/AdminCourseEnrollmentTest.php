@@ -19,7 +19,7 @@ class AdminCourseEnrollmentTest extends TestCase
     {
         $admin = User::factory()->admin()->create();
         $course = Course::factory()->create(['price_cents' => 15000]);
-        $batch = Batch::factory()->create(['course_id' => $course->id, 'number' => 1]);
+        $batch = Batch::factory()->withCourses($course)->create(['number' => 1]);
         $student = User::factory()->student()->create();
 
         $this->actingAs($admin)

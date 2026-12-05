@@ -55,12 +55,12 @@ const otherPortals = computed(() =>
     <GuestLayout>
         <Head :title="t(`auth.login.title_${portal}`)" />
 
-        <div class="mb-6">
+        <div class="mb-7 space-y-2">
             <p class="vx-mono-label">{{ t(`portal.${portal}`) }}</p>
-            <h1 class="mt-2 font-display text-3xl font-semibold text-vx-ink">
+            <h1 class="font-display text-3xl font-semibold leading-tight text-vx-ink">
                 {{ t(`auth.login.heading_${portal}`) }}
             </h1>
-            <p class="mt-2 text-base text-vx-muted">{{ t(`auth.login.lead_${portal}`) }}</p>
+            <p class="text-base leading-relaxed text-vx-muted">{{ t(`auth.login.lead_${portal}`) }}</p>
         </div>
 
         <div v-if="status" class="mb-4 text-sm font-medium text-vx-accent">

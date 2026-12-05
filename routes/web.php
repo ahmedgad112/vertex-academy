@@ -29,6 +29,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProfilePhotoController;
 use App\Http\Controllers\SchoolController;
 use App\Http\Controllers\Student\AttendanceController as StudentAttendanceController;
+use App\Http\Controllers\Student\CertificateController as StudentCertificateController;
 use App\Http\Controllers\Student\CourseCatalogController;
 use App\Http\Controllers\Student\CourseCertificateController as StudentCourseCertificateController;
 use App\Http\Controllers\Student\CourseLearningController;
@@ -36,6 +37,7 @@ use App\Http\Controllers\Student\DashboardController as StudentDashboardControll
 use App\Http\Controllers\Student\EnrollmentController;
 use App\Http\Controllers\Student\LibraryController;
 use App\Http\Controllers\Student\ProfileController as StudentProfileController;
+use App\Http\Controllers\Student\ProfileReminderController as StudentProfileReminderController;
 use App\Http\Controllers\Student\StudentPhotoController;
 use App\Http\Controllers\StudentCertificatesController;
 use App\Support\Portal;
@@ -89,6 +91,7 @@ Route::middleware('auth')->group(function () {
                 Route::patch('/profile', [StudentProfileController::class, 'update'])->name('profile.update');
                 Route::post('/profile/photo', [StudentPhotoController::class, 'store'])->name('profile.photo.store');
                 Route::delete('/profile/photo', [StudentPhotoController::class, 'destroy'])->name('profile.photo.destroy');
+                Route::delete('/profile/reminder', [StudentProfileReminderController::class, 'destroy'])->name('profile.reminder.dismiss');
             });
 
             Route::middleware('permission:enroll_in_programs')->group(function () {
@@ -102,6 +105,7 @@ Route::middleware('auth')->group(function () {
             Route::middleware('permission:access_library')->group(function () {
                 Route::get('/library', LibraryController::class)->name('library');
                 Route::get('/attendance', StudentAttendanceController::class)->name('attendance');
+                Route::get('/certificates', [StudentCertificateController::class, 'index'])->name('certificates.index');
                 Route::get('/courses/{course:slug}/learn', CourseLearningController::class)->name('courses.learn');
                 Route::get('/courses/{course:slug}/certificate', [StudentCourseCertificateController::class, 'show'])->name('courses.certificate');
                 Route::get('/courses/{course:slug}/certificate/pdf', [StudentCourseCertificateController::class, 'pdf'])->name('courses.certificate.pdf');
@@ -185,8 +189,16 @@ Route::middleware('auth')->group(function () {
                 Route::put('/courses/{course}', [AdminCourseController::class, 'update'])->name('courses.update');
                 Route::delete('/courses/{course}', [AdminCourseController::class, 'destroy'])->name('courses.destroy');
                 Route::get('/batches', [AdminBatchController::class, 'index'])->name('batches.index');
+                Route::get('/batches/create', [AdminBatchController::class, 'create'])->name('batches.create');
                 Route::post('/batches', [AdminBatchController::class, 'store'])->name('batches.store');
+                Route::get('/batches/{batch}', [AdminBatchController::class, 'show'])->name('batches.show');
+                Route::get('/batches/{batch}/edit', [AdminBatchController::class, 'edit'])->name('batches.edit');
+                Route::put('/batches/{batch}', [AdminBatchController::class, 'update'])->name('batches.update');
+                Route::get('/batches/{batch}/delete', [AdminBatchController::class, 'confirmDestroy'])->name('batches.delete');
+                Route::delete('/batches/{batch}', [AdminBatchController::class, 'destroy'])->name('batches.destroy');
+                Route::post('/batches/{batch}/students', [AdminBatchController::class, 'addStudent'])->name('batches.students.store');
                 Route::get('/batches/{batch}/attendance', [AdminAttendanceController::class, 'show'])->name('batches.attendance');
+                Route::get('/batches/{batch}/attendance/students/{user}', [AdminAttendanceController::class, 'student'])->name('batches.attendance.student');
 
                 // Weeks, lectures and files of a course. They reuse the instructor controllers; the policy lets an admin manage every week.
                 Route::post('/courses/{course}/weeks', [InstructorCourseWeekController::class, 'store'])->name('weeks.store');

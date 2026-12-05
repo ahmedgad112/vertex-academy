@@ -1,17 +1,13 @@
 <script setup>
 import PortalLayout from '@/Layouts/PortalLayout.vue';
 import ViewModeToggle from '@/Components/ViewModeToggle.vue';
-import PrimaryButton from '@/Components/PrimaryButton.vue';
-import InputError from '@/Components/InputError.vue';
-import InputLabel from '@/Components/InputLabel.vue';
-import TextInput from '@/Components/TextInput.vue';
+import AppButton from '@/Components/AppButton.vue';
 import { useAdminLinks } from '@/Composables/useAdminLinks';
 import { useListViewMode } from '@/Composables/useListViewMode';
 import { useLang } from '@/Composables/useLang';
-import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { Head, Link, usePage } from '@inertiajs/vue3';
 
-const props = defineProps({
+defineProps({
     batches: Array,
     courses: Array,
 });
@@ -21,40 +17,34 @@ const { links } = useAdminLinks();
 const { t } = useLang();
 const { viewMode } = useListViewMode('admin.batches');
 
-const form = useForm({
-    course_id: '',
-    name: '',
-});
-
-const nextNumber = computed(() => {
-    if (!form.course_id) return null;
-
-    const numbers = props.batches
-        .filter((batch) => batch.course_id === Number(form.course_id))
-        .map((batch) => batch.number);
-
-    return (numbers.length ? Math.max(...numbers) : 0) + 1;
-});
-
-const createBatch = () => {
-    form.post(route('admin.batches.store'), {
-        preserveScroll: true,
-        onSuccess: () => form.reset(),
-    });
+const actionIcons = {
+    open: 'M2.5 10C4.8 6.4 7.3 4.5 10 4.5S15.2 6.4 17.5 10C15.2 13.6 12.7 15.5 10 15.5S4.8 13.6 2.5 10zM10 7.25A2.75 2.75 0 1010 12.75 2.75 2.75 0 0010 7.25z',
+    edit: 'M14.1 3.4a1.75 1.75 0 012.5 2.45l-9.2 9.2-3.15.7.7-3.15 9.15-9.2zM3.5 16.5h13',
+    delete: 'M7.5 4.5V3.75A1.75 1.75 0 019.25 2h1.5A1.75 1.75 0 0112.5 3.75V4.5h4v1.5h-13V4.5H7.5zM5 7h10l-.7 9.1A1.75 1.75 0 0112.56 17.75H7.44A1.75 1.75 0 015.7 16.1L5 7z',
 };
+
+const iconButtonClass =
+    'inline-flex h-9 w-9 items-center justify-center rounded-sm border border-navy/15 text-navy transition hover:border-navy/30 hover:bg-ivory focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy';
 </script>
 
 <template>
-    <Head title="Batches · Admin" />
+    <Head :title="t('admin.batches.title')" />
 
-    <PortalLayout portal="admin" title="Admin Portal" :links="links">
+    <PortalLayout portal="admin" :title="t('portal.admin')" :links="links">
         <template #header>
             <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                    <p class="text-xs font-semibold uppercase tracking-[0.2em] text-gold-muted rtl:tracking-normal">Cohorts</p>
-                    <h2 class="mt-1 font-display text-3xl font-semibold text-navy">Batches</h2>
+                    <p class="text-xs font-semibold uppercase tracking-[0.2em] text-gold-muted rtl:tracking-normal">
+                        {{ t('admin.batches.eyebrow') }}
+                    </p>
+                    <h2 class="mt-1 font-display text-3xl font-semibold text-navy">{{ t('admin.batches.title') }}</h2>
                 </div>
-                <ViewModeToggle v-model="viewMode" />
+                <div class="flex flex-wrap items-center gap-2">
+                    <ViewModeToggle v-model="viewMode" />
+                    <AppButton :href="route('admin.batches.create')" size="sm">
+                        {{ t('admin.batches.create') }}
+                    </AppButton>
+                </div>
             </div>
         </template>
 
@@ -63,41 +53,7 @@ const createBatch = () => {
                 {{ page.props.flash.success }}
             </div>
 
-            <form class="flex max-w-3xl flex-wrap items-end gap-4 border border-navy/10 bg-white p-6" @submit.prevent="createBatch">
-                <div class="min-w-[14rem] flex-1">
-                    <InputLabel for="course_id" value="Course" />
-                    <select
-                        id="course_id"
-                        v-model="form.course_id"
-                        required
-                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-navy focus:ring-navy"
-                    >
-                        <option value="" disabled>Select a course</option>
-                        <option v-for="course in courses" :key="course.id" :value="course.id">{{ course.title }}</option>
-                    </select>
-                    <InputError class="mt-2" :message="form.errors.course_id" />
-                </div>
-
-                <div class="min-w-[12rem]">
-                    <InputLabel for="name" value="Name (optional)" />
-                    <TextInput
-                        id="name"
-                        v-model="form.name"
-                        type="text"
-                        class="mt-1 block w-full"
-                        :placeholder="nextNumber ? `Batch ${nextNumber}` : 'Batch name'"
-                    />
-                    <InputError class="mt-2" :message="form.errors.name" />
-                </div>
-
-                <PrimaryButton :disabled="form.processing || !form.course_id">Create batch</PrimaryButton>
-
-                <p v-if="nextNumber" class="basis-full text-sm text-navy-muted">
-                    The new batch will be number {{ nextNumber }} of this course.
-                </p>
-            </form>
-
-            <div v-if="viewMode === 'cards'" class="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <div v-if="viewMode === 'cards'" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 <article
                     v-for="batch in batches"
                     :key="batch.id"
@@ -107,37 +63,63 @@ const createBatch = () => {
                     <p class="mt-1 text-sm text-navy-muted">{{ batch.course || '—' }}</p>
                     <dl class="mt-4 space-y-2 text-sm">
                         <div class="flex justify-between gap-3">
-                            <dt class="text-navy-muted">Students</dt>
+                            <dt class="text-navy-muted">{{ t('admin.batches.students') }}</dt>
                             <dd class="text-navy">{{ batch.students }}</dd>
                         </div>
                         <div class="flex justify-between gap-3">
-                            <dt class="text-navy-muted">Certificates</dt>
+                            <dt class="text-navy-muted">{{ t('admin.batches.certificates') }}</dt>
                             <dd class="text-navy">{{ batch.certificates }}</dd>
                         </div>
                         <div class="flex justify-between gap-3">
-                            <dt class="text-navy-muted">Created</dt>
+                            <dt class="text-navy-muted">{{ t('admin.batches.created') }}</dt>
                             <dd class="text-navy">{{ batch.created_at }}</dd>
                         </div>
                     </dl>
-                    <Link
-                        :href="route('admin.batches.attendance', batch.id)"
-                        class="vx-btn vx-btn-sm vx-btn-soft mt-4"
-                    >
-                        {{ t('attendance.admin.title') }}
-                    </Link>
+                    <div class="mt-4 flex flex-wrap gap-2">
+                        <Link
+                            :href="route('admin.batches.show', batch.id)"
+                            :class="iconButtonClass"
+                            :title="t('admin.batches.open')"
+                            :aria-label="t('admin.batches.open')"
+                        >
+                            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                <path fill-rule="evenodd" clip-rule="evenodd" :d="actionIcons.open" />
+                            </svg>
+                        </Link>
+                        <Link
+                            :href="route('admin.batches.edit', batch.id)"
+                            :class="iconButtonClass"
+                            :title="t('admin.batches.edit')"
+                            :aria-label="t('admin.batches.edit')"
+                        >
+                            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" :d="actionIcons.edit" />
+                            </svg>
+                        </Link>
+                        <Link
+                            :href="route('admin.batches.delete', batch.id)"
+                            :class="[iconButtonClass, 'text-rose-700 hover:border-rose-300 hover:bg-rose-50']"
+                            :title="t('admin.batches.delete')"
+                            :aria-label="t('admin.batches.delete')"
+                        >
+                            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" :d="actionIcons.delete" />
+                            </svg>
+                        </Link>
+                    </div>
                 </article>
-                <p v-if="!batches.length" class="text-sm text-navy-muted">No batches yet.</p>
+                <p v-if="!batches.length" class="text-sm text-navy-muted">{{ t('admin.batches.empty') }}</p>
             </div>
 
-            <div v-else class="mt-8 overflow-x-auto border border-navy/10 bg-white">
+            <div v-else class="overflow-x-auto border border-navy/10 bg-white">
                 <table class="min-w-full text-sm">
                     <thead class="bg-ivory text-xs uppercase tracking-[0.14em] text-navy-muted">
                         <tr>
-                            <th class="px-4 py-3 text-start">Batch</th>
-                            <th class="px-4 py-3 text-start">Course</th>
-                            <th class="px-4 py-3 text-start">Students</th>
-                            <th class="px-4 py-3 text-start">Certificates</th>
-                            <th class="px-4 py-3 text-start">Created</th>
+                            <th class="px-4 py-3 text-start">{{ t('admin.batches.batch') }}</th>
+                            <th class="px-4 py-3 text-start">{{ t('admin.batches.courses') }}</th>
+                            <th class="px-4 py-3 text-start">{{ t('admin.batches.students') }}</th>
+                            <th class="px-4 py-3 text-start">{{ t('admin.batches.certificates') }}</th>
+                            <th class="px-4 py-3 text-start">{{ t('admin.batches.created') }}</th>
                             <th class="px-4 py-3 text-start">{{ t('applicants.action') }}</th>
                         </tr>
                     </thead>
@@ -149,16 +131,42 @@ const createBatch = () => {
                             <td class="px-4 py-3 text-navy-muted">{{ batch.certificates }}</td>
                             <td class="px-4 py-3 text-navy-muted">{{ batch.created_at }}</td>
                             <td class="px-4 py-3">
-                                <Link
-                                    :href="route('admin.batches.attendance', batch.id)"
-                                    class="vx-btn vx-btn-sm vx-btn-ghost"
-                                >
-                                    {{ t('attendance.admin.title') }}
-                                </Link>
+                                <div class="flex flex-wrap gap-2">
+                                    <Link
+                                        :href="route('admin.batches.show', batch.id)"
+                                        :class="iconButtonClass"
+                                        :title="t('admin.batches.open')"
+                                        :aria-label="t('admin.batches.open')"
+                                    >
+                                        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                            <path fill-rule="evenodd" clip-rule="evenodd" :d="actionIcons.open" />
+                                        </svg>
+                                    </Link>
+                                    <Link
+                                        :href="route('admin.batches.edit', batch.id)"
+                                        :class="iconButtonClass"
+                                        :title="t('admin.batches.edit')"
+                                        :aria-label="t('admin.batches.edit')"
+                                    >
+                                        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" :d="actionIcons.edit" />
+                                        </svg>
+                                    </Link>
+                                    <Link
+                                        :href="route('admin.batches.delete', batch.id)"
+                                        :class="[iconButtonClass, 'text-rose-700 hover:border-rose-300 hover:bg-rose-50']"
+                                        :title="t('admin.batches.delete')"
+                                        :aria-label="t('admin.batches.delete')"
+                                    >
+                                        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" :d="actionIcons.delete" />
+                                        </svg>
+                                    </Link>
+                                </div>
                             </td>
                         </tr>
                         <tr v-if="!batches.length">
-                            <td colspan="6" class="px-4 py-6 text-center text-navy-muted">No batches yet.</td>
+                            <td colspan="6" class="px-4 py-6 text-center text-navy-muted">{{ t('admin.batches.empty') }}</td>
                         </tr>
                     </tbody>
                 </table>
