@@ -76,7 +76,8 @@ class CertificateDesign extends Model
     public const TEXT_ELEMENTS = [
         'student_name' => ['x' => 24.0, 'y' => 36.6, 'size' => 52.0, 'height' => 4.6, 'min' => 15.0, 'max' => 100.0],
         'course_title' => ['x' => 12.0, 'y' => 56.0, 'size' => 76.0, 'height' => 6.6, 'min' => 20.0, 'max' => 100.0],
-        'serial' => ['x' => 30.0, 'y' => 91.6, 'size' => 40.0, 'height' => 3.0, 'min' => 15.0, 'max' => 100.0],
+        // Y sits above the attendance template’s bottom border so the editor chrome stays on-canvas.
+        'serial' => ['x' => 30.0, 'y' => 87.5, 'size' => 40.0, 'height' => 3.2, 'min' => 15.0, 'max' => 100.0],
     ];
 
     /**

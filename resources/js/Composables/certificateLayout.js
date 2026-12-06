@@ -10,7 +10,8 @@ export const CERTIFICATE_LAYOUT = {
     fontFamily: "Georgia, 'Times New Roman', 'Traditional Arabic', Amiri, serif",
     name: { fontSize: 0.0278, minScale: 0.35, inset: 0.24, top: 0.366, height: 0.046 },
     course: { fontSize: 0.0208, fullSizeCharacters: 90, inset: 0.12, top: 0.56, height: 0.066, lineHeight: 1.2, color: '#5e1924' },
-    serial: { fontSize: 0.016, letterSpacing: 0.14, inset: 0.3, top: 0.916, height: 0.03 },
+    // Above the template’s bottom navy border; letter-spacing stays modest so the editor chrome fits.
+    serial: { fontSize: 0.016, letterSpacing: 0.08, inset: 0.3, top: 0.875, height: 0.032 },
     qr: { left: 0.62, top: 0.874, size: 0.062 },
 };
 

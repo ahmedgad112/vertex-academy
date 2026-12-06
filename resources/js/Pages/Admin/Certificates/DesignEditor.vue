@@ -158,11 +158,23 @@ const endDrag = () => {
     window.removeEventListener('pointercancel', endDrag);
 };
 
+/**
+ * Select an element without scrolling the page or stretching the stage. Pointer selection must
+ * use focus({ preventScroll: true }) — a normal focus on the bottom serial handle jumps the canvas.
+ */
+const selectElement = (element, focusTarget = null) => {
+    selected.value = element;
+
+    if (focusTarget && typeof focusTarget.focus === 'function') {
+        focusTarget.focus({ preventScroll: true });
+    }
+};
+
 const startDrag = (event, element, mode) => {
     event.preventDefault();
     event.stopPropagation();
 
-    selected.value = element;
+    selectElement(element, event.currentTarget);
     drag = {
         mode,
         element,
@@ -281,9 +293,20 @@ const previewTextStyle = (element) => {
 
     return {
         fontSize: `${fontSize.toFixed(3)}cqw`,
-        letterSpacing: element === 'serial' ? `${CERTIFICATE_LAYOUT.serial.letterSpacing}em` : undefined,
         color: element === 'course_title' ? CERTIFICATE_LAYOUT.course.color : CERTIFICATE_LAYOUT.color,
     };
+};
+
+/**
+ * Letter-spacing on an anonymous flex text node shifts glyphs right and clips them inside
+ * overflow:hidden (serial only — name/course have no tracking). Keep it on an inner span.
+ */
+const previewLetterStyle = (element) => {
+    if (element !== 'serial') {
+        return undefined;
+    }
+
+    return { letterSpacing: `${CERTIFICATE_LAYOUT.serial.letterSpacing}em` };
 };
 
 /**
@@ -322,10 +345,15 @@ const fieldClass = 'mt-1 block w-full rounded-md border-gray-300 shadow-sm focus
 
             <p class="max-w-5xl text-start text-sm text-navy-muted">{{ t('certificates.creatifex.editor.hint') }}</p>
 
-            <div class="grid max-w-6xl gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+            <!--
+              items-start: the sidebar grows when serial is selected (extra text field). Default
+              grid stretch would make the stage taller than the certificate image, so every %
+              handle (QR, serial, …) slides down relative to the artwork.
+            -->
+            <div class="grid max-w-6xl items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
                 <div
                     ref="stage"
-                    class="relative select-none overflow-hidden rounded-xl shadow-md ring-1 ring-navy/10 [container-type:inline-size]"
+                    class="relative w-full select-none overflow-hidden rounded-xl shadow-md ring-1 ring-navy/10 [container-type:inline-size] [overflow-anchor:none]"
                     dir="ltr"
                 >
                     <CertificateSheet
@@ -355,28 +383,31 @@ const fieldClass = 'mt-1 block w-full rounded-md border-gray-300 shadow-sm focus
                         role="slider"
                         :aria-label="t('certificates.creatifex.editor.position_of', { element: labelOf(element) })"
                         @pointerdown="startDrag($event, element, 'move')"
-                        @focus="selected = element"
+                        @focus="selectElement(element)"
                         @keydown="nudge($event, element)"
                     >
                         <img v-if="element === 'qr' && qrSrc" :src="qrSrc" alt="" draggable="false" class="pointer-events-none block h-full w-full" />
 
                         <div
-                            v-else
-                            class="pointer-events-none flex h-full w-full items-center justify-center overflow-hidden px-1 text-center font-serif font-bold uppercase leading-tight"
+                            v-else-if="isShown(element)"
+                            class="pointer-events-none grid h-full w-full place-items-center overflow-hidden px-1 font-serif font-bold uppercase leading-none"
+                            dir="ltr"
                             :style="previewTextStyle(element)"
                         >
-                            {{ previewTextOf(element) }}
+                            <span class="block max-w-full overflow-hidden text-center whitespace-nowrap" :style="previewLetterStyle(element)">
+                                {{ previewTextOf(element) }}
+                            </span>
                         </div>
 
                         <span
                             v-if="selected === element || !isShown(element)"
-                            class="pointer-events-none absolute -top-5 start-0 z-10 whitespace-nowrap bg-navy px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-gold"
+                            class="pointer-events-none absolute left-0 top-0 z-10 -translate-y-full whitespace-nowrap bg-navy px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-gold"
                         >
                             {{ labelOf(element) }}<template v-if="!isShown(element)"> · {{ t('certificates.creatifex.editor.hidden') }}</template>
                         </span>
 
                         <span
-                            class="absolute -bottom-2 -end-2 h-3.5 w-3.5 cursor-nwse-resize border-2 border-white bg-gold shadow"
+                            class="absolute -bottom-2 -right-2 h-3.5 w-3.5 cursor-nwse-resize border-2 border-white bg-gold shadow"
                             role="presentation"
                             :title="t('certificates.creatifex.editor.resize', { element: labelOf(element) })"
                             @pointerdown="startDrag($event, element, 'resize')"
@@ -395,7 +426,7 @@ const fieldClass = 'mt-1 block w-full rounded-md border-gray-300 shadow-sm focus
                                 class="flex items-center justify-between gap-3 border px-3 py-2"
                                 :class="selected === element ? 'border-gold bg-gold/10' : 'border-navy/10'"
                             >
-                                <button type="button" class="min-w-0 flex-1 text-start text-sm font-semibold text-navy" @click="selected = element">
+                                <button type="button" class="min-w-0 flex-1 text-start text-sm font-semibold text-navy" @click="selectElement(element)">
                                     {{ labelOf(element) }}
                                 </button>
 

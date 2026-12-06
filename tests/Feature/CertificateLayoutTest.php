@@ -59,12 +59,12 @@ class CertificateLayoutTest extends TestCase
                 ->component('Admin/Certificates/DesignEditor')
                 ->where('design.student_name', ['x' => 24, 'y' => 36.6, 'size' => 52])
                 ->where('design.course_title', ['x' => 12, 'y' => 56, 'size' => 76])
-                ->where('design.serial', ['x' => 30, 'y' => 91.6, 'size' => 40])
+                ->where('design.serial', ['x' => 30, 'y' => 87.5, 'size' => 40])
                 ->where('design.serial_text', null)
                 ->where('design.elements', ['student_name' => true, 'course_title' => true, 'qr' => true, 'serial' => true])
                 ->where('defaults.student_name', ['x' => 24, 'y' => 36.6, 'size' => 52])
                 ->where('defaults.course_title', ['x' => 12, 'y' => 56, 'size' => 76])
-                ->where('defaults.serial', ['x' => 30, 'y' => 91.6, 'size' => 40])
+                ->where('defaults.serial', ['x' => 30, 'y' => 87.5, 'size' => 40])
                 ->where('limits.student_name.min', 15)
                 ->where('limits.student_name.max', 100)
                 ->where('limits.course_title.min', 20)
@@ -118,7 +118,7 @@ class CertificateLayoutTest extends TestCase
         $this->assertFalse($design->hasCustomTextPosition('serial'));
         $this->assertSame(['x' => 24.0, 'y' => 36.6, 'size' => 52.0], $design->textPosition('student_name'));
         $this->assertSame(['x' => 12.0, 'y' => 56.0, 'size' => 76.0], $design->textPosition('course_title'));
-        $this->assertSame(['x' => 30.0, 'y' => 91.6, 'size' => 40.0], $design->textPosition('serial'));
+        $this->assertSame(['x' => 30.0, 'y' => 87.5, 'size' => 40.0], $design->textPosition('serial'));
         $this->assertSame(['student_name' => true, 'course_title' => true, 'qr' => true, 'serial' => true], $design->visibleElements());
         $this->assertNull($design->customSerialText());
     }

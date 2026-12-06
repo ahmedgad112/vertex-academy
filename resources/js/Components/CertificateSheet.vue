@@ -192,6 +192,10 @@ const FULL_SERIAL_SIZE = LAYOUT.serial.fontSize * 100;
 const serialStyle = computed(() => ({
     ...boxStyle(serialLayout.value),
     fontSize: `${(FULL_SERIAL_SIZE * serialLayout.value.scale).toFixed(3)}cqw`,
+}));
+
+/** Letter-spacing lives on the inner span so flex/grid centering uses the real glyph box. */
+const serialTextStyle = computed(() => ({
     letterSpacing: `${LAYOUT.serial.letterSpacing}em`,
 }));
 </script>
@@ -206,7 +210,9 @@ const serialStyle = computed(() => ({
             <span ref="nameText" class="certificate-name-text">{{ name }}</span>
         </div>
         <div v-if="course && visible.course" class="certificate-course" :style="courseStyle">{{ course }}</div>
-        <div v-if="visible.serial" class="certificate-serial" :style="serialStyle">{{ serial }}</div>
+        <div v-if="visible.serial" class="certificate-serial" :style="serialStyle">
+            <span class="certificate-serial-text" :style="serialTextStyle">{{ serial }}</span>
+        </div>
         <img v-if="showQr && visible.qr && qrSrc" class="certificate-qr" :src="qrSrc" :style="qrStyle" alt="" />
     </div>
 </template>
@@ -282,12 +288,17 @@ const serialStyle = computed(() => ({
 
 .certificate-serial {
     position: absolute;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
+    display: grid;
+    place-items: center;
     font-weight: 700;
     overflow: hidden;
+}
+
+.certificate-serial-text {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-align: center;
     white-space: nowrap;
 }
 </style>
