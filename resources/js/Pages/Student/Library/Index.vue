@@ -3,7 +3,7 @@ import FlashMessage from '@/Components/FlashMessage.vue';
 import PortalLayout from '@/Layouts/PortalLayout.vue';
 import { useLang } from '@/Composables/useLang';
 import { useStudentLinks } from '@/Composables/usePortalLinks';
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 
 const props = defineProps({
@@ -36,11 +36,6 @@ const visible = computed(() => {
     return props.library;
 });
 
-const payForm = useForm({});
-
-const continuePayment = (slug) => {
-    payForm.post(route('student.courses.pay', slug));
-};
 </script>
 
 <template>
@@ -134,15 +129,12 @@ const continuePayment = (slug) => {
                     <article v-for="course in pending" :key="course.id" class="vx-card border-vx-gold/40 p-5">
                         <h4 class="font-display text-xl font-semibold text-vx-ink">{{ course.title }}</h4>
                         <p class="mt-2 text-sm text-vx-muted">{{ course.price_label }}</p>
-                        <button
-                            type="button"
-                            class="vx-btn vx-btn-primary mt-4"
-                            :class="{ 'opacity-50': payForm.processing }"
-                            :disabled="payForm.processing"
-                            @click="continuePayment(course.slug)"
+                        <Link
+                            :href="route('student.courses.checkout', course.slug)"
+                            class="vx-btn vx-btn-primary mt-4 inline-flex"
                         >
                             {{ t('student.library.complete_payment') }}
-                        </button>
+                        </Link>
                     </article>
                 </div>
             </section>

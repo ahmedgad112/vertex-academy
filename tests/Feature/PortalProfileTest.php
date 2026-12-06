@@ -140,7 +140,12 @@ class PortalProfileTest extends TestCase
 
         $this->actingAs($student)->post(route('student.courses.enroll', $free));
         $this->actingAs($student)->post(route('student.courses.enroll', $paid));
-        $this->actingAs($student)->post(route('student.courses.pay', $paid));
+        $this->actingAs($student)->post(route('student.courses.pay', $paid), [
+            'card_number' => '4111111111111111',
+            'cardholder_name' => 'Test Student',
+            'expiry' => '12/30',
+            'cvv' => '123',
+        ]);
 
         $this->actingAs($student)
             ->get(route('student.library'))

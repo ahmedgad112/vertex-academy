@@ -86,7 +86,12 @@ class FreePreviewLectureTest extends TestCase
         $student = User::factory()->student()->create();
 
         $this->actingAs($student)->post(route('student.courses.enroll', $this->course->slug));
-        $this->actingAs($student)->post(route('student.courses.pay', $this->course->slug));
+        $this->actingAs($student)->post(route('student.courses.pay', $this->course->slug), [
+            'card_number' => '4111111111111111',
+            'cardholder_name' => 'Test Student',
+            'expiry' => '12/30',
+            'cvv' => '123',
+        ]);
 
         $this->actingAs($student)
             ->get(route('student.courses.show', $this->course->slug))

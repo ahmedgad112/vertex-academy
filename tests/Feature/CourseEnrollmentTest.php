@@ -44,8 +44,13 @@ class CourseEnrollmentTest extends TestCase
         ]);
 
         $this->actingAs($student)
-            ->post(route('student.courses.pay', $course->slug))
-            ->assertRedirect(route('student.library'));
+            ->post(route('student.courses.pay', $course->slug), [
+                'card_number' => '4111111111111111',
+                'cardholder_name' => 'Test Student',
+                'expiry' => '12/30',
+                'cvv' => '123',
+            ])
+            ->assertRedirect(route('student.courses.checkout', $course->slug));
 
         $this->assertDatabaseHas('enrollments', [
             'user_id' => $student->id,
