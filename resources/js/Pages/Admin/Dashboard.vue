@@ -4,6 +4,7 @@ import PortalLayout from '@/Layouts/PortalLayout.vue';
 import { useAdminLinks } from '@/Composables/useAdminLinks';
 import { useLang } from '@/Composables/useLang';
 import { Head, Link } from '@inertiajs/vue3';
+import { onMounted, ref, watch } from 'vue';
 
 defineProps({
     stats: { type: Object, required: true },
@@ -14,6 +15,55 @@ defineProps({
 
 const { t } = useLang();
 const { links } = useAdminLinks();
+
+const QUICK_LINKS_STORAGE_KEY = 'vx.admin.overview.quickLinks.collapsed';
+const ACTIVITY_STORAGE_KEY = 'vx.admin.overview.activity.collapsed';
+
+const readCollapsed = (key, fallback = true) => {
+    try {
+        const stored = localStorage.getItem(key);
+
+        if (stored === '1' || stored === 'true') {
+            return true;
+        }
+
+        if (stored === '0' || stored === 'false') {
+            return false;
+        }
+    } catch {
+        // Ignore private-mode / unavailable storage.
+    }
+
+    return fallback;
+};
+
+const persistCollapsed = (key, value) => {
+    try {
+        localStorage.setItem(key, value ? '1' : '0');
+    } catch {
+        // Ignore write failures.
+    }
+};
+
+// Default collapsed to keep the overview compact; preference is remembered.
+const quickLinksCollapsed = ref(true);
+const activityCollapsed = ref(true);
+
+onMounted(() => {
+    quickLinksCollapsed.value = readCollapsed(QUICK_LINKS_STORAGE_KEY, true);
+    activityCollapsed.value = readCollapsed(ACTIVITY_STORAGE_KEY, true);
+});
+
+watch(quickLinksCollapsed, (value) => persistCollapsed(QUICK_LINKS_STORAGE_KEY, value));
+watch(activityCollapsed, (value) => persistCollapsed(ACTIVITY_STORAGE_KEY, value));
+
+const toggleQuickLinks = () => {
+    quickLinksCollapsed.value = !quickLinksCollapsed.value;
+};
+
+const toggleActivity = () => {
+    activityCollapsed.value = !activityCollapsed.value;
+};
 </script>
 
 <template>
@@ -127,13 +177,34 @@ const { links } = useAdminLinks();
                 </div>
             </section>
 
-            <!-- Quick links + recent activity -->
-            <div class="grid gap-6 xl:grid-cols-[0.9fr_1.1fr]">
+            <!-- Quick links + recent activity (stacked collapsible rows) -->
+            <div class="flex flex-col gap-6">
                 <section class="vx-card overflow-hidden text-start">
-                    <div class="border-b border-navy/8 px-5 py-4 sm:px-6">
-                        <h3 class="font-display text-xl font-semibold text-navy">{{ t('admin.overview.quick_links') }}</h3>
+                    <div class="flex items-center justify-between gap-3 border-b border-navy/8 px-5 py-4 sm:px-6">
+                        <h3 class="min-w-0 font-display text-xl font-semibold text-navy">
+                            {{ t('admin.overview.quick_links') }}
+                        </h3>
+                        <button
+                            type="button"
+                            class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-navy/10 bg-ivory/70 text-navy-muted transition hover:border-teal/30 hover:bg-white hover:text-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-teal/30"
+                            :aria-expanded="!quickLinksCollapsed"
+                            :aria-label="quickLinksCollapsed ? t('admin.overview.expand_section') : t('admin.overview.collapse_section')"
+                            @click="toggleQuickLinks"
+                        >
+                            <svg
+                                class="h-5 w-5 transition-transform"
+                                :class="{ 'rotate-180': !quickLinksCollapsed }"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.8"
+                                aria-hidden="true"
+                            >
+                                <path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                        </button>
                     </div>
-                    <div class="grid gap-3 p-5 sm:grid-cols-2 sm:p-6">
+                    <div v-show="!quickLinksCollapsed" class="grid gap-3 p-5 sm:grid-cols-2 sm:p-6">
                         <AppButton
                             v-for="link in quickLinks"
                             :key="link.key"
@@ -148,39 +219,64 @@ const { links } = useAdminLinks();
                 </section>
 
                 <section class="vx-card overflow-hidden text-start">
-                    <div class="flex items-center justify-between border-b border-navy/8 px-5 py-4 sm:px-6">
-                        <div>
+                    <div class="flex items-center justify-between gap-3 border-b border-navy/8 px-5 py-4 sm:px-6">
+                        <div class="min-w-0">
                             <h3 class="font-display text-xl font-semibold text-navy">{{ t('admin.overview.activity_title') }}</h3>
-                            <p class="mt-1 text-sm text-navy-muted">{{ t('admin.overview.activity_lead') }}</p>
-                        </div>
-                        <AppButton
-                            v-if="links.some((item) => String(item.match || '').includes('activity-logs'))"
-                            :href="route('admin.activity-logs.index')"
-                            variant="soft"
-                            size="sm"
-                        >
-                            {{ t('admin.overview.activity_all') }}
-                        </AppButton>
-                    </div>
-
-                    <div v-if="!recentActivity.length" class="px-5 py-10 text-sm text-navy-muted sm:px-6">
-                        {{ t('admin.overview.activity_empty') }}
-                    </div>
-
-                    <div v-else class="divide-y divide-navy/8">
-                        <article
-                            v-for="log in recentActivity"
-                            :key="log.id"
-                            class="px-5 py-4 transition hover:bg-teal-mist/30 sm:px-6"
-                        >
-                            <p class="font-medium text-navy">{{ log.action_label }}</p>
-                            <p v-if="log.target_label" class="mt-1 text-xs text-navy-muted">{{ log.target_label }}</p>
-                            <p class="mt-1 text-xs text-navy-muted">
-                                {{ log.actor }}
-                                ·
-                                <span dir="ltr">{{ log.created_at_human || '—' }}</span>
+                            <p v-show="!activityCollapsed" class="mt-1 text-sm text-navy-muted">
+                                {{ t('admin.overview.activity_lead') }}
                             </p>
-                        </article>
+                        </div>
+                        <div class="flex shrink-0 items-center gap-2">
+                            <AppButton
+                                v-if="!activityCollapsed && links.some((item) => String(item.match || '').includes('activity-logs'))"
+                                :href="route('admin.activity-logs.index')"
+                                variant="soft"
+                                size="sm"
+                            >
+                                {{ t('admin.overview.activity_all') }}
+                            </AppButton>
+                            <button
+                                type="button"
+                                class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-navy/10 bg-ivory/70 text-navy-muted transition hover:border-teal/30 hover:bg-white hover:text-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-teal/30"
+                                :aria-expanded="!activityCollapsed"
+                                :aria-label="activityCollapsed ? t('admin.overview.expand_section') : t('admin.overview.collapse_section')"
+                                @click="toggleActivity"
+                            >
+                                <svg
+                                    class="h-5 w-5 transition-transform"
+                                    :class="{ 'rotate-180': !activityCollapsed }"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="1.8"
+                                    aria-hidden="true"
+                                >
+                                    <path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div v-show="!activityCollapsed">
+                        <div v-if="!recentActivity.length" class="px-5 py-10 text-sm text-navy-muted sm:px-6">
+                            {{ t('admin.overview.activity_empty') }}
+                        </div>
+
+                        <div v-else class="divide-y divide-navy/8">
+                            <article
+                                v-for="log in recentActivity"
+                                :key="log.id"
+                                class="px-5 py-4 transition hover:bg-teal-mist/30 sm:px-6"
+                            >
+                                <p class="font-medium text-navy">{{ log.action_label }}</p>
+                                <p v-if="log.target_label" class="mt-1 text-xs text-navy-muted">{{ log.target_label }}</p>
+                                <p class="mt-1 text-xs text-navy-muted">
+                                    {{ log.actor }}
+                                    ·
+                                    <span dir="ltr">{{ log.created_at_human || '—' }}</span>
+                                </p>
+                            </article>
+                        </div>
                     </div>
                 </section>
             </div>

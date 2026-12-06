@@ -347,6 +347,8 @@
     "admin.overview.activity_empty": "لا يوجد نشاط حديث بعد.",
     "admin.overview.activity_lead": "أحدث الإجراءات عبر الأكاديمية.",
     "admin.overview.activity_title": "النشاط الأخير",
+    "admin.overview.collapse_section": "طي القسم",
+    "admin.overview.expand_section": "توسيع القسم",
     "admin.overview.eyebrow": "نظرة عامة",
     "admin.overview.flow.batches": "الدفعات",
     "admin.overview.flow.certificates": "الشهادات",

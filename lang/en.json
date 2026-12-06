@@ -347,6 +347,8 @@
     "admin.overview.activity_empty": "No recent activity yet.",
     "admin.overview.activity_lead": "Latest actions across the academy.",
     "admin.overview.activity_title": "Recent activity",
+    "admin.overview.collapse_section": "Collapse section",
+    "admin.overview.expand_section": "Expand section",
     "admin.overview.eyebrow": "Overview",
     "admin.overview.flow.batches": "Batches",
     "admin.overview.flow.certificates": "Certificates",
