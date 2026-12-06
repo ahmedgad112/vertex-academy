@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\EnrollmentStatus;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreLearnerRequest;
@@ -131,19 +132,34 @@ class LearnerController extends Controller
             ->with('course:id,title,type,price_cents,currency')
             ->latest('id')
             ->get()
-            ->map(fn ($enrollment) => [
-                'id' => $enrollment->id,
-                'course_id' => $enrollment->course_id,
-                'course_title' => $enrollment->course?->title,
-                'batch_name' => $profile->batch?->name,
-                'status' => $enrollment->status->value,
-                'status_label' => $enrollment->status->label(),
-                'is_paid' => $enrollment->paid_at !== null && (int) $enrollment->amount_paid_cents > 0,
-                'amount_paid_label' => 'EGP '.number_format(((int) $enrollment->amount_paid_cents) / 100, 2, '.', ','),
-                'enrolled_at' => $enrollment->created_at?->toIso8601String(),
-                'enrolled_at_human' => $enrollment->created_at?->timezone(config('app.timezone'))->format('Y-m-d H:i'),
-                'paid_at_human' => $enrollment->paid_at?->timezone(config('app.timezone'))->format('Y-m-d H:i'),
-            ])
+            ->map(function ($enrollment) use ($profile) {
+                $isPaid = $enrollment->paid_at !== null && (int) $enrollment->amount_paid_cents > 0;
+                $course = $enrollment->course;
+
+                return [
+                    'id' => $enrollment->id,
+                    'course_id' => $enrollment->course_id,
+                    'course_title' => $course?->title,
+                    'batch_name' => $profile->batch?->name,
+                    'status' => $enrollment->status->value,
+                    'status_label' => $enrollment->status->label(),
+                    'is_paid' => $isPaid,
+                    'can_mark_paid' => ! $isPaid
+                        && $enrollment->status !== EnrollmentStatus::Cancelled
+                        && $course !== null
+                        && ! $course->isFree(),
+                    'can_revoke_paid' => $isPaid,
+                    'suggested_amount' => round(((int) ($course?->price_cents ?? 0)) / 100, 2),
+                    'amount_paid_label' => 'EGP '.number_format(((int) $enrollment->amount_paid_cents) / 100, 2, '.', ','),
+                    'payment_revoked_at_human' => $enrollment->payment_revoked_at
+                        ?->timezone(config('app.timezone'))
+                        ->format('Y-m-d H:i'),
+                    'payment_revocation_note' => $enrollment->payment_revocation_note,
+                    'enrolled_at' => $enrollment->created_at?->toIso8601String(),
+                    'enrolled_at_human' => $enrollment->created_at?->timezone(config('app.timezone'))->format('Y-m-d H:i'),
+                    'paid_at_human' => $enrollment->paid_at?->timezone(config('app.timezone'))->format('Y-m-d H:i'),
+                ];
+            })
             ->all();
 
         $attendance = AttendanceRecord::query()

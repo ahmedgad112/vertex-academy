@@ -29,6 +29,8 @@ enum ActivityAction: string
 
     case EnrollmentCreated = 'enrollment_created';
     case EnrollmentUpdated = 'enrollment_updated';
+    case EnrollmentPaymentMarked = 'enrollment_payment_marked';
+    case EnrollmentPaymentRevoked = 'enrollment_payment_revoked';
 
     case CertificatesGenerated = 'certificates_generated';
     case CertificatesPublished = 'certificates_published';

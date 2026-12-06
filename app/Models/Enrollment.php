@@ -18,6 +18,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'currency',
     'payment_reference',
     'paid_at',
+    'payment_revoked_at',
+    'payment_revocation_note',
     'unlocked_at',
     'progress_percent',
 ])]
@@ -36,6 +38,7 @@ class Enrollment extends Model
             'amount_paid_cents' => 'integer',
             'progress_percent' => 'integer',
             'paid_at' => 'datetime',
+            'payment_revoked_at' => 'datetime',
             'unlocked_at' => 'datetime',
         ];
     }

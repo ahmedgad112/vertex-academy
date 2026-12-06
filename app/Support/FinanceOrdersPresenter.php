@@ -6,17 +6,19 @@ use App\Enums\CourseType;
 use App\Enums\EnrollmentStatus;
 use App\Models\Course;
 use App\Models\Enrollment;
-use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 class FinanceOrdersPresenter
 {
     /**
-     * Paid / short courses with enrollment payment rows and per-course totals.
+     * Paid / short courses finance overview and optional course detail.
      *
      * @param  array{course_id?: int|null, student?: string|null, id?: string|null, status?: string|null}  $filters
      * @return array{
+     *     view: 'landing'|'detail',
      *     courses: list<array<string, mixed>>,
-     *     summary: array{courses_count: int, enrollments_count: int, paid_count: int, pending_count: int, revenue_cents: int, revenue_label: string},
+     *     selected_course: array<string, mixed>|null,
+     *     summary: array<string, mixed>,
      *     course_options: list<array{id: int, title: string}>
      * }
      */
@@ -29,12 +31,13 @@ class FinanceOrdersPresenter
         $id = trim((string) ($filters['id'] ?? ''));
         $statusFilter = EnrollmentStatus::tryFrom((string) ($filters['status'] ?? ''));
 
-        $hasEnrollmentFilters = $student !== '' || $id !== '' || $statusFilter !== null;
-
-        $courseOptions = Course::query()
+        $allCourses = Course::query()
             ->where('type', '!=', CourseType::Free)
+            ->with(['enrollments' => fn ($query) => $query->with('user:id,name,email')->latest('id')])
             ->orderBy('title')
-            ->get(['id', 'title'])
+            ->get();
+
+        $courseOptions = $allCourses
             ->map(fn (Course $course) => [
                 'id' => $course->id,
                 'title' => $course->title,
@@ -42,52 +45,33 @@ class FinanceOrdersPresenter
             ->values()
             ->all();
 
-        $courses = Course::query()
-            ->where('type', '!=', CourseType::Free)
-            ->when(
-                $courseId !== null && $courseId > 0,
-                fn (Builder $query) => $query->whereKey($courseId),
-            )
-            ->with([
-                'enrollments' => function ($query) use ($student, $id, $statusFilter): void {
-                    $query->with('user:id,name,email')
-                        ->when(
-                            $statusFilter !== null,
-                            fn ($enrollments) => $enrollments->where('status', $statusFilter),
-                        )
-                        ->when(
-                            $student !== '',
-                            fn ($enrollments) => $enrollments->whereHas(
-                                'user',
-                                fn (Builder $users) => $users->where('name', 'like', '%'.$student.'%'),
-                            ),
-                        )
-                        ->when(
-                            $id !== '' && ctype_digit($id),
-                            fn ($enrollments) => $enrollments->where(function ($matcher) use ($id): void {
-                                $matcher->whereKey((int) $id)
-                                    ->orWhere('user_id', (int) $id);
-                            }),
-                        )
-                        ->when(
-                            $id !== '' && ! ctype_digit($id),
-                            fn ($enrollments) => $enrollments->whereKey(-1),
-                        )
-                        ->latest('id');
-                },
-            ])
-            ->orderBy('title')
-            ->get();
+        $courseCards = $allCourses
+            ->map(fn (Course $course) => self::courseCard($course))
+            ->values()
+            ->all();
 
-        if ($hasEnrollmentFilters) {
-            $courses = $courses->filter(fn (Course $course) => $course->enrollments->isNotEmpty())->values();
+        $selectedCourse = null;
+
+        if ($courseId !== null && $courseId > 0) {
+            $course = $allCourses->firstWhere('id', $courseId);
+
+            if ($course !== null) {
+                $enrollments = self::filteredEnrollments(
+                    $course->enrollments,
+                    $student,
+                    $id,
+                    $statusFilter,
+                );
+
+                $selectedCourse = self::courseDetail($course, $enrollments);
+            }
         }
 
-        $presented = $courses->map(fn (Course $course) => self::courseArray($course))->all();
-
         return [
-            'courses' => $presented,
-            'summary' => self::summary($presented),
+            'view' => $selectedCourse !== null ? 'detail' : 'landing',
+            'courses' => $courseCards,
+            'selected_course' => $selectedCourse,
+            'summary' => self::summary($courseCards),
             'course_options' => $courseOptions,
         ];
     }
@@ -95,11 +79,17 @@ class FinanceOrdersPresenter
     /**
      * @return array<string, mixed>
      */
-    protected static function courseArray(Course $course): array
+    protected static function courseCard(Course $course): array
     {
         $enrollments = $course->enrollments;
+        $paidCount = $enrollments
+            ->filter(fn (Enrollment $enrollment) => self::isPaid($enrollment))
+            ->count();
+        $unpaidCount = $enrollments
+            ->filter(fn (Enrollment $enrollment) => ! self::isPaid($enrollment) && $enrollment->status !== EnrollmentStatus::Cancelled)
+            ->count();
         $revenueCents = (int) $enrollments
-            ->filter(fn (Enrollment $enrollment) => $enrollment->paid_at !== null)
+            ->filter(fn (Enrollment $enrollment) => self::isPaid($enrollment))
             ->sum('amount_paid_cents');
 
         return [
@@ -111,14 +101,27 @@ class FinanceOrdersPresenter
             'price_label' => self::moneyLabel((int) $course->price_cents),
             'currency' => 'EGP',
             'enrollments_count' => $enrollments->count(),
-            'paid_count' => $enrollments
-                ->filter(fn (Enrollment $enrollment) => $enrollment->paid_at !== null && $enrollment->amount_paid_cents > 0)
-                ->count(),
+            'paid_count' => $paidCount,
+            'unpaid_count' => $unpaidCount,
             'pending_count' => $enrollments
                 ->where('status', EnrollmentStatus::PendingPayment)
                 ->count(),
             'revenue_cents' => $revenueCents,
             'revenue_label' => self::moneyLabel($revenueCents),
+            'has_paid_enrollments' => $paidCount > 0,
+        ];
+    }
+
+    /**
+     * @param  Collection<int, Enrollment>  $enrollments
+     * @return array<string, mixed>
+     */
+    protected static function courseDetail(Course $course, Collection $enrollments): array
+    {
+        $card = self::courseCard($course);
+
+        return [
+            ...$card,
             'enrollments' => $enrollments
                 ->map(fn (Enrollment $enrollment) => self::enrollmentArray($enrollment, $course))
                 ->values()
@@ -127,10 +130,52 @@ class FinanceOrdersPresenter
     }
 
     /**
+     * @param  Collection<int, Enrollment>  $enrollments
+     * @return Collection<int, Enrollment>
+     */
+    protected static function filteredEnrollments(
+        Collection $enrollments,
+        string $student,
+        string $id,
+        ?EnrollmentStatus $statusFilter,
+    ): Collection {
+        return $enrollments
+            ->when(
+                $statusFilter !== null,
+                fn (Collection $rows) => $rows->filter(
+                    fn (Enrollment $enrollment) => $enrollment->status === $statusFilter,
+                ),
+            )
+            ->when(
+                $student !== '',
+                fn (Collection $rows) => $rows->filter(
+                    fn (Enrollment $enrollment) => str_contains(
+                        mb_strtolower((string) $enrollment->user?->name),
+                        mb_strtolower($student),
+                    ),
+                ),
+            )
+            ->when(
+                $id !== '' && ctype_digit($id),
+                fn (Collection $rows) => $rows->filter(
+                    fn (Enrollment $enrollment) => $enrollment->id === (int) $id
+                        || $enrollment->user_id === (int) $id,
+                ),
+            )
+            ->when(
+                $id !== '' && ! ctype_digit($id),
+                fn () => collect(),
+            )
+            ->values();
+    }
+
+    /**
      * @return array<string, mixed>
      */
     protected static function enrollmentArray(Enrollment $enrollment, Course $course): array
     {
+        $isPaid = self::isPaid($enrollment);
+
         return [
             'id' => $enrollment->id,
             'student_id' => $enrollment->user_id,
@@ -139,11 +184,20 @@ class FinanceOrdersPresenter
             'course_name' => $course->title,
             'status' => $enrollment->status->value,
             'status_label' => $enrollment->status->label(),
-            'is_paid' => $enrollment->paid_at !== null && $enrollment->amount_paid_cents > 0,
+            'is_paid' => $isPaid,
+            'can_mark_paid' => ! $isPaid
+                && $enrollment->status !== EnrollmentStatus::Cancelled
+                && ! $course->isFree(),
+            'can_revoke_paid' => $isPaid,
+            'suggested_amount' => round(((int) $course->price_cents) / 100, 2),
             'amount_paid_cents' => $enrollment->amount_paid_cents,
             'amount_paid_label' => self::moneyLabel((int) $enrollment->amount_paid_cents),
             'currency' => 'EGP',
             'payment_reference' => $enrollment->payment_reference,
+            'payment_revoked_at_human' => $enrollment->payment_revoked_at
+                ?->timezone(config('app.timezone'))
+                ->format('Y-m-d H:i'),
+            'payment_revocation_note' => $enrollment->payment_revocation_note,
             'enrolled_at' => $enrollment->created_at?->toIso8601String(),
             'enrolled_at_human' => $enrollment->created_at?->timezone(config('app.timezone'))->format('Y-m-d H:i'),
             'paid_at' => $enrollment->paid_at?->toIso8601String(),
@@ -153,7 +207,7 @@ class FinanceOrdersPresenter
 
     /**
      * @param  list<array<string, mixed>>  $courses
-     * @return array{courses_count: int, enrollments_count: int, paid_count: int, pending_count: int, revenue_cents: int, revenue_label: string, currency: string}
+     * @return array<string, mixed>
      */
     protected static function summary(array $courses): array
     {
@@ -162,13 +216,20 @@ class FinanceOrdersPresenter
 
         return [
             'courses_count' => $collection->count(),
+            'courses_with_paid_count' => $collection->where('has_paid_enrollments', true)->count(),
             'enrollments_count' => (int) $collection->sum('enrollments_count'),
             'paid_count' => (int) $collection->sum('paid_count'),
+            'unpaid_count' => (int) $collection->sum('unpaid_count'),
             'pending_count' => (int) $collection->sum('pending_count'),
             'revenue_cents' => $revenueCents,
             'revenue_label' => self::moneyLabel($revenueCents),
             'currency' => 'EGP',
         ];
+    }
+
+    protected static function isPaid(Enrollment $enrollment): bool
+    {
+        return $enrollment->paid_at !== null && (int) $enrollment->amount_paid_cents > 0;
     }
 
     /**

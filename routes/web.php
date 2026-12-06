@@ -165,6 +165,11 @@ Route::middleware('auth')->group(function () {
                 Route::get('/reports/{section}', [AdminReportController::class, 'show'])->name('reports.show')->where('section', '[a-zA-Z0-9\-]+');
             });
 
+            Route::post('/enrollments/{enrollment}/mark-paid', [AdminFinanceController::class, 'markPaid'])
+                ->name('enrollments.mark-paid');
+            Route::post('/enrollments/{enrollment}/revoke-paid', [AdminFinanceController::class, 'revokePaid'])
+                ->name('enrollments.revoke-paid');
+
             Route::middleware('permission:view_users')->group(function () {
                 Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
                 Route::get('/learners', [AdminLearnerController::class, 'index'])->name('learners.index');

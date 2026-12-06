@@ -2,8 +2,10 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Enums\ActivityAction;
 use App\Enums\AttendanceStatus;
 use App\Enums\EnrollmentStatus;
+use App\Models\ActivityLog;
 use App\Models\AttendanceRecord;
 use App\Models\Batch;
 use App\Models\Certificate;
@@ -215,5 +217,103 @@ class LearnerProfileTest extends TestCase
         $this->assertNotSame($first, $second);
         $this->assertMatchesRegularExpression('/^VA-\d{4}-\d{6}$/', $first);
         $this->assertMatchesRegularExpression('/^VA-\d{4}-\d{6}$/', $second);
+    }
+
+    public function test_admin_can_manually_mark_enrollment_as_paid_from_learner_profile(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $learner = User::factory()->student()->create(['name' => 'Unpaid Profile Learner']);
+        $course = Course::factory()->paid()->create([
+            'title' => 'Paid Lab Course',
+            'price_cents' => 99000,
+        ]);
+
+        StudentProfile::query()->create([
+            'user_id' => $learner->id,
+            'academic_id' => 'VA-2026-000555',
+        ]);
+
+        $enrollment = Enrollment::factory()->create([
+            'user_id' => $learner->id,
+            'course_id' => $course->id,
+            'status' => EnrollmentStatus::Completed,
+            'amount_paid_cents' => 0,
+            'paid_at' => null,
+            'payment_reference' => null,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.learners.show', $learner))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Admin/Learners/Show')
+                ->where('enrollments.0.can_mark_paid', true)
+                ->where('enrollments.0.is_paid', false)
+                ->where('enrollments.0.suggested_amount', 990));
+
+        $this->actingAs($admin)
+            ->from(route('admin.learners.show', $learner))
+            ->post(route('admin.enrollments.mark-paid', $enrollment), [
+                'amount' => 990,
+                'paid_at' => now()->subDay()->format('Y-m-d H:i:s'),
+            ])
+            ->assertRedirect(route('admin.learners.show', $learner));
+
+        $enrollment->refresh();
+
+        $this->assertSame(99000, $enrollment->amount_paid_cents);
+        $this->assertNotNull($enrollment->paid_at);
+        $this->assertSame(EnrollmentStatus::Completed, $enrollment->status);
+        $this->assertNotNull($enrollment->payment_reference);
+
+        $this->assertDatabaseHas('activity_logs', [
+            'user_id' => $admin->id,
+            'action' => ActivityAction::EnrollmentPaymentMarked->value,
+            'target_key' => (string) $enrollment->id,
+        ]);
+
+        $this->assertSame(
+            1,
+            ActivityLog::query()
+                ->where('action', ActivityAction::EnrollmentPaymentMarked->value)
+                ->where('target_key', (string) $enrollment->id)
+                ->count(),
+        );
+
+        $this->actingAs($admin)
+            ->get(route('admin.learners.show', $learner))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('enrollments.0.is_paid', true)
+                ->where('enrollments.0.can_mark_paid', false)
+                ->where('enrollments.0.can_revoke_paid', true));
+
+        $this->actingAs($admin)
+            ->from(route('admin.learners.show', $learner))
+            ->post(route('admin.enrollments.revoke-paid', $enrollment), [
+                'note' => 'refund',
+            ])
+            ->assertRedirect(route('admin.learners.show', $learner));
+
+        $enrollment->refresh();
+        $this->assertSame(0, $enrollment->amount_paid_cents);
+        $this->assertNull($enrollment->paid_at);
+        $this->assertSame('refund', $enrollment->payment_revocation_note);
+        $this->assertNotNull($enrollment->payment_revoked_at);
+
+        $this->assertDatabaseHas('activity_logs', [
+            'user_id' => $admin->id,
+            'action' => ActivityAction::EnrollmentPaymentRevoked->value,
+            'target_key' => (string) $enrollment->id,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.learners.show', $learner))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('enrollments.0.is_paid', false)
+                ->where('enrollments.0.can_mark_paid', true)
+                ->where('enrollments.0.can_revoke_paid', false)
+                ->where('enrollments.0.payment_revocation_note', 'refund'));
     }
 }

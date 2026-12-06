@@ -2,10 +2,17 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\Enrollments\MarkEnrollmentAsPaid;
+use App\Actions\Enrollments\RevokeEnrollmentPayment;
 use App\Enums\EnrollmentStatus;
 use App\Enums\Permission;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\MarkEnrollmentAsPaidRequest;
+use App\Http\Requests\Admin\RevokeEnrollmentPaymentRequest;
+use App\Models\Enrollment;
 use App\Support\FinanceOrdersPresenter;
+use Carbon\Carbon;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -31,10 +38,19 @@ class FinanceController extends Controller
             'status' => $validated['status'] ?? null,
         ];
 
+        // Search / status filters only apply inside a selected course detail.
+        if (! $filters['course_id']) {
+            $filters['student'] = null;
+            $filters['id'] = null;
+            $filters['status'] = null;
+        }
+
         $payload = FinanceOrdersPresenter::toArray($filters);
 
         return Inertia::render('Admin/Finances/Index', [
+            'view' => $payload['view'],
             'courses' => $payload['courses'],
+            'selectedCourse' => $payload['selected_course'],
             'summary' => $payload['summary'],
             'courseOptions' => $payload['course_options'],
             'filters' => [
@@ -48,5 +64,39 @@ class FinanceController extends Controller
                 'label' => $case->label(),
             ])->values()->all(),
         ]);
+    }
+
+    public function markPaid(
+        MarkEnrollmentAsPaidRequest $request,
+        Enrollment $enrollment,
+        MarkEnrollmentAsPaid $markPaid,
+    ): RedirectResponse {
+        $paidAt = $request->filled('paid_at')
+            ? Carbon::parse((string) $request->input('paid_at'), config('app.timezone'))
+            : null;
+
+        $markPaid->handle(
+            $enrollment,
+            $request->amountPaidCents(),
+            $paidAt,
+            $request->validated('payment_reference'),
+            $request->user(),
+        );
+
+        return back()->with('success', __('admin.finances.mark_paid.flash'));
+    }
+
+    public function revokePaid(
+        RevokeEnrollmentPaymentRequest $request,
+        Enrollment $enrollment,
+        RevokeEnrollmentPayment $revokePaid,
+    ): RedirectResponse {
+        $revokePaid->handle(
+            $enrollment,
+            $request->note(),
+            $request->user(),
+        );
+
+        return back()->with('success', __('admin.finances.revoke_paid.flash'));
     }
 }

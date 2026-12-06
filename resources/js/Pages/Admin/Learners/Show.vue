@@ -1,11 +1,13 @@
 <script setup>
 import AppButton from '@/Components/AppButton.vue';
+import Modal from '@/Components/Modal.vue';
 import PortalLayout from '@/Layouts/PortalLayout.vue';
 import { useAdminLinks } from '@/Composables/useAdminLinks';
 import { useLang } from '@/Composables/useLang';
-import { Head } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
+import { ref } from 'vue';
 
-defineProps({
+const props = defineProps({
     learner: { type: Object, required: true },
     enrollments: { type: Array, default: () => [] },
     attendance: { type: Array, default: () => [] },
@@ -16,6 +18,69 @@ defineProps({
 
 const { t } = useLang();
 const { links } = useAdminLinks();
+
+const markPaidEnrollment = ref(null);
+const revokePaidEnrollment = ref(null);
+
+const markPaidForm = useForm({
+    amount: '',
+    paid_at: '',
+    payment_reference: '',
+});
+
+const revokePaidForm = useForm({
+    note: '',
+});
+
+const openMarkPaid = (enrollment) => {
+    revokePaidEnrollment.value = null;
+    markPaidEnrollment.value = enrollment;
+    markPaidForm.amount = enrollment.suggested_amount ?? '';
+    markPaidForm.paid_at = new Date().toISOString().slice(0, 16);
+    markPaidForm.payment_reference = '';
+    markPaidForm.clearErrors();
+};
+
+const closeMarkPaid = () => {
+    markPaidEnrollment.value = null;
+    markPaidForm.reset();
+    markPaidForm.clearErrors();
+};
+
+const submitMarkPaid = () => {
+    if (!markPaidEnrollment.value) {
+        return;
+    }
+
+    markPaidForm.post(route('admin.enrollments.mark-paid', markPaidEnrollment.value.id), {
+        preserveScroll: true,
+        onSuccess: () => closeMarkPaid(),
+    });
+};
+
+const openRevokePaid = (enrollment) => {
+    markPaidEnrollment.value = null;
+    revokePaidEnrollment.value = enrollment;
+    revokePaidForm.note = '';
+    revokePaidForm.clearErrors();
+};
+
+const closeRevokePaid = () => {
+    revokePaidEnrollment.value = null;
+    revokePaidForm.reset();
+    revokePaidForm.clearErrors();
+};
+
+const submitRevokePaid = () => {
+    if (!revokePaidEnrollment.value) {
+        return;
+    }
+
+    revokePaidForm.post(route('admin.enrollments.revoke-paid', revokePaidEnrollment.value.id), {
+        preserveScroll: true,
+        onSuccess: () => closeRevokePaid(),
+    });
+};
 
 const initials = (name) => {
     const parts = String(name || '')
@@ -225,6 +290,9 @@ const statusClass = (status) => {
                                 <th class="px-5 py-3.5 text-start text-xs font-semibold uppercase tracking-[0.12em] text-navy-muted">
                                     {{ t('admin.finances.col.paid_at') }}
                                 </th>
+                                <th class="px-5 py-3.5 text-start text-xs font-semibold uppercase tracking-[0.12em] text-navy-muted">
+                                    {{ t('admin.finances.col.actions') }}
+                                </th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-navy/8">
@@ -233,7 +301,19 @@ const statusClass = (status) => {
                                 :key="enrollment.id"
                                 class="transition hover:bg-teal-mist/30"
                             >
-                                <td class="px-5 py-4 font-medium text-navy">{{ enrollment.course_title }}</td>
+                                <td class="px-5 py-4 font-medium text-navy">
+                                    {{ enrollment.course_title }}
+                                    <p
+                                        v-if="enrollment.payment_revocation_note"
+                                        class="mt-1 text-xs font-normal text-navy-muted"
+                                    >
+                                        {{ t('admin.finances.revoke_paid.last_note') }}:
+                                        {{ enrollment.payment_revocation_note }}
+                                        <span v-if="enrollment.payment_revoked_at_human" dir="ltr">
+                                            ({{ enrollment.payment_revoked_at_human }})
+                                        </span>
+                                    </p>
+                                </td>
                                 <td class="px-5 py-4 text-navy-muted">{{ enrollment.batch_name || '—' }}</td>
                                 <td class="px-5 py-4 text-navy-muted">{{ enrollment.status_label }}</td>
                                 <td class="px-5 py-4 text-navy">
@@ -247,6 +327,27 @@ const statusClass = (status) => {
                                 </td>
                                 <td class="px-5 py-4 font-mono text-xs text-navy-muted">
                                     <span dir="ltr">{{ enrollment.paid_at_human || '—' }}</span>
+                                </td>
+                                <td class="px-5 py-4">
+                                    <div class="flex flex-wrap gap-2">
+                                        <AppButton
+                                            v-if="enrollment.can_mark_paid"
+                                            type="button"
+                                            size="sm"
+                                            @click="openMarkPaid(enrollment)"
+                                        >
+                                            {{ t('admin.finances.mark_paid.action') }}
+                                        </AppButton>
+                                        <AppButton
+                                            v-if="enrollment.can_revoke_paid"
+                                            type="button"
+                                            variant="danger"
+                                            size="sm"
+                                            @click="openRevokePaid(enrollment)"
+                                        >
+                                            {{ t('admin.finances.revoke_paid.action') }}
+                                        </AppButton>
+                                    </div>
                                 </td>
                             </tr>
                         </tbody>
@@ -368,5 +469,92 @@ const statusClass = (status) => {
                 </div>
             </section>
         </div>
+
+        <Modal :show="!!markPaidEnrollment" max-width="lg" @close="closeMarkPaid">
+            <form class="space-y-5 p-6" @submit.prevent="submitMarkPaid">
+                <div>
+                    <h2 class="font-display text-xl font-semibold text-navy">{{ t('admin.finances.mark_paid.title') }}</h2>
+                    <p v-if="markPaidEnrollment" class="mt-1 text-sm text-navy-muted">
+                        {{ props.learner.name }} · {{ markPaidEnrollment.course_title }}
+                    </p>
+                </div>
+
+                <label class="block text-sm">
+                    <span class="mb-1.5 block text-xs font-semibold text-navy-muted">{{ t('admin.finances.mark_paid.amount') }}</span>
+                    <input
+                        v-model="markPaidForm.amount"
+                        type="number"
+                        min="0.01"
+                        step="0.01"
+                        class="w-full rounded-xl border-navy/10 bg-ivory/70 py-2.5 text-sm text-navy shadow-sm"
+                        dir="ltr"
+                        required
+                    />
+                    <p v-if="markPaidForm.errors.amount" class="mt-1 text-xs text-red-600">{{ markPaidForm.errors.amount }}</p>
+                </label>
+
+                <label class="block text-sm">
+                    <span class="mb-1.5 block text-xs font-semibold text-navy-muted">{{ t('admin.finances.mark_paid.paid_at') }}</span>
+                    <input
+                        v-model="markPaidForm.paid_at"
+                        type="datetime-local"
+                        class="w-full rounded-xl border-navy/10 bg-ivory/70 py-2.5 text-sm text-navy shadow-sm"
+                        dir="ltr"
+                    />
+                </label>
+
+                <label class="block text-sm">
+                    <span class="mb-1.5 block text-xs font-semibold text-navy-muted">{{ t('admin.finances.mark_paid.reference') }}</span>
+                    <input
+                        v-model="markPaidForm.payment_reference"
+                        type="text"
+                        class="w-full rounded-xl border-navy/10 bg-ivory/70 py-2.5 text-sm text-navy shadow-sm"
+                        dir="ltr"
+                    />
+                </label>
+
+                <div class="flex flex-wrap justify-end gap-2 border-t border-navy/8 pt-4">
+                    <AppButton type="button" variant="outline" size="sm" @click="closeMarkPaid">
+                        {{ t('admin.finances.mark_paid.cancel') }}
+                    </AppButton>
+                    <AppButton type="submit" size="sm" :disabled="markPaidForm.processing">
+                        {{ t('admin.finances.mark_paid.confirm') }}
+                    </AppButton>
+                </div>
+            </form>
+        </Modal>
+
+        <Modal :show="!!revokePaidEnrollment" max-width="lg" @close="closeRevokePaid">
+            <form class="space-y-5 p-6" @submit.prevent="submitRevokePaid">
+                <div>
+                    <h2 class="font-display text-xl font-semibold text-navy">{{ t('admin.finances.revoke_paid.title') }}</h2>
+                    <p v-if="revokePaidEnrollment" class="mt-1 text-sm text-navy-muted">
+                        {{ props.learner.name }} · {{ revokePaidEnrollment.course_title }}
+                    </p>
+                    <p class="mt-2 text-sm text-navy-muted">{{ t('admin.finances.revoke_paid.lead') }}</p>
+                </div>
+
+                <label class="block text-sm">
+                    <span class="mb-1.5 block text-xs font-semibold text-navy-muted">{{ t('admin.finances.revoke_paid.note') }}</span>
+                    <textarea
+                        v-model="revokePaidForm.note"
+                        rows="3"
+                        class="w-full rounded-xl border-navy/10 bg-ivory/70 py-2.5 text-sm text-navy shadow-sm"
+                        :placeholder="t('admin.finances.revoke_paid.note_ph')"
+                        required
+                    />
+                    <p v-if="revokePaidForm.errors.note" class="mt-1 text-xs text-red-600">{{ revokePaidForm.errors.note }}</p>
+                </label>
+
+                <div class="flex flex-wrap justify-end gap-2 border-t border-navy/8 pt-4">
+                    <AppButton type="button" variant="outline" size="sm" @click="closeRevokePaid">
+                        {{ t('admin.finances.revoke_paid.cancel') }}
+                    </AppButton>
+                    <AppButton type="submit" variant="danger" size="sm" :disabled="revokePaidForm.processing">
+                        {{ t('admin.finances.revoke_paid.confirm') }}
+                    </AppButton>
+                </div>
+            </form>
+        </Modal>
     </PortalLayout>
 </template>
