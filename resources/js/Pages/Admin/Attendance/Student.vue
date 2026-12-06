@@ -72,7 +72,7 @@ const statusTone = (status) => {
                         ← {{ t('attendance.admin.title') }}
                     </Link>
                     <h2 class="mt-1 font-display text-3xl font-semibold text-navy">
-                        {{ t('attendance.admin.student_profile') }}
+                        {{ t('attendance.admin.learner_profile') }}
                     </h2>
                     <p class="mt-1 text-sm text-navy-muted">
                         {{ coursesLabel }} · {{ batch.name }}

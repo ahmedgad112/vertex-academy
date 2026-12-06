@@ -17,7 +17,7 @@ class UserRoleSectionsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_users_page_lists_all_accounts_including_enrolled_students(): void
+    public function test_users_page_lists_staff_accounts_only(): void
     {
         $admin = User::factory()->admin()->create();
         User::factory()->instructor()->create(['name' => 'Only Staff']);
@@ -35,59 +35,22 @@ class UserRoleSectionsTest extends TestCase
         $response->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('Admin/Users/Index')
-                ->has('users.data', 3)
+                ->has('users.data', 2)
                 ->where('users.data.0.name', $admin->name));
     }
 
-    public function test_users_page_student_filter_includes_course_applicants_with_user_accounts(): void
+    public function test_learners_page_lists_learner_accounts_separately(): void
     {
         $admin = User::factory()->admin()->create();
-        $course = Course::factory()->create([
-            'title' => 'Comprehensive Accreditation Program - ISO 15189',
-            'instructor_id' => $admin->id,
-        ]);
-        $batch = Batch::factory()->withCourses($course)->create([
-            'name' => 'Batch 1',
-            'number' => 1,
-        ]);
+        User::factory()->instructor()->create(['name' => 'Staff Instructor']);
+        User::factory()->student()->count(3)->create();
 
-        $applicants = User::factory()->student()->count(40)->create();
-
-        foreach ($applicants as $index => $applicant) {
-            $applicant->studentProfile()->updateOrCreate(
-                ['user_id' => $applicant->id],
-                [
-                    'batch_id' => $batch->id,
-                    'phone' => '+20100000'.str_pad((string) $index, 3, '0', STR_PAD_LEFT),
-                ],
-            );
-
-            Enrollment::factory()->create([
-                'user_id' => $applicant->id,
-                'course_id' => $course->id,
-                'status' => EnrollmentStatus::Active,
-            ]);
-        }
-
-        User::factory()->student()->create(['name' => 'No Application Student']);
-
-        $response = $this->actingAs($admin)->get(route('admin.users.index', ['role' => UserRole::Student->value]));
-
-        $response->assertOk()
+        $this->actingAs($admin)
+            ->get(route('admin.learners.index'))
+            ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->component('Admin/Users/Index')
-                ->has('users.data', 41)
-                ->where('filters.role', UserRole::Student->value)
-                ->where('users.data.0.applications_count', 1));
-
-        $this->assertSame(
-            40,
-            User::query()->where('role', UserRole::Student)->whereHas('enrollments')->count(),
-        );
-        $this->assertSame(
-            41,
-            User::query()->where('role', UserRole::Student)->count(),
-        );
+                ->component('Admin/Learners/Index')
+                ->has('learners.data', 3));
     }
 
     public function test_applicants_page_lists_courses_with_applications(): void
@@ -95,7 +58,7 @@ class UserRoleSectionsTest extends TestCase
         $admin = User::factory()->admin()->create();
         $course = Course::factory()->create(['title' => 'Histology', 'instructor_id' => $admin->id]);
         Course::factory()->create(['title' => 'Empty Course', 'instructor_id' => $admin->id]);
-        $batch = Batch::factory()->withCourses($course)->create(['name' => 'Batch 1', 'number' => 1]);
+        $batch = Batch::factory()->withCourses($course)->create(['name' => 'Batch 1']);
         $applicant = User::factory()->student()->create(['name' => 'Applicant Student']);
         User::factory()->student()->create(['name' => 'No Application']);
 
@@ -127,8 +90,8 @@ class UserRoleSectionsTest extends TestCase
         $admin = User::factory()->admin()->create();
         $course = Course::factory()->create(['title' => 'Histology', 'instructor_id' => $admin->id]);
         $otherCourse = Course::factory()->create(['title' => 'Pathology', 'instructor_id' => $admin->id]);
-        $batch = Batch::factory()->withCourses($course)->create(['name' => 'Batch 1', 'number' => 1]);
-        $otherBatch = Batch::factory()->withCourses($course)->create(['name' => 'Batch 2', 'number' => 2]);
+        $batch = Batch::factory()->withCourses($course)->create(['name' => 'Batch 1']);
+        $otherBatch = Batch::factory()->withCourses($course)->create(['name' => 'Batch 2']);
 
         $applicants = User::factory()->student()->count(16)->create();
         foreach ($applicants as $index => $applicant) {
@@ -175,7 +138,7 @@ class UserRoleSectionsTest extends TestCase
         $admin = User::factory()->admin()->create();
 
         $this->actingAs($admin)
-            ->post(route('admin.users.roles.store'), [
+            ->post(route('admin.roles.store'), [
                 'name' => 'Content Reviewer',
                 'base_role' => UserRole::Instructor->value,
             ])
@@ -186,7 +149,7 @@ class UserRoleSectionsTest extends TestCase
         $this->assertContains(Permission::ManageOwnCourses->value, $role->permissionValues());
 
         $this->actingAs($admin)
-            ->patch(route('admin.users.roles.permissions.update', $role), [
+            ->patch(route('admin.roles.permissions.update', $role), [
                 'permissions' => [
                     Permission::AccessInstructorPortal->value,
                     Permission::ViewAssignedPrograms->value,
@@ -210,14 +173,14 @@ class UserRoleSectionsTest extends TestCase
         $admin = User::factory()->admin()->create();
 
         $this->actingAs($admin)
-            ->post(route('admin.users.roles.store'), [
-                'name' => 'Student Assistant',
-                'base_role' => UserRole::Student->value,
+            ->post(route('admin.roles.store'), [
+                'name' => 'Learner Assistant',
+                'base_role' => UserRole::Learner->value,
             ]);
 
-        $role = Role::query()->where('name', 'Student Assistant')->firstOrFail();
+        $role = Role::query()->where('name', 'Learner Assistant')->firstOrFail();
 
-        $this->actingAs($admin)->patch(route('admin.users.roles.permissions.update', $role), [
+        $this->actingAs($admin)->patch(route('admin.roles.permissions.update', $role), [
             'permissions' => [
                 Permission::AccessStudentPortal->value,
                 Permission::AccessLibrary->value,

@@ -27,7 +27,7 @@ class DashboardController extends Controller
 
         return Inertia::render('Admin/Dashboard', [
             'stats' => [
-                'students' => User::query()->where('role', UserRole::Student)->count(),
+                'students' => User::query()->where('role', UserRole::Learner)->count(),
                 'instructors' => User::query()->where('role', UserRole::Instructor)->count(),
                 'admins' => User::query()->where('role', UserRole::Admin)->count(),
                 'total_users' => User::query()->count(),

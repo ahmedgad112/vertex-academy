@@ -42,8 +42,12 @@ watch(search, (value, oldValue) => {
     window.__userSearchTimer = setTimeout(() => applyFilters(), 350);
 });
 
+const clearSearch = () => {
+    search.value = '';
+};
+
 const destroyUser = (user) => {
-    if (! confirm(`Delete ${user.name}? This cannot be undone.`)) {
+    if (!confirm(t('admin.users.delete_confirm', { name: user.name }))) {
         return;
     }
 
@@ -53,209 +57,301 @@ const destroyUser = (user) => {
 const loginAs = (user) => {
     router.post(route('admin.users.impersonate', user.id));
 };
+
+const initials = (name) => {
+    const parts = String(name || '')
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2);
+
+    if (!parts.length) {
+        return '—';
+    }
+
+    return parts.map((part) => part.charAt(0).toUpperCase()).join('');
+};
 </script>
 
 <template>
-    <Head title="Users & Permissions · Admin" />
+    <Head :title="t('admin.users.head')" />
 
     <PortalLayout portal="admin" :title="t('portal.admin')" :links="links">
         <template #header>
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                <div>
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                <div class="min-w-0">
                     <p class="text-xs font-semibold uppercase tracking-[0.2em] text-gold-muted rtl:tracking-normal">
-                        Access control
+                        {{ t('portal.section.users') }}
                     </p>
-                    <h2 class="mt-1 font-display text-3xl font-semibold text-navy">Users</h2>
+                    <h2 class="mt-1 font-display text-3xl font-semibold tracking-tight text-navy sm:text-4xl">
+                        {{ t('admin.users.title') }}
+                    </h2>
+                    <p class="mt-2 max-w-2xl text-sm leading-relaxed text-navy-muted">{{ t('admin.users.lead') }}</p>
                 </div>
-                <AppButton v-if="can.create" :href="route('admin.users.create')" size="sm">
-                    Add user
+                <AppButton v-if="can.create" :href="route('admin.users.create')" size="sm" class="shrink-0">
+                    {{ t('admin.add_user') }}
                 </AppButton>
             </div>
         </template>
 
-        <div class="px-4 py-8 sm:px-6 lg:px-8">
+        <div class="space-y-5 px-4 py-8 sm:px-6 lg:px-8">
             <div
                 v-if="page.props.flash?.success"
-                class="mb-5 border border-teal/30 bg-teal-mist px-4 py-3 text-sm text-teal-dark"
+                class="rounded-xl border border-teal/30 bg-teal-mist px-4 py-3 text-sm text-teal-dark"
             >
                 {{ page.props.flash.success }}
             </div>
 
-            <div class="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                <div class="flex flex-wrap gap-2">
-                    <AppButton :href="route('admin.users.index')" variant="tab" :active="true">{{ t('portal.users_list') }}</AppButton>
-                    <AppButton :href="route('admin.users.applicants')" variant="tab">{{ t('portal.applicants') }}</AppButton>
-                    <AppButton :href="route('admin.users.roles.index')" variant="tab">{{ t('portal.roles') }}</AppButton>
-                </div>
-
-                <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
-                    <div class="flex flex-wrap gap-2">
-                        <AppButton variant="tab" :active="!filters.role" @click="applyFilters({ role: undefined })">
-                            {{ t('admin.all') }}
-                        </AppButton>
-                        <AppButton
-                            v-for="role in roles"
-                            :key="role.value"
-                            variant="tab"
-                            :active="filters.role === role.value"
-                            @click="applyFilters({ role: role.value })"
+            <div class="vx-card p-4 sm:p-5">
+                <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <span
+                            class="inline-flex items-center rounded-full bg-navy/[0.06] px-3 py-1 text-xs font-semibold text-navy"
                         >
-                            {{ role.label }}
-                        </AppButton>
+                            {{ t('admin.learners.count', { count: users.total || users.data?.length || 0 }) }}
+                        </span>
+                        <ViewModeToggle v-model="viewMode" />
+                        <div class="flex flex-wrap gap-1.5">
+                            <AppButton variant="tab" :active="!filters.role" @click="applyFilters({ role: undefined })">
+                                {{ t('admin.all') }}
+                            </AppButton>
+                            <AppButton
+                                v-for="role in roles"
+                                :key="role.value"
+                                variant="tab"
+                                :active="filters.role === role.value"
+                                @click="applyFilters({ role: role.value })"
+                            >
+                                {{ role.label }}
+                            </AppButton>
+                        </div>
                     </div>
 
-                    <ViewModeToggle v-model="viewMode" />
-
-                    <input
-                        v-model="search"
-                        type="search"
-                        :placeholder="t('admin.users.search_placeholder')"
-                        class="w-full rounded-sm border-navy/15 text-sm sm:w-72"
-                    />
+                    <label class="relative block w-full lg:max-w-md">
+                        <span class="sr-only">{{ t('admin.users.search_placeholder') }}</span>
+                        <span class="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3 text-navy-muted">
+                            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                                <path
+                                    d="M8.5 3a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11Z"
+                                    stroke="currentColor"
+                                    stroke-width="1.6"
+                                />
+                                <path
+                                    d="M13.2 13.2 17 17"
+                                    stroke="currentColor"
+                                    stroke-width="1.6"
+                                    stroke-linecap="round"
+                                />
+                            </svg>
+                        </span>
+                        <input
+                            v-model="search"
+                            type="search"
+                            :placeholder="t('admin.users.search_placeholder')"
+                            class="w-full rounded-xl border-navy/10 bg-ivory/70 py-2.5 pe-10 ps-10 text-sm text-navy placeholder:text-navy-muted/80 shadow-sm transition focus:border-teal/40 focus:bg-white focus:ring-2 focus:ring-teal/20"
+                            :aria-label="t('admin.users.search_placeholder')"
+                        />
+                        <button
+                            v-if="search"
+                            type="button"
+                            class="absolute inset-y-0 end-0 flex items-center pe-3 text-navy-muted transition hover:text-navy"
+                            :aria-label="t('admin.learners.search_clear')"
+                            @click="clearSearch"
+                        >
+                            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                                <path d="M6 6l8 8M14 6l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                            </svg>
+                        </button>
+                    </label>
                 </div>
             </div>
 
-            <div v-if="viewMode === 'cards'" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <div
+                v-if="!users.data?.length"
+                class="vx-card px-6 py-14 text-center text-sm text-navy-muted"
+            >
+                {{ t('admin.users.empty') }}
+            </div>
+
+            <div v-else-if="viewMode === 'cards'" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 <article
                     v-for="user in users.data"
                     :key="user.id"
-                    class="border border-navy/10 bg-white p-5"
+                    class="vx-card vx-card-hover flex flex-col p-5 text-start"
                 >
                     <div class="flex items-start justify-between gap-3">
-                        <div class="min-w-0">
-                            <p class="truncate font-display text-xl font-semibold text-navy">{{ user.name }}</p>
-                            <p class="mt-1 truncate text-sm text-navy-muted">{{ user.email }}</p>
+                        <div class="flex min-w-0 items-start gap-3">
+                            <div
+                                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-navy/[0.06] font-display text-sm font-semibold text-navy"
+                                aria-hidden="true"
+                            >
+                                {{ initials(user.name) }}
+                            </div>
+                            <div class="min-w-0 text-start">
+                                <p class="truncate font-display text-lg font-semibold text-navy">{{ user.name }}</p>
+                                <p class="mt-0.5 truncate text-sm text-navy-muted">
+                                    <span dir="ltr">{{ user.email }}</span>
+                                </p>
+                            </div>
                         </div>
                         <span
-                            class="shrink-0 rounded-sm px-2 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.12em]"
+                            class="shrink-0 rounded-full px-2.5 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.12em]"
                             :class="user.is_active ? 'bg-teal-mist text-teal-dark' : 'bg-red-50 text-red-700'"
                         >
                             {{ user.is_active ? t('applicants.active') : t('applicants.inactive') }}
                         </span>
                     </div>
 
-                    <dl class="mt-4 space-y-2 text-sm">
-                        <div class="flex justify-between gap-3">
-                            <dt class="text-navy-muted">{{ t('applicants.role') }}</dt>
-                            <dd class="text-navy">{{ user.role_label }}</dd>
-                        </div>
-                        <div class="flex justify-between gap-3">
+                    <div class="mt-4 rounded-lg bg-ivory/80 px-3 py-2.5">
+                        <p class="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-navy-muted">
+                            {{ t('applicants.role') }}
+                        </p>
+                        <p class="mt-1 text-sm font-semibold text-navy">{{ user.role_label }}</p>
+                    </div>
+
+                    <dl class="mt-4 space-y-2.5 text-sm">
+                        <div class="flex justify-between gap-3 text-start">
                             <dt class="text-navy-muted">{{ t('applicants.id_passport') }}</dt>
-                            <dd class="font-mono text-navy">{{ user.id_passport || '—' }}</dd>
+                            <dd class="font-mono text-navy"><span dir="ltr">{{ user.id_passport || '—' }}</span></dd>
                         </div>
-                        <div class="flex justify-between gap-3">
+                        <div class="flex justify-between gap-3 text-start">
                             <dt class="text-navy-muted">{{ t('applicants.applications') }}</dt>
-                            <dd class="text-navy">{{ user.applications_count || 0 }}</dd>
+                            <dd class="text-navy"><span dir="ltr">{{ user.applications_count || 0 }}</span></dd>
                         </div>
-                        <div class="flex justify-between gap-3">
+                        <div class="flex justify-between gap-3 text-start">
                             <dt class="text-navy-muted">{{ t('applicants.batch') }}</dt>
                             <dd class="text-navy">{{ user.batch || '—' }}</dd>
                         </div>
-                        <div class="flex justify-between gap-3">
+                        <div class="flex justify-between gap-3 text-start">
                             <dt class="text-navy-muted">{{ t('applicants.joined') }}</dt>
-                            <dd class="text-navy">{{ user.created_at || '—' }}</dd>
+                            <dd class="text-navy"><span dir="ltr">{{ user.created_at || '—' }}</span></dd>
                         </div>
                     </dl>
 
-                    <div class="mt-4 flex flex-wrap gap-2">
+                    <div class="mt-auto flex flex-wrap gap-2 border-t border-navy/8 pt-4">
                         <AppButton
                             v-if="can.impersonate && page.props.auth.user.id !== user.id && user.is_active"
                             variant="soft"
                             size="sm"
                             @click="loginAs(user)"
                         >
-                            <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                                <path d="M10 2a4 4 0 100 8 4 4 0 000-8zM2 15a6 6 0 0112 0v1H2v-1z" />
-                                <path d="M15.5 8.5a.75.75 0 01.75.75V11h1.75a.75.75 0 010 1.5H16.25v1.75a.75.75 0 01-1.5 0V12.5H13a.75.75 0 010-1.5h1.75V9.25a.75.75 0 01.75-.75z" />
-                            </svg>
                             {{ t('impersonation.login_as') }}
                         </AppButton>
-                        <AppButton :href="route('admin.users.edit', user.id)" variant="ghost" size="sm">
-                            Edit
+                        <AppButton :href="route('admin.users.edit', user.id)" variant="soft" size="sm">
+                            {{ t('admin.learners.edit') }}
                         </AppButton>
                         <AppButton
                             v-if="page.props.auth.user.id !== user.id"
-                            variant="danger-ghost"
+                            variant="danger"
                             size="sm"
                             @click="destroyUser(user)"
                         >
-                            Delete
+                            {{ t('admin.learners.delete') }}
                         </AppButton>
                     </div>
                 </article>
             </div>
 
-            <div v-else class="overflow-x-auto border border-navy/10 bg-white">
-                <table class="min-w-full divide-y divide-navy/10 text-start text-sm">
-                    <thead class="bg-ivory">
-                        <tr>
-                            <th class="px-4 py-3 font-semibold text-navy">{{ t('admin.users.col.name') }}</th>
-                            <th class="px-4 py-3 font-semibold text-navy">{{ t('applicants.role') }}</th>
-                            <th class="px-4 py-3 font-semibold text-navy">{{ t('applicants.id_passport') }}</th>
-                            <th class="px-4 py-3 font-semibold text-navy">{{ t('admin.users.col.status') }}</th>
-                            <th class="px-4 py-3 font-semibold text-navy">{{ t('applicants.applications') }}</th>
-                            <th class="px-4 py-3 font-semibold text-navy">{{ t('applicants.joined') }}</th>
-                            <th class="px-4 py-3 font-semibold text-navy">{{ t('applicants.action') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-navy/10">
-                        <tr v-for="user in users.data" :key="user.id">
-                            <td class="px-4 py-3">
-                                <p class="font-medium text-navy">{{ user.name }}</p>
-                                <p class="text-xs text-navy-muted">{{ user.email }}</p>
-                            </td>
-                            <td class="px-4 py-3">
-                                <span class="rounded-sm bg-teal-mist px-2 py-1 text-xs font-semibold text-teal-dark">
-                                    {{ user.role_label }}
-                                </span>
-                            </td>
-                            <td class="px-4 py-3 font-mono text-navy">
-                                {{ user.id_passport || '—' }}
-                            </td>
-                            <td class="px-4 py-3">
-                                <span
-                                    class="rounded-sm px-2 py-1 text-xs font-semibold"
-                                    :class="user.is_active ? 'bg-teal-mist text-teal-dark' : 'bg-red-50 text-red-700'"
-                                >
-                                    {{ user.is_active ? t('applicants.active') : t('applicants.inactive') }}
-                                </span>
-                            </td>
-                            <td class="px-4 py-3 text-navy-muted">
-                                <span v-if="user.applications_count">{{ user.applications_count }}</span>
-                                <span v-else>—</span>
-                                <span v-if="user.batch" class="ms-1 text-xs">({{ user.batch }})</span>
-                            </td>
-                            <td class="px-4 py-3 text-navy-muted">{{ user.created_at }}</td>
-                            <td class="px-4 py-3">
-                                <div class="flex flex-wrap gap-2">
-                                    <AppButton
-                                        v-if="can.impersonate && page.props.auth.user.id !== user.id && user.is_active"
-                                        variant="soft"
-                                        size="sm"
-                                        @click="loginAs(user)"
+            <div v-else class="vx-card overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="min-w-full text-start text-sm">
+                        <thead class="border-b border-navy/10 bg-ivory/90">
+                            <tr>
+                                <th class="px-5 py-3.5 text-start text-xs font-semibold uppercase tracking-[0.12em] text-navy-muted">
+                                    {{ t('admin.users.col.name') }}
+                                </th>
+                                <th class="px-5 py-3.5 text-start text-xs font-semibold uppercase tracking-[0.12em] text-navy-muted">
+                                    {{ t('applicants.role') }}
+                                </th>
+                                <th class="px-5 py-3.5 text-start text-xs font-semibold uppercase tracking-[0.12em] text-navy-muted">
+                                    {{ t('applicants.id_passport') }}
+                                </th>
+                                <th class="px-5 py-3.5 text-start text-xs font-semibold uppercase tracking-[0.12em] text-navy-muted">
+                                    {{ t('admin.users.col.status') }}
+                                </th>
+                                <th class="px-5 py-3.5 text-start text-xs font-semibold uppercase tracking-[0.12em] text-navy-muted">
+                                    {{ t('applicants.applications') }}
+                                </th>
+                                <th class="px-5 py-3.5 text-start text-xs font-semibold uppercase tracking-[0.12em] text-navy-muted">
+                                    {{ t('applicants.joined') }}
+                                </th>
+                                <th class="px-5 py-3.5 text-start text-xs font-semibold uppercase tracking-[0.12em] text-navy-muted">
+                                    {{ t('applicants.action') }}
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-navy/8">
+                            <tr
+                                v-for="user in users.data"
+                                :key="user.id"
+                                class="transition hover:bg-teal-mist/30"
+                            >
+                                <td class="px-5 py-4 text-start">
+                                    <div class="flex items-center gap-3">
+                                        <div
+                                            class="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-navy/[0.06] text-xs font-semibold text-navy sm:flex"
+                                            aria-hidden="true"
+                                        >
+                                            {{ initials(user.name) }}
+                                        </div>
+                                        <div class="min-w-0">
+                                            <p class="font-medium text-navy">{{ user.name }}</p>
+                                            <p class="mt-0.5 text-xs text-navy-muted">
+                                                <span dir="ltr">{{ user.email }}</span>
+                                            </p>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-5 py-4 text-start">
+                                    <span class="inline-flex rounded-full bg-teal-mist px-2.5 py-1 text-xs font-semibold text-teal-dark">
+                                        {{ user.role_label }}
+                                    </span>
+                                </td>
+                                <td class="px-5 py-4 text-start font-mono text-navy">
+                                    <span dir="ltr">{{ user.id_passport || '—' }}</span>
+                                </td>
+                                <td class="px-5 py-4 text-start">
+                                    <span
+                                        class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold"
+                                        :class="user.is_active ? 'bg-teal-mist text-teal-dark' : 'bg-red-50 text-red-700'"
                                     >
-                                        <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                                            <path d="M10 2a4 4 0 100 8 4 4 0 000-8zM2 15a6 6 0 0112 0v1H2v-1z" />
-                                            <path d="M15.5 8.5a.75.75 0 01.75.75V11h1.75a.75.75 0 010 1.5H16.25v1.75a.75.75 0 01-1.5 0V12.5H13a.75.75 0 010-1.5h1.75V9.25a.75.75 0 01.75-.75z" />
-                                        </svg>
-                                        {{ t('impersonation.login_as') }}
-                                    </AppButton>
-                                    <AppButton :href="route('admin.users.edit', user.id)" variant="ghost" size="sm">
-                                        Edit
-                                    </AppButton>
-                                    <AppButton
-                                        v-if="page.props.auth.user.id !== user.id"
-                                        variant="danger-ghost"
-                                        size="sm"
-                                        @click="destroyUser(user)"
-                                    >
-                                        Delete
-                                    </AppButton>
-                                </div>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
+                                        {{ user.is_active ? t('applicants.active') : t('applicants.inactive') }}
+                                    </span>
+                                </td>
+                                <td class="px-5 py-4 text-start text-navy-muted">
+                                    <span dir="ltr">{{ user.applications_count || 0 }}</span>
+                                    <span v-if="user.batch" class="ms-1 text-xs">({{ user.batch }})</span>
+                                </td>
+                                <td class="px-5 py-4 text-start text-navy-muted">
+                                    <span dir="ltr">{{ user.created_at }}</span>
+                                </td>
+                                <td class="px-5 py-4 text-start">
+                                    <div class="flex flex-wrap gap-2">
+                                        <AppButton
+                                            v-if="can.impersonate && page.props.auth.user.id !== user.id && user.is_active"
+                                            variant="soft"
+                                            size="sm"
+                                            @click="loginAs(user)"
+                                        >
+                                            {{ t('impersonation.login_as') }}
+                                        </AppButton>
+                                        <AppButton :href="route('admin.users.edit', user.id)" variant="soft" size="sm">
+                                            {{ t('admin.learners.edit') }}
+                                        </AppButton>
+                                        <AppButton
+                                            v-if="page.props.auth.user.id !== user.id"
+                                            variant="danger"
+                                            size="sm"
+                                            @click="destroyUser(user)"
+                                        >
+                                            {{ t('admin.learners.delete') }}
+                                        </AppButton>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </PortalLayout>

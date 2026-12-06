@@ -263,7 +263,7 @@ onBeforeUnmount(() => {
                 <table class="min-w-full divide-y divide-vx-line/15 text-start text-sm">
                     <thead class="bg-vx-elevated/40">
                         <tr>
-                            <th class="px-4 py-3 font-semibold text-vx-ink">{{ t('attendance.student') }}</th>
+                            <th class="px-4 py-3 font-semibold text-vx-ink">{{ t('attendance.learner') }}</th>
                             <th class="px-4 py-3 font-semibold text-vx-ink">{{ t('attendance.id_passport') }}</th>
                             <th class="px-4 py-3 font-semibold text-vx-ink">{{ t('attendance.status_label') }}</th>
                         </tr>
@@ -303,7 +303,7 @@ onBeforeUnmount(() => {
                     </tbody>
                 </table>
             </div>
-            <p v-else class="vx-card p-6 text-sm text-vx-muted">{{ t('attendance.instructor.no_students') }}</p>
+            <p v-else class="vx-card p-6 text-sm text-vx-muted">{{ t('attendance.instructor.no_learners') }}</p>
         </div>
     </PortalLayout>
 </template>

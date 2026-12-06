@@ -1,7 +1,7 @@
 <script setup>
+import AppButton from '@/Components/AppButton.vue';
 import PortalLayout from '@/Layouts/PortalLayout.vue';
 import InputError from '@/Components/InputError.vue';
-import PrimaryButton from '@/Components/PrimaryButton.vue';
 import { useAdminLinks } from '@/Composables/useAdminLinks';
 import { useLang } from '@/Composables/useLang';
 import { Head, Link, useForm } from '@inertiajs/vue3';
@@ -109,133 +109,191 @@ const submit = () => {
 
     <PortalLayout portal="admin" :title="t('portal.admin')" :links="links">
         <template #header>
-            <Link :href="route('admin.site.items.index', section.value)" class="eyebrow">
-                <span aria-hidden="true" class="inline-block rtl:rotate-180">←</span> {{ section.label }}
-            </Link>
-            <h2 class="mt-1 font-display text-3xl font-semibold text-vx-ink">
-                {{ isEditing ? 'Edit item' : 'Add new item' }}
-            </h2>
+            <div class="min-w-0">
+                <Link
+                    :href="route('admin.site.items.index', section.value)"
+                    class="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.14em] text-gold-muted transition hover:text-navy rtl:tracking-normal"
+                >
+                    <span aria-hidden="true" class="inline-block rtl:rotate-180">←</span>
+                    {{ section.label }}
+                </Link>
+                <h2 class="mt-1 font-display text-3xl font-semibold tracking-tight text-navy sm:text-4xl">
+                    {{ isEditing ? t('admin.site.edit_item') : t('admin.site.add_item') }}
+                </h2>
+            </div>
         </template>
 
         <div class="px-4 py-8 sm:px-6 lg:px-8">
-            <form class="vx-card max-w-4xl space-y-6 p-6" @submit.prevent="submit">
-                <div v-if="section.parent">
-                    <label class="vx-mono-label" for="parent_id">{{ section.parent_label }}</label>
-                    <select id="parent_id" v-model="form.parent_id" class="vx-input mt-2" required>
-                        <option v-for="parent in parents" :key="parent.id" :value="parent.id">{{ parent.title }}</option>
-                    </select>
-                    <InputError class="mt-2" :message="form.errors.parent_id" />
-                </div>
+            <form class="vx-card max-w-4xl overflow-hidden" @submit.prevent="submit">
+                <div class="space-y-6 p-5 sm:p-6">
+                    <!-- Parent selector -->
+                    <div v-if="section.parent">
+                        <label class="text-xs font-semibold uppercase tracking-[0.14em] text-navy-muted rtl:tracking-normal" for="parent_id">
+                            {{ section.parent_label }}
+                        </label>
+                        <select id="parent_id" v-model="form.parent_id" class="vx-input mt-2" required>
+                            <option v-for="parent in parents" :key="parent.id" :value="parent.id">{{ parent.title }}</option>
+                        </select>
+                        <InputError class="mt-2" :message="form.errors.parent_id" />
+                    </div>
 
-                <div v-for="field in ['title', 'subtitle']" :key="field">
-                    <template v-if="hasField(field)">
-                        <p class="vx-mono-label">{{ section.fields[field] }}</p>
-                        <div class="mt-2 grid gap-3 md:grid-cols-2">
+                    <!-- Title / Subtitle fields -->
+                    <div v-for="field in ['title', 'subtitle']" :key="field">
+                        <template v-if="hasField(field)">
+                            <p class="text-xs font-semibold uppercase tracking-[0.14em] text-navy-muted rtl:tracking-normal">
+                                {{ section.fields[field] }}
+                            </p>
+                            <div class="mt-2.5 grid gap-3 md:grid-cols-2">
+                                <div>
+                                    <input v-model="form[`${field}_en`]" type="text" class="vx-input" placeholder="English" />
+                                    <InputError class="mt-1" :message="form.errors[`${field}_en`]" />
+                                </div>
+                                <div>
+                                    <input v-model="form[`${field}_ar`]" type="text" dir="rtl" class="vx-input" placeholder="العربية" />
+                                    <InputError class="mt-1" :message="form.errors[`${field}_ar`]" />
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+
+                    <!-- Body field -->
+                    <div v-if="hasField('body')">
+                        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-navy-muted rtl:tracking-normal">
+                            {{ section.fields.body }}
+                        </p>
+                        <div class="mt-2.5 grid gap-3 md:grid-cols-2">
                             <div>
-                                <input v-model="form[`${field}_en`]" type="text" class="vx-input" placeholder="English" />
-                                <InputError class="mt-1" :message="form.errors[`${field}_en`]" />
+                                <textarea v-model="form.body_en" rows="6" class="vx-input" placeholder="English" />
+                                <InputError class="mt-1" :message="form.errors.body_en" />
                             </div>
                             <div>
-                                <input v-model="form[`${field}_ar`]" type="text" dir="rtl" class="vx-input" placeholder="العربية" />
-                                <InputError class="mt-1" :message="form.errors[`${field}_ar`]" />
+                                <textarea v-model="form.body_ar" rows="6" dir="rtl" class="vx-input" placeholder="العربية" />
+                                <InputError class="mt-1" :message="form.errors.body_ar" />
                             </div>
                         </div>
-                    </template>
-                </div>
-
-                <div v-if="hasField('body')">
-                    <p class="vx-mono-label">{{ section.fields.body }}</p>
-                    <div class="mt-2 grid gap-3 md:grid-cols-2">
-                        <div>
-                            <textarea v-model="form.body_en" rows="6" class="vx-input" placeholder="English" />
-                            <InputError class="mt-1" :message="form.errors.body_en" />
-                        </div>
-                        <div>
-                            <textarea v-model="form.body_ar" rows="6" dir="rtl" class="vx-input" placeholder="العربية" />
-                            <InputError class="mt-1" :message="form.errors.body_ar" />
-                        </div>
                     </div>
-                </div>
 
-                <div v-if="hasField('image')">
-                    <p class="vx-mono-label">{{ section.fields.image }}</p>
-                    <div class="mt-2 flex flex-col gap-4 sm:flex-row sm:items-center">
-                        <div class="flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-lg vx-logo-tile ring-1 ring-vx-line/30">
-                            <img v-if="currentImage" :src="currentImage" alt="" class="h-full w-full object-contain" />
-                            <span v-else class="font-mono text-[0.65rem] text-vx-muted">No image</span>
+                    <!-- Image field -->
+                    <div v-if="hasField('image')">
+                        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-navy-muted rtl:tracking-normal">
+                            {{ section.fields.image }}
+                        </p>
+                        <div class="mt-2.5 flex flex-col gap-4 sm:flex-row sm:items-center">
+                            <div class="flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-xl vx-logo-tile ring-1 ring-navy/10">
+                                <img v-if="currentImage" :src="currentImage" alt="" class="h-full w-full object-contain" />
+                                <span v-else class="font-mono text-[0.65rem] text-navy-muted">No image</span>
+                            </div>
+                            <div class="space-y-2">
+                                <input type="file" accept="image/*" class="block text-sm text-navy-muted" @change="onImageChange" />
+                                <AppButton v-if="currentImage" variant="danger" size="sm" @click="removeImage">
+                                    Remove image
+                                </AppButton>
+                                <p class="text-xs text-navy-muted">JPG, PNG, WebP or GIF — up to 10 MB.</p>
+                            </div>
                         </div>
-                        <div class="space-y-2">
-                            <input type="file" accept="image/*" class="block text-sm text-vx-muted" @change="onImageChange" />
-                            <button
-                                v-if="currentImage"
-                                type="button"
-                                class="text-xs font-semibold uppercase tracking-[0.12em] text-red-500"
-                                @click="removeImage"
-                            >
-                                Remove image
-                            </button>
-                            <p class="text-xs text-vx-muted">JPG, PNG, WebP or GIF — up to 10 MB.</p>
-                        </div>
+                        <InputError class="mt-2" :message="form.errors.image" />
                     </div>
-                    <InputError class="mt-2" :message="form.errors.image" />
-                </div>
 
-                <div v-if="hasField('link')">
-                    <label class="vx-mono-label" for="link_url">{{ section.fields.link }}</label>
-                    <input id="link_url" v-model="form.link_url" type="url" dir="ltr" class="vx-input mt-2" placeholder="https://" />
-                    <InputError class="mt-1" :message="form.errors.link_url" />
-                </div>
+                    <!-- Link field -->
+                    <div v-if="hasField('link')">
+                        <label class="text-xs font-semibold uppercase tracking-[0.14em] text-navy-muted rtl:tracking-normal" for="link_url">
+                            {{ section.fields.link }}
+                        </label>
+                        <input id="link_url" v-model="form.link_url" type="url" dir="ltr" class="vx-input mt-2" placeholder="https://" />
+                        <InputError class="mt-1" :message="form.errors.link_url" />
+                    </div>
 
-                <div v-if="hasField('video')" class="space-y-3">
-                    <p class="vx-mono-label">Video file (MP4, WebM or MOV — up to 200 MB)</p>
-                    <div class="flex flex-col gap-4 sm:flex-row sm:items-start">
-                        <video
-                            v-if="currentVideo"
-                            :key="currentVideo"
-                            :src="currentVideo"
-                            controls
-                            preload="metadata"
-                            class="h-28 w-48 shrink-0 rounded-lg bg-black object-contain"
-                        />
-                        <div v-else class="flex h-28 w-48 shrink-0 items-center justify-center rounded-lg border border-dashed border-vx-line/40 font-mono text-[0.65rem] text-vx-muted">
-                            No video file
-                        </div>
-                        <div class="space-y-2">
-                            <input type="file" accept="video/mp4,video/webm,video/quicktime,video/ogg" class="block text-sm text-vx-muted" @change="onVideoChange" />
-                            <button
+                    <!-- Video field -->
+                    <div v-if="hasField('video')" class="space-y-4">
+                        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-navy-muted rtl:tracking-normal">
+                            Video file (MP4, WebM or MOV — up to 200 MB)
+                        </p>
+                        <div class="flex flex-col gap-4 sm:flex-row sm:items-start">
+                            <video
                                 v-if="currentVideo"
-                                type="button"
-                                class="block text-xs font-semibold uppercase tracking-[0.12em] text-red-500"
-                                @click="removeVideo"
+                                :key="currentVideo"
+                                :src="currentVideo"
+                                controls
+                                preload="metadata"
+                                class="h-28 w-48 shrink-0 rounded-xl bg-black object-contain"
+                            />
+                            <div
+                                v-else
+                                class="flex h-28 w-48 shrink-0 items-center justify-center rounded-xl border border-dashed border-navy/20 font-mono text-[0.65rem] text-navy-muted"
                             >
-                                Remove video file
-                            </button>
-                            <InputError class="mt-1" :message="form.errors.video_file" />
+                                No video file
+                            </div>
+                            <div class="space-y-2">
+                                <input
+                                    type="file"
+                                    accept="video/mp4,video/webm,video/quicktime,video/ogg"
+                                    class="block text-sm text-navy-muted"
+                                    @change="onVideoChange"
+                                />
+                                <AppButton v-if="currentVideo" variant="danger" size="sm" @click="removeVideo">
+                                    Remove video file
+                                </AppButton>
+                                <InputError class="mt-1" :message="form.errors.video_file" />
+                            </div>
+                        </div>
+
+                        <div>
+                            <label
+                                class="text-xs font-semibold uppercase tracking-[0.14em] text-navy-muted rtl:tracking-normal"
+                                for="video_url_input"
+                            >
+                                {{ section.fields.video }} (optional, if no file is uploaded)
+                            </label>
+                            <input
+                                id="video_url_input"
+                                v-model="form.video_url"
+                                type="url"
+                                dir="ltr"
+                                class="vx-input mt-2"
+                                placeholder="https://"
+                            />
+                            <InputError class="mt-1" :message="form.errors.video_url" />
                         </div>
                     </div>
 
-                    <div>
-                        <label class="vx-mono-label" for="video_url_input">{{ section.fields.video }} (optional, if no file is uploaded)</label>
-                        <input id="video_url_input" v-model="form.video_url" type="url" dir="ltr" class="vx-input mt-2" placeholder="https://" />
-                        <InputError class="mt-1" :message="form.errors.video_url" />
+                    <!-- Order + publish -->
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label
+                                class="text-xs font-semibold uppercase tracking-[0.14em] text-navy-muted rtl:tracking-normal"
+                                for="sort_order"
+                            >
+                                {{ t('admin.site.display_order') }}
+                            </label>
+                            <input
+                                id="sort_order"
+                                v-model="form.sort_order"
+                                type="number"
+                                min="0"
+                                class="vx-input mt-2"
+                                :placeholder="t('admin.site.sort_auto')"
+                            />
+                            <InputError class="mt-1" :message="form.errors.sort_order" />
+                        </div>
+                        <label class="flex cursor-pointer items-center gap-3 self-end pb-2 text-sm font-medium text-navy">
+                            <input
+                                v-model="form.is_published"
+                                type="checkbox"
+                                class="h-4 w-4 rounded border-navy/20 text-teal focus:ring-teal/30"
+                            />
+                            {{ t('admin.site.show_on_website') }}
+                        </label>
                     </div>
                 </div>
 
-                <div class="grid gap-4 sm:grid-cols-2">
-                    <div>
-                        <label class="vx-mono-label" for="sort_order">Display order</label>
-                        <input id="sort_order" v-model="form.sort_order" type="number" min="0" class="vx-input mt-2" placeholder="Auto (last)" />
-                        <InputError class="mt-1" :message="form.errors.sort_order" />
-                    </div>
-                    <label class="flex items-center gap-3 self-end pb-2 text-sm text-vx-ink">
-                        <input v-model="form.is_published" type="checkbox" class="h-4 w-4 rounded border-vx-line text-vx-accent focus:ring-vx-accent" />
-                        Show on the website
-                    </label>
-                </div>
-
-                <div class="flex items-center justify-between border-t border-vx-line/20 pt-5">
-                    <Link :href="route('admin.site.items.index', section.value)" class="text-sm text-vx-muted underline">Cancel</Link>
-                    <PrimaryButton :disabled="form.processing">{{ isEditing ? 'Save changes' : 'Add item' }}</PrimaryButton>
+                <!-- Form actions -->
+                <div class="flex items-center justify-between border-t border-navy/8 bg-ivory/50 px-5 py-4 sm:px-6">
+                    <AppButton :href="route('admin.site.items.index', section.value)" variant="outline" size="sm">
+                        {{ t('admin.site.cancel') }}
+                    </AppButton>
+                    <AppButton :disabled="form.processing">
+                        {{ isEditing ? t('admin.site.save_item') : t('admin.site.add_item_submit') }}
+                    </AppButton>
                 </div>
             </form>
         </div>

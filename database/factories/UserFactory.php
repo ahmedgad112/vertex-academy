@@ -31,7 +31,7 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
-            'role' => UserRole::Student,
+            'role' => UserRole::Learner,
             'is_active' => true,
         ];
     }
@@ -67,10 +67,15 @@ class UserFactory extends Factory
         ]);
     }
 
-    public function student(): static
+    public function learner(): static
     {
         return $this->state(fn (array $attributes) => [
-            'role' => UserRole::Student,
+            'role' => UserRole::Learner,
         ]);
+    }
+
+    public function student(): static
+    {
+        return $this->learner();
     }
 }

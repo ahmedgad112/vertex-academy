@@ -37,7 +37,7 @@ enum Permission: string
         return match ($this) {
             self::AccessAdminPortal => 'Access admin portal',
             self::AccessInstructorPortal => 'Access instructor portal',
-            self::AccessStudentPortal => 'Access student portal',
+            self::AccessStudentPortal => 'Access learner portal',
             self::ViewUsers => 'View users',
             self::CreateUsers => 'Create users',
             self::UpdateUsers => 'Update users',
@@ -53,7 +53,7 @@ enum Permission: string
             self::ViewAssignedPrograms => 'View assigned programs',
             self::ManageOwnCourses => 'Manage own courses',
             self::ManageOwnSessions => 'Manage own sessions',
-            self::ViewAssignedStudents => 'View assigned students',
+            self::ViewAssignedStudents => 'View assigned learners',
             self::ViewOwnEnrollments => 'View own enrollments',
             self::EnrollInPrograms => 'Enroll in courses',
             self::AccessLibrary => 'Access course library',
@@ -86,7 +86,7 @@ enum Permission: string
             self::ViewOwnEnrollments,
             self::EnrollInPrograms,
             self::AccessLibrary,
-            self::UpdateOwnProfile => 'Student',
+            self::UpdateOwnProfile => 'Learner',
         };
     }
 }

@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\ActivityAction;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\Role;
+use App\Support\ActivityLogger;
 use App\Support\RolePermissions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,19 +19,25 @@ class RoleController extends Controller
 {
     public function index(Request $request): Response
     {
-        return Inertia::render('Admin/Users/Roles', [
+        return Inertia::render('Admin/Roles/Index', [
             'roles' => Role::query()
                 ->orderByDesc('is_system')
                 ->orderBy('name')
                 ->get()
-                ->map(fn (Role $role) => [
-                    'id' => $role->id,
-                    'key' => $role->key,
-                    'name' => $role->name,
-                    'base_role' => $role->base_role ?: $role->key,
-                    'is_system' => $role->is_system,
-                    'permissions' => $role->permissionValues(),
-                ])
+                ->map(function (Role $role) {
+                    $base = UserRole::tryFrom($role->base_role ?: $role->key);
+
+                    return [
+                        'id' => $role->id,
+                        'key' => $role->key,
+                        'name' => $role->is_system && $base
+                            ? $base->label()
+                            : $role->name,
+                        'base_role' => $role->base_role ?: $role->key,
+                        'is_system' => $role->is_system,
+                        'permissions' => $role->permissionValues(),
+                    ];
+                })
                 ->values()
                 ->all(),
             'baseRoles' => collect(UserRole::cases())->map(fn (UserRole $role) => [
@@ -67,7 +75,7 @@ class RoleController extends Controller
             'is_system' => false,
         ]);
 
-        return back()->with('success', 'Role created.');
+        return back()->with('success', __('admin.roles.flash.created'));
     }
 
     public function updatePermissions(Request $request, Role $role): RedirectResponse
@@ -83,6 +91,13 @@ class RoleController extends Controller
             'permissions' => collect($validated['permissions'] ?? [])->unique()->values()->all(),
         ]);
 
-        return back()->with('success', 'Role permissions updated.');
+        ActivityLogger::record(
+            ActivityAction::RolePermissionsUpdated,
+            'role',
+            (string) $role->key,
+            (string) $role->name,
+        );
+
+        return back()->with('success', __('admin.roles.flash.permissions_updated'));
     }
 }

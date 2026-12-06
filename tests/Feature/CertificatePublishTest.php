@@ -149,4 +149,30 @@ class CertificatePublishTest extends TestCase
             ->get(route('student.courses.certificate', $course))
             ->assertNotFound();
     }
+
+    public function test_admin_can_publish_a_mixed_selection_of_published_and_unpublished_certificates(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $course = Course::factory()->create();
+        $batch = Batch::query()->where('number', 1)->firstOrFail();
+        $batch->courses()->sync([$course->id]);
+
+        $alice = $this->studentInCourseBatch($course, $batch, 'Alice Example');
+        $bob = $this->studentInCourseBatch($course, $batch, 'Bob Example');
+
+        $this->actingAs($admin)->post(route('admin.courses.certificates.generate', $course));
+        $this->actingAs($admin)->post(route('admin.courses.certificates.publish', $course), [
+            'user_ids' => [$alice->id],
+        ]);
+
+        $this->actingAs($admin)
+            ->post(route('admin.courses.certificates.publish', $course), [
+                'user_ids' => [$alice->id, $bob->id],
+            ])
+            ->assertRedirect(route('admin.courses.show', $course))
+            ->assertSessionHas('success');
+
+        $this->assertNotNull(Certificate::query()->where('user_id', $alice->id)->value('published_at'));
+        $this->assertNotNull(Certificate::query()->where('user_id', $bob->id)->value('published_at'));
+    }
 }

@@ -18,9 +18,9 @@ const { links } = useStudentLinks();
 </script>
 
 <template>
-    <Head :title="t('portal.student')" />
+    <Head :title="t('portal.learner')" />
 
-    <PortalLayout portal="student" :title="t('portal.student')" :links="links">
+    <PortalLayout portal="student" :title="t('portal.learner')" :links="links">
         <template #header>
             <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div>

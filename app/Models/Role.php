@@ -24,7 +24,7 @@ class Role extends Model
 
     public function baseRole(): UserRole
     {
-        return UserRole::tryFrom($this->base_role ?: $this->key) ?? UserRole::Student;
+        return UserRole::tryFrom($this->base_role ?: $this->key) ?? UserRole::Learner;
     }
 
     /**

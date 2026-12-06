@@ -45,12 +45,12 @@ class EnrollStudentRequest extends FormRequest
 
                 $student = User::query()->find($this->integer('user_id'));
 
-                if ($student === null || ! $student->hasRole(UserRole::Student)) {
-                    $validator->errors()->add('user_id', __('admin.courses.enroll.must_be_student'));
+                if ($student === null || ! $student->hasRole(UserRole::Learner)) {
+                    $validator->errors()->add('user_id', __('admin.courses.enroll.must_be_learner'));
                 }
 
                 if ($student !== null && ! $student->is_active) {
-                    $validator->errors()->add('user_id', __('admin.courses.enroll.inactive_student'));
+                    $validator->errors()->add('user_id', __('admin.courses.enroll.inactive_learner'));
                 }
             },
         ];

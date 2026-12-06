@@ -2,11 +2,13 @@
 
 namespace App\Actions\Attendance;
 
+use App\Enums\ActivityAction;
 use App\Enums\AttendanceStatus;
 use App\Models\AttendanceRecord;
 use App\Models\Batch;
 use App\Models\StudentProfile;
 use App\Models\User;
+use App\Support\ActivityLogger;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -66,6 +68,21 @@ class SaveBatchAttendance
         });
 
         $progressUpdated = app(RecalculateBatchProgress::class)->handle($batch);
+
+        if ($saved > 0) {
+            ActivityLogger::record(
+                ActivityAction::AttendanceSaved,
+                'batch',
+                (string) $batch->id,
+                $batch->name,
+                [
+                    'session_date' => $date,
+                    'saved' => $saved,
+                    'progress_updated' => $progressUpdated,
+                ],
+                $marker,
+            );
+        }
 
         return [
             'saved' => $saved,

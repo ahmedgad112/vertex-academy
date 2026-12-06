@@ -18,7 +18,7 @@ class SyncStudentPasswordsFromId extends Command
         $skipped = 0;
 
         User::query()
-            ->where('role', UserRole::Student->value)
+            ->where('role', UserRole::Learner->value)
             ->with('studentProfile:id,user_id,id_passport')
             ->orderBy('id')
             ->each(function (User $user) use (&$updated, &$skipped): void {

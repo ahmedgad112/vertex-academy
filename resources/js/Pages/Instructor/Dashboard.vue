@@ -36,7 +36,7 @@ const { links } = useInstructorLinks();
                     <p class="mt-3 font-display text-4xl text-vx-ink">{{ stats.published }}</p>
                 </article>
                 <article class="vx-card p-5">
-                    <p class="vx-mono-label">{{ t('instructor.dashboard.students') }}</p>
+                    <p class="vx-mono-label">{{ t('instructor.dashboard.learners') }}</p>
                     <p class="mt-3 font-display text-4xl text-vx-ink">{{ stats.students }}</p>
                 </article>
             </div>
@@ -55,7 +55,7 @@ const { links } = useInstructorLinks();
                             <p class="truncate font-medium text-vx-ink">{{ course.title }}</p>
                             <p class="text-xs text-vx-muted">
                                 {{ course.type_label }} · {{ course.status_label }} ·
-                                {{ t('instructor.courses.students', { count: course.students_count || 0 }) }}
+                                {{ t('instructor.courses.learners', { count: course.students_count || 0 }) }}
                             </p>
                         </div>
                         <Link

@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'serial',
     'issued_at',
     'published_at',
+    'show_on_graduates',
 ])]
 class Certificate extends Model
 {
@@ -35,6 +36,7 @@ class Certificate extends Model
             'sequence' => 'integer',
             'issued_at' => 'datetime',
             'published_at' => 'datetime',
+            'show_on_graduates' => 'boolean',
         ];
     }
 
@@ -47,9 +49,23 @@ class Certificate extends Model
         return $query->whereNotNull('published_at');
     }
 
+    /**
+     * @param  Builder<Certificate>  $query
+     * @return Builder<Certificate>
+     */
+    public function scopeVisibleOnGraduates(Builder $query): Builder
+    {
+        return $query->published()->where('show_on_graduates', true);
+    }
+
     public function isPublished(): bool
     {
         return $this->published_at !== null;
+    }
+
+    public function isVisibleOnGraduates(): bool
+    {
+        return $this->isPublished() && $this->show_on_graduates;
     }
 
     public static function serialFor(int $sequence, ?int $year = null): string

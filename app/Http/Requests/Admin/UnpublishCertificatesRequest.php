@@ -38,20 +38,34 @@ class UnpublishCertificatesRequest extends FormRequest
                 $course = $this->route('course');
                 $userIds = collect($this->input('user_ids', []))->map(fn ($id) => (int) $id)->all();
 
-                $unpublishable = Certificate::query()
+                $existing = Certificate::query()
                     ->where('course_id', $course->id)
                     ->whereIn('user_id', $userIds)
-                    ->whereNotNull('published_at')
                     ->pluck('user_id')
                     ->map(fn ($id) => (int) $id)
                     ->all();
 
-                $missing = array_values(array_diff($userIds, $unpublishable));
+                $missing = array_values(array_diff($userIds, $existing));
 
                 if ($missing !== []) {
                     $validator->errors()->add(
                         'user_ids',
                         __('admin.certificates.unpublish.invalid_selection'),
+                    );
+
+                    return;
+                }
+
+                $hasPublished = Certificate::query()
+                    ->where('course_id', $course->id)
+                    ->whereIn('user_id', $userIds)
+                    ->whereNotNull('published_at')
+                    ->exists();
+
+                if (! $hasPublished) {
+                    $validator->errors()->add(
+                        'user_ids',
+                        __('admin.certificates.unpublish.none_published'),
                     );
                 }
             },

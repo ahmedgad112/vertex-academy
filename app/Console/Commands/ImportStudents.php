@@ -8,6 +8,7 @@ use App\Models\Batch;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\User;
+use App\Support\SeatingNumber;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -80,7 +81,7 @@ class ImportStudents extends Command
                         'name' => $row['name'],
                         'email' => $row['email'],
                         'password' => $password,
-                        'role' => UserRole::Student,
+                        'role' => UserRole::Learner,
                         'is_active' => true,
                         'email_verified_at' => now(),
                     ])->save();
@@ -97,7 +98,7 @@ class ImportStudents extends Command
                     $existing++;
                 }
 
-                $user->studentProfile()->updateOrCreate(
+                $profile = $user->studentProfile()->updateOrCreate(
                     ['user_id' => $user->id],
                     [
                         'batch_id' => $batch->id,
@@ -107,6 +108,8 @@ class ImportStudents extends Command
                         'affiliation' => $row['affiliation'] !== '' ? $row['affiliation'] : $user->studentProfile?->affiliation,
                     ],
                 );
+
+                SeatingNumber::assignTo($profile, $batch);
 
                 if ($course !== null) {
                     Enrollment::query()->firstOrCreate(

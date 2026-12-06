@@ -38,7 +38,7 @@ const { links } = useInstructorLinks();
                     <p class="vx-mono-label">{{ t('attendance.batch_number', { number: batch.number }) }}</p>
                     <h3 class="mt-2 font-display text-xl font-semibold text-vx-ink">{{ batch.name }}</h3>
                     <p class="mt-2 text-sm text-vx-muted">
-                        {{ t('attendance.students_count', { count: batch.students_count }) }}
+                        {{ t('attendance.learners_count', { count: batch.students_count }) }}
                     </p>
                     <Link
                         :href="route('instructor.attendance.show', batch.id)"

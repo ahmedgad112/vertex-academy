@@ -41,9 +41,9 @@ class DatabaseSeeder extends Seeder
         $student = User::query()->updateOrCreate(
             ['email' => 'student@vertex-academy.com'],
             [
-                'name' => 'Vertex Student',
+                'name' => 'Vertex Learner',
                 'password' => 'password',
-                'role' => UserRole::Student,
+                'role' => UserRole::Learner,
                 'is_active' => true,
                 'email_verified_at' => now(),
             ],
@@ -56,7 +56,7 @@ class DatabaseSeeder extends Seeder
                 'phone' => '+201000000000',
                 'affiliation' => 'Vertex Demo Hospital',
                 'country' => 'Egypt',
-                'certificates_note' => 'Demo student profile',
+                'certificates_note' => 'Demo learner profile',
             ],
         );
 

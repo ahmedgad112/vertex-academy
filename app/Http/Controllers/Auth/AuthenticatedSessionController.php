@@ -32,12 +32,16 @@ class AuthenticatedSessionController extends Controller
      */
     public function create(string $portal): Response
     {
-        $role = UserRole::from($portal);
+        $role = match ($portal) {
+            'student', 'learner' => UserRole::Learner,
+            default => UserRole::from($portal),
+        };
 
         return Inertia::render('Auth/Login', [
-            'portal' => $role->value,
+            // Keep the public portal slug as "student" for existing login URLs.
+            'portal' => $portal === 'learner' ? 'student' : $portal,
             'canResetPassword' => Route::has('password.request'),
-            'canRegister' => $role === UserRole::Student && Route::has('register'),
+            'canRegister' => $role === UserRole::Learner && Route::has('register'),
             'status' => session('status'),
         ]);
     }

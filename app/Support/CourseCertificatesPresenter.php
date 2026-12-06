@@ -54,6 +54,7 @@ class CourseCertificatesPresenter
                     'serial' => $certificate->serial,
                     'published' => $certificate->isPublished(),
                     'published_at' => $certificate->published_at?->toDateString(),
+                    'show_on_graduates' => (bool) $certificate->show_on_graduates,
                 ])
                 ->values()
                 ->all(),

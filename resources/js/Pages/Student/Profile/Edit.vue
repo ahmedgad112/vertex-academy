@@ -37,7 +37,7 @@ const submit = () => {
 <template>
     <Head :title="t('portal.profile')" />
 
-    <PortalLayout portal="student" :title="t('portal.student')" :links="links">
+    <PortalLayout portal="student" :title="t('portal.learner')" :links="links">
         <template #header>
             <div>
                 <p class="text-xs font-semibold uppercase tracking-[0.2em] text-gold-muted rtl:tracking-normal">

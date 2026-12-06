@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\SeatingNumber;
 use Database\Factories\BatchFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,6 +14,8 @@ use Illuminate\Support\Collection;
 #[Fillable([
     'number',
     'name',
+    'seating_format',
+    'seating_next',
 ])]
 class Batch extends Model
 {
@@ -32,6 +35,8 @@ class Batch extends Model
         $batch = static::query()->create([
             'number' => $number,
             'name' => $name !== null && $name !== '' ? $name : "Batch {$number}",
+            'seating_format' => SeatingNumber::defaultFormat(),
+            'seating_next' => 1,
         ]);
 
         if ($ids !== []) {

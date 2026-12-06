@@ -24,7 +24,7 @@ preloadCertificateDesigns([props.certificate]);
 <template>
     <Head :title="t('student.certificate.title')" />
 
-    <PortalLayout portal="student" :title="t('portal.student')" :links="links">
+    <PortalLayout portal="student" :title="t('portal.learner')" :links="links">
         <template #header>
             <div class="min-w-0">
                 <Link :href="route('student.courses.learn', course.slug)" class="vx-mono-label break-words">

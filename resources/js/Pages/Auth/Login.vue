@@ -28,6 +28,10 @@ const { t } = useLang();
 
 const isStudent = computed(() => props.portal === 'student');
 
+const localePortal = computed(() => (props.portal === 'student' ? 'learner' : props.portal));
+
+const portalLabel = (portal) => t(`portal.${portal === 'student' ? 'learner' : portal}`);
+
 const form = useForm({
     login: '',
     password: '',
@@ -45,7 +49,7 @@ const otherPortals = computed(() =>
         .filter((portal) => portal !== props.portal)
         .map((portal) => ({
             portal,
-            label: t(`portal.${portal}`),
+            label: portalLabel(portal),
             href: route(`${portal}.login`),
         })),
 );
@@ -53,15 +57,15 @@ const otherPortals = computed(() =>
 
 <template>
     <GuestLayout>
-        <Head :title="t(`auth.login.title_${portal}`)" />
+        <Head :title="t(`auth.login.title_${localePortal}`)" />
 
         <div class="space-y-2">
-            <p class="vx-mono-label">{{ t(`portal.${portal}`) }}</p>
+            <p class="vx-mono-label">{{ portalLabel(portal) }}</p>
             <h1 class="font-display text-2xl font-semibold leading-tight text-vx-ink sm:text-3xl">
-                {{ t(`auth.login.heading_${portal}`) }}
+                {{ t(`auth.login.heading_${localePortal}`) }}
             </h1>
             <p class="max-w-md text-sm leading-relaxed text-vx-muted sm:text-base">
-                {{ t(`auth.login.lead_${portal}`) }}
+                {{ t(`auth.login.lead_${localePortal}`) }}
             </p>
         </div>
 

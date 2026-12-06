@@ -17,9 +17,11 @@ use App\Models\Course;
 use App\Models\CourseWeek;
 use App\Models\Enrollment;
 use App\Models\User;
+use App\Support\ActivityLogger;
 use App\Support\CourseContentPresenter;
 use App\Support\CourseCoverProcessor;
 use App\Support\CoursePresenter;
+use App\Support\SeatingNumber;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -77,14 +79,16 @@ class CourseController extends Controller
         $course->assignInstructors($this->instructorIds($validated, $course->instructor_id));
 
         if ($request->hasFile('cover')) {
-            $course->update([
-                'thumbnail_path' => $covers->store($request->file('cover'), $course->id),
-            ]);
+            ActivityLogger::withoutAuditing(function () use ($course, $covers, $request): void {
+                $course->update([
+                    'thumbnail_path' => $covers->store($request->file('cover'), $course->id),
+                ]);
+            });
         }
 
         return redirect()
             ->route('admin.courses.index')
-            ->with('success', 'Course created successfully.');
+            ->with('success', __('admin.courses.flash.created'));
     }
 
     /**
@@ -147,7 +151,7 @@ class CourseController extends Controller
             ->pluck('user_id');
 
         $availableStudents = User::query()
-            ->where('role', UserRole::Student)
+            ->where('role', UserRole::Learner)
             ->where('is_active', true)
             ->whereNotIn('id', $unlockedStudentIds)
             ->orderBy('name')
@@ -172,6 +176,7 @@ class CourseController extends Controller
                 'serial' => $certificate->serial,
                 'published' => $certificate->isPublished(),
                 'published_at' => $certificate->published_at?->toDateString(),
+                'show_on_graduates' => (bool) $certificate->show_on_graduates,
             ])->values(),
             'weeks' => $course->weeks->map(fn (CourseWeek $week) => CourseContentPresenter::week($week))->values(),
             'maxUpload' => CourseContentPresenter::maxUploadLabel(),
@@ -201,10 +206,12 @@ class CourseController extends Controller
         $batchId = $request->validated('batch_id');
 
         if ($batchId !== null) {
-            $student->studentProfile()->updateOrCreate(
+            $batch = Batch::query()->findOrFail($batchId);
+            $profile = $student->studentProfile()->updateOrCreate(
                 ['user_id' => $student->id],
-                ['batch_id' => $batchId],
+                ['batch_id' => $batch->id],
             );
+            SeatingNumber::assignTo($profile, $batch);
         }
 
         return back()->with('success', $alreadyUnlocked
@@ -243,20 +250,22 @@ class CourseController extends Controller
         $course->update($this->payload($validated, $course->instructor_id));
         $course->assignInstructors($this->instructorIds($validated, $course->instructor_id));
 
-        if ($request->boolean('remove_cover') && ! $request->hasFile('cover')) {
-            $covers->delete($course->thumbnail_path);
-            $course->update(['thumbnail_path' => null]);
-        }
+        ActivityLogger::withoutAuditing(function () use ($course, $covers, $request): void {
+            if ($request->boolean('remove_cover') && ! $request->hasFile('cover')) {
+                $covers->delete($course->thumbnail_path);
+                $course->update(['thumbnail_path' => null]);
+            }
 
-        if ($request->hasFile('cover')) {
-            $course->update([
-                'thumbnail_path' => $covers->store($request->file('cover'), $course->id, $course->thumbnail_path),
-            ]);
-        }
+            if ($request->hasFile('cover')) {
+                $course->update([
+                    'thumbnail_path' => $covers->store($request->file('cover'), $course->id, $course->thumbnail_path),
+                ]);
+            }
+        });
 
         return redirect()
             ->route('admin.courses.index')
-            ->with('success', 'Course updated successfully.');
+            ->with('success', __('admin.courses.flash.updated'));
     }
 
     public function destroy(Course $course, CourseCoverProcessor $covers): RedirectResponse
@@ -269,7 +278,7 @@ class CourseController extends Controller
 
         return redirect()
             ->route('admin.courses.index')
-            ->with('success', 'Course deleted successfully.');
+            ->with('success', __('admin.courses.flash.deleted'));
     }
 
     /**

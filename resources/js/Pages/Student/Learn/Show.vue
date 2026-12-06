@@ -27,7 +27,7 @@ const documents = computed(() => activeLecture.value?.materials.filter((material
 <template>
     <Head :title="course.title" />
 
-    <PortalLayout portal="student" :title="t('portal.student')" :links="links">
+    <PortalLayout portal="student" :title="t('portal.learner')" :links="links">
         <template #header>
             <div>
                 <Link :href="route('student.library')" class="vx-mono-label">

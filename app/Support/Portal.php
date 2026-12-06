@@ -24,7 +24,7 @@ class Portal
         return [
             UserRole::Admin,
             UserRole::Instructor,
-            UserRole::Student,
+            UserRole::Learner,
         ];
     }
 }

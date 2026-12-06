@@ -118,9 +118,14 @@ class User extends Authenticatable
         return $this->roleBase() === UserRole::Instructor;
     }
 
+    public function isLearner(): bool
+    {
+        return $this->roleBase() === UserRole::Learner;
+    }
+
     public function isStudent(): bool
     {
-        return $this->roleBase() === UserRole::Student;
+        return $this->isLearner();
     }
 
     public function hasRole(UserRole|string ...$roles): bool
@@ -214,12 +219,18 @@ class User extends Authenticatable
     {
         $base = $this->roleDefinition?->base_role ?: $this->roleKey();
 
-        return UserRole::tryFrom($base) ?? UserRole::Student;
+        return UserRole::tryFrom($base) ?? UserRole::Learner;
     }
 
     public function roleLabel(): string
     {
-        return $this->roleDefinition?->name ?? $this->roleBase()->label();
+        $definition = $this->roleDefinition;
+
+        if ($definition?->is_system) {
+            return $this->roleBase()->label();
+        }
+
+        return $definition?->name ?? $this->roleBase()->label();
     }
 
     public function roleKey(): string

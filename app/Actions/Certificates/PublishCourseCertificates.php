@@ -24,17 +24,27 @@ class PublishCourseCertificates
         }
 
         return DB::transaction(function () use ($course, $userIds) {
-            Certificate::query()
+            $ids = Certificate::query()
                 ->where('course_id', $course->id)
                 ->whereIn('user_id', $userIds)
                 ->whereNull('published_at')
-                ->update(['published_at' => now()]);
+                ->pluck('id')
+                ->all();
+
+            if ($ids === []) {
+                return new Collection;
+            }
+
+            Certificate::query()
+                ->whereIn('id', $ids)
+                ->update([
+                    'published_at' => now(),
+                    'show_on_graduates' => true,
+                ]);
 
             return Certificate::query()
                 ->with(['user:id,name', 'course:id,title'])
-                ->where('course_id', $course->id)
-                ->whereIn('user_id', $userIds)
-                ->whereNotNull('published_at')
+                ->whereIn('id', $ids)
                 ->orderBy('id')
                 ->get();
         });

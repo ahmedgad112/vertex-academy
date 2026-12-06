@@ -38,7 +38,7 @@ const statusTone = (status) => {
 <template>
     <Head :title="t('attendance.student.title')" />
 
-    <PortalLayout portal="student" :title="t('portal.student')" :links="links">
+    <PortalLayout portal="student" :title="t('portal.learner')" :links="links">
         <template #header>
             <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div class="min-w-0">

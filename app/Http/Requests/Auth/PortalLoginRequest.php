@@ -29,7 +29,13 @@ class PortalLoginRequest extends FormRequest
      */
     public function portalRole(): UserRole
     {
-        return UserRole::from((string) $this->route('portal'));
+        $portal = (string) $this->route('portal');
+
+        // Login URLs still use /student/login; the stored role key is learner.
+        return match ($portal) {
+            'student', 'learner' => UserRole::Learner,
+            default => UserRole::from($portal),
+        };
     }
 
     /**
@@ -96,7 +102,7 @@ class PortalLoginRequest extends FormRequest
             return User::query()->where('email', Str::lower($login))->first();
         }
 
-        if ($this->portalRole() !== UserRole::Student) {
+        if ($this->portalRole() !== UserRole::Learner) {
             return null;
         }
 

@@ -54,7 +54,7 @@ class StudentImportTest extends TestCase
         $alice = User::query()->where('email', 'alice@example.com')->firstOrFail();
         $batch = Batch::query()->where('number', 1)->firstOrFail();
 
-        $this->assertSame(UserRole::Student, $alice->role);
+        $this->assertSame(UserRole::Learner, $alice->role);
         $this->assertNotNull($alice->email_verified_at);
         $this->assertSame($batch->id, $alice->studentProfile->batch_id);
         $this->assertSame('28501011234567', $alice->studentProfile->id_passport);
@@ -91,6 +91,6 @@ class StudentImportTest extends TestCase
         $this->artisan('students:import', $arguments)->assertSuccessful();
         $this->artisan('students:import', $arguments)->assertSuccessful();
 
-        $this->assertSame(2, User::query()->where('role', UserRole::Student)->count());
+        $this->assertSame(2, User::query()->where('role', UserRole::Learner)->count());
     }
 }

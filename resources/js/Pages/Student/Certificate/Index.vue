@@ -37,7 +37,7 @@ const runDownload = async (certificate, action) => {
 <template>
     <Head :title="t('portal.certificates')" />
 
-    <PortalLayout portal="student" :title="t('portal.student')" :links="links">
+    <PortalLayout portal="student" :title="t('portal.learner')" :links="links">
         <template #header>
             <div>
                 <p class="vx-mono-label">{{ t('student.certificates.eyebrow') }}</p>

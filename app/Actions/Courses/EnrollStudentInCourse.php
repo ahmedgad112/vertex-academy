@@ -2,11 +2,14 @@
 
 namespace App\Actions\Courses;
 
+use App\Enums\ActivityAction;
 use App\Enums\CourseStatus;
 use App\Enums\EnrollmentStatus;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\User;
+use App\Support\ActivityLogger;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -39,11 +42,17 @@ class EnrollStudentInCourse
             ]);
         }
 
-        return DB::transaction(function () use ($student, $course, $confirmPayment, $asAdmin) {
+        $wasNew = false;
+        $previousStatus = null;
+
+        $enrollment = DB::transaction(function () use ($student, $course, $confirmPayment, $asAdmin, &$wasNew, &$previousStatus) {
             $enrollment = Enrollment::query()->firstOrNew([
                 'user_id' => $student->id,
                 'course_id' => $course->id,
             ]);
+
+            $wasNew = ! $enrollment->exists;
+            $previousStatus = $enrollment->exists ? $enrollment->status : null;
 
             if ($enrollment->exists && $enrollment->isUnlocked()) {
                 return $enrollment;
@@ -67,7 +76,7 @@ class EnrollStudentInCourse
                     'unlocked_at' => now(),
                 ])->save();
 
-                return $enrollment->fresh(['course']);
+                return $enrollment->fresh(['course', 'user']);
             }
 
             if (! $confirmPayment) {
@@ -77,7 +86,7 @@ class EnrollStudentInCourse
                     'currency' => $course->currency,
                 ])->save();
 
-                return $enrollment->fresh(['course']);
+                return $enrollment->fresh(['course', 'user']);
             }
 
             $enrollment->fill([
@@ -89,7 +98,43 @@ class EnrollStudentInCourse
                 'unlocked_at' => now(),
             ])->save();
 
-            return $enrollment->fresh(['course']);
+            return $enrollment->fresh(['course', 'user']);
         });
+
+        $this->logEnrollment($student, $course, $enrollment, $wasNew, $previousStatus, $asAdmin);
+
+        return $enrollment;
+    }
+
+    private function logEnrollment(
+        User $student,
+        Course $course,
+        Enrollment $enrollment,
+        bool $wasNew,
+        mixed $previousStatus,
+        bool $asAdmin,
+    ): void {
+        if (! $wasNew && $previousStatus === $enrollment->status) {
+            return;
+        }
+
+        $actor = Auth::user() ?? $student;
+        $action = $wasNew ? ActivityAction::EnrollmentCreated : ActivityAction::EnrollmentUpdated;
+
+        ActivityLogger::record(
+            $action,
+            'course',
+            (string) $course->id,
+            trim($student->name.' · '.$course->title),
+            [
+                'student_id' => $student->id,
+                'student_name' => $student->name,
+                'course_id' => $course->id,
+                'course_title' => $course->title,
+                'status' => $enrollment->status->value,
+                'by_admin' => $asAdmin,
+            ],
+            $actor instanceof User ? $actor : $student,
+        );
     }
 }

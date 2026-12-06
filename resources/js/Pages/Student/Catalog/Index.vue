@@ -31,7 +31,7 @@ const applyFilters = (overrides = {}) => {
 <template>
     <Head :title="t('portal.browse_courses')" />
 
-    <PortalLayout portal="student" :title="t('portal.student')" :links="links">
+    <PortalLayout portal="student" :title="t('portal.learner')" :links="links">
         <template #header>
             <div>
                 <p class="vx-mono-label">{{ t('student.dashboard.catalog') }}</p>

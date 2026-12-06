@@ -22,7 +22,7 @@ const pay = () => {
 <template>
     <Head :title="t('student.checkout.title')" />
 
-    <PortalLayout portal="student" :title="t('portal.student')" :links="links">
+    <PortalLayout portal="student" :title="t('portal.learner')" :links="links">
         <template #header>
             <h2 class="font-display text-3xl font-semibold text-vx-ink">{{ t('student.checkout.title') }}</h2>
         </template>

@@ -38,20 +38,20 @@ class AddStudentToBatchRequest extends FormRequest
                 $student = User::query()->find($this->integer('user_id'));
                 $batch = $this->route('batch');
 
-                if ($student === null || ! $student->hasRole(UserRole::Student)) {
-                    $validator->errors()->add('user_id', __('admin.courses.enroll.must_be_student'));
+                if ($student === null || ! $student->hasRole(UserRole::Learner)) {
+                    $validator->errors()->add('user_id', __('admin.courses.enroll.must_be_learner'));
 
                     return;
                 }
 
                 if (! $student->is_active) {
-                    $validator->errors()->add('user_id', __('admin.courses.enroll.inactive_student'));
+                    $validator->errors()->add('user_id', __('admin.courses.enroll.inactive_learner'));
 
                     return;
                 }
 
                 if ($batch !== null && (int) $student->studentProfile?->batch_id === (int) $batch->id) {
-                    $validator->errors()->add('user_id', __('admin.batches.add_student.already_in_batch'));
+                    $validator->errors()->add('user_id', __('admin.batches.add_learner.already_in_batch'));
                 }
             },
         ];

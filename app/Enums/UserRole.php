@@ -6,14 +6,14 @@ enum UserRole: string
 {
     case Admin = 'admin';
     case Instructor = 'instructor';
-    case Student = 'student';
+    case Learner = 'learner';
 
     public function label(): string
     {
         return match ($this) {
             self::Admin => __('roles.admin'),
             self::Instructor => __('roles.instructor'),
-            self::Student => __('roles.student'),
+            self::Learner => __('roles.learner'),
         };
     }
 
@@ -22,7 +22,7 @@ enum UserRole: string
         return match ($this) {
             self::Admin => 'admin.dashboard',
             self::Instructor => 'instructor.dashboard',
-            self::Student => 'student.dashboard',
+            self::Learner => 'student.dashboard',
         };
     }
 }

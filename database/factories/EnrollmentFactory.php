@@ -29,4 +29,26 @@ class EnrollmentFactory extends Factory
             'unlocked_at' => now(),
         ];
     }
+
+    public function pendingPayment(): static
+    {
+        return $this->state(fn () => [
+            'status' => EnrollmentStatus::PendingPayment,
+            'amount_paid_cents' => 0,
+            'payment_reference' => null,
+            'paid_at' => null,
+            'unlocked_at' => null,
+        ]);
+    }
+
+    public function paid(int $amountCents = 9900): static
+    {
+        return $this->state(fn () => [
+            'status' => EnrollmentStatus::Active,
+            'amount_paid_cents' => $amountCents,
+            'payment_reference' => 'PAY-'.fake()->unique()->numerify('######'),
+            'paid_at' => now(),
+            'unlocked_at' => now(),
+        ]);
+    }
 }

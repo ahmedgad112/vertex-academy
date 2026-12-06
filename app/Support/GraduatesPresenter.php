@@ -15,7 +15,7 @@ class GraduatesPresenter
     public static function groupedByCourse(): array
     {
         $certificates = Certificate::query()
-            ->published()
+            ->visibleOnGraduates()
             ->with([
                 'course:id,title,slug',
                 'user:id,name,certificate_token',

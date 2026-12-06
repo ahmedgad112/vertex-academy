@@ -29,6 +29,7 @@ class CertificateFactory extends Factory
             'serial' => Certificate::serialFor($sequence),
             'issued_at' => now(),
             'published_at' => null,
+            'show_on_graduates' => true,
         ];
     }
 
@@ -36,6 +37,14 @@ class CertificateFactory extends Factory
     {
         return $this->state(fn () => [
             'published_at' => now(),
+            'show_on_graduates' => true,
+        ]);
+    }
+
+    public function hiddenFromGraduates(): static
+    {
+        return $this->state(fn () => [
+            'show_on_graduates' => false,
         ]);
     }
 }

@@ -4,16 +4,20 @@ namespace App\Http\Controllers\Admin;
 
 use App\Actions\Certificates\GenerateBatchCertificates;
 use App\Actions\Certificates\PublishCourseCertificates;
+use App\Actions\Certificates\SetCourseCertificateGraduatesVisibility;
 use App\Actions\Certificates\UnpublishCourseCertificates;
+use App\Enums\ActivityAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\GenerateCertificatesRequest;
 use App\Http\Requests\Admin\PublishCertificatesRequest;
 use App\Http\Requests\Admin\StoreCertificateDesignRequest;
 use App\Http\Requests\Admin\UnpublishCertificatesRequest;
+use App\Http\Requests\Admin\UpdateCertificateGraduatesVisibilityRequest;
 use App\Models\Batch;
 use App\Models\Certificate;
 use App\Models\CertificateDesign;
 use App\Models\Course;
+use App\Support\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -51,6 +55,13 @@ class CertificateController extends Controller
 
         $generator->handle($batch, $design);
 
+        ActivityLogger::record(
+            ActivityAction::CertificatesGenerated,
+            'batch',
+            (string) $batch->id,
+            $batch->name,
+        );
+
         return redirect()->route('admin.certificates.index', ['batch' => $batch->id]);
     }
 
@@ -67,6 +78,13 @@ class CertificateController extends Controller
 
         $batches->each(fn (Batch $batch) => $generator->handle($batch));
 
+        ActivityLogger::record(
+            ActivityAction::CertificatesGenerated,
+            'course',
+            (string) $course->id,
+            $course->title,
+        );
+
         return redirect()
             ->route('admin.courses.show', $course)
             ->with('success', __('admin.certificates.flash.generated'));
@@ -81,6 +99,17 @@ class CertificateController extends Controller
         PublishCourseCertificates $publisher,
     ): RedirectResponse {
         $published = $publisher->handle($course, $request->validated('user_ids'));
+
+        ActivityLogger::record(
+            ActivityAction::CertificatesPublished,
+            'course',
+            (string) $course->id,
+            $course->title,
+            [
+                'count' => $published->count(),
+                'user_ids' => $request->validated('user_ids'),
+            ],
+        );
 
         return redirect()
             ->route('admin.courses.show', $course)
@@ -99,11 +128,55 @@ class CertificateController extends Controller
     ): RedirectResponse {
         $unpublished = $unpublisher->handle($course, $request->validated('user_ids'));
 
+        ActivityLogger::record(
+            ActivityAction::CertificatesUnpublished,
+            'course',
+            (string) $course->id,
+            $course->title,
+            [
+                'count' => $unpublished->count(),
+                'user_ids' => $request->validated('user_ids'),
+            ],
+        );
+
         return redirect()
             ->route('admin.courses.show', $course)
             ->with('success', __('admin.certificates.flash.unpublished', [
                 'count' => $unpublished->count(),
             ]));
+    }
+
+    /**
+     * Choose which course certificates appear on the public graduates directory.
+     */
+    public function updateGraduatesVisibilityForCourse(
+        UpdateCertificateGraduatesVisibilityRequest $request,
+        Course $course,
+        SetCourseCertificateGraduatesVisibility $visibility,
+    ): RedirectResponse {
+        $updated = $visibility->handle(
+            $course,
+            $request->validated('user_ids'),
+            $request->boolean('show_on_graduates'),
+        );
+
+        ActivityLogger::record(
+            ActivityAction::CertificateGraduatesVisibilityUpdated,
+            'course',
+            (string) $course->id,
+            $course->title,
+            [
+                'count' => $updated->count(),
+                'show_on_graduates' => $request->boolean('show_on_graduates'),
+                'user_ids' => $request->validated('user_ids'),
+            ],
+        );
+
+        return redirect()
+            ->route('admin.courses.show', $course)
+            ->with('success', $request->boolean('show_on_graduates')
+                ? __('admin.certificates.flash.graduates_shown', ['count' => $updated->count()])
+                : __('admin.certificates.flash.graduates_hidden', ['count' => $updated->count()]));
     }
 
     public function print(Request $request, GenerateBatchCertificates $generator): Response|RedirectResponse

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\AcademicId;
 use App\Support\Countries;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
@@ -57,11 +58,12 @@ class RegisteredUserController extends Controller
                 'name' => $validated['name'],
                 'email' => $validated['email'],
                 'password' => $validated['password'],
-                'role' => UserRole::Student,
+                'role' => UserRole::Learner,
                 'email_verified_at' => now(),
             ]);
 
             $user->studentProfile()->create([
+                'academic_id' => AcademicId::next(),
                 'id_passport' => $validated['id_passport'],
                 'phone' => $validated['phone'],
                 'affiliation' => $validated['affiliation'],

@@ -1,7 +1,7 @@
 <script setup>
 import PortalLayout from '@/Layouts/PortalLayout.vue';
 import CertificateSheet from '@/Components/CertificateSheet.vue';
-import PrimaryButton from '@/Components/PrimaryButton.vue';
+import AppButton from '@/Components/AppButton.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import { useAdminLinks } from '@/Composables/useAdminLinks';
@@ -232,7 +232,7 @@ const fieldClass = 'mt-1 block w-full rounded-md border-gray-300 shadow-sm focus
             <div class="grid max-w-6xl gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
                 <div ref="stage" class="relative select-none shadow-md ring-1 ring-navy/10" dir="ltr">
                     <CertificateSheet
-                        name="Student Name"
+                        name="Learner Name"
                         serial="VIA-2026-0001"
                         course="Course title"
                         :design-url="design.url"
@@ -374,9 +374,9 @@ const fieldClass = 'mt-1 block w-full rounded-md border-gray-300 shadow-sm focus
                     </div>
 
                     <div class="flex flex-wrap items-center gap-3 border-t border-navy/10 pt-4">
-                        <PrimaryButton :disabled="form.processing || !form.isDirty">
+                        <AppButton :disabled="form.processing || !form.isDirty">
                             {{ form.processing ? t('certificates.creatifex.editor.saving') : t('certificates.creatifex.editor.save') }}
-                        </PrimaryButton>
+                        </AppButton>
                         <button
                             type="button"
                             class="rounded-sm border border-navy/20 px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-navy"

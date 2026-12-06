@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\ActivityAction;
 use App\Enums\SiteSection;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreSiteItemRequest;
 use App\Http\Requests\Admin\UpdateSiteItemRequest;
 use App\Models\SiteItem;
+use App\Support\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -59,9 +61,35 @@ class SiteItemController extends Controller
 
         $item->save();
 
+        $label = $item->title_en ?: (string) $item->title_ar;
+
+        ActivityLogger::record(
+            ActivityAction::SiteItemCreated,
+            'section',
+            $section->value,
+            $section->label(),
+            [
+                'item_id' => $item->id,
+                'item_title' => $label,
+            ],
+        );
+
+        if ($item->image_path) {
+            ActivityLogger::record(
+                ActivityAction::SiteItemImageUploaded,
+                'section',
+                $section->value,
+                $section->label(),
+                [
+                    'item_id' => $item->id,
+                    'item_title' => $label,
+                ],
+            );
+        }
+
         return redirect()
             ->route('admin.site.items.index', $section)
-            ->with('success', 'Item added successfully.');
+            ->with('success', __('admin.site.flash.item_created'));
     }
 
     public function edit(SiteItem $item): Response
@@ -95,12 +123,17 @@ class SiteItemController extends Controller
         $item->sort_order = $request->validated('sort_order') ?? $item->sort_order;
         $item->is_published = $request->boolean('is_published');
 
+        $imageUploaded = false;
+        $imageRemoved = false;
+
         if ($request->hasFile('image')) {
             $item->deleteImage();
             $item->image_path = $request->file('image')->store('site', SiteItem::UPLOAD_DISK);
+            $imageUploaded = true;
         } elseif ($request->boolean('remove_image')) {
             $item->deleteImage();
             $item->image_path = null;
+            $imageRemoved = true;
         }
 
         if ($request->hasFile('video_file')) {
@@ -113,9 +146,49 @@ class SiteItemController extends Controller
 
         $item->save();
 
+        $label = $item->title_en ?: (string) $item->title_ar;
+        $section = $item->section;
+
+        ActivityLogger::record(
+            ActivityAction::SiteItemUpdated,
+            'section',
+            $section->value,
+            $section->label(),
+            [
+                'item_id' => $item->id,
+                'item_title' => $label,
+            ],
+        );
+
+        if ($imageUploaded) {
+            ActivityLogger::record(
+                ActivityAction::SiteItemImageUploaded,
+                'section',
+                $section->value,
+                $section->label(),
+                [
+                    'item_id' => $item->id,
+                    'item_title' => $label,
+                ],
+            );
+        }
+
+        if ($imageRemoved) {
+            ActivityLogger::record(
+                ActivityAction::SiteItemImageRemoved,
+                'section',
+                $section->value,
+                $section->label(),
+                [
+                    'item_id' => $item->id,
+                    'item_title' => $label,
+                ],
+            );
+        }
+
         return redirect()
             ->route('admin.site.items.index', $item->section)
-            ->with('success', 'Item updated successfully.');
+            ->with('success', __('admin.site.flash.item_updated'));
     }
 
     public function destroy(Request $request, SiteItem $item): RedirectResponse
@@ -125,12 +198,25 @@ class SiteItemController extends Controller
         $this->abortIfRetired($item->section);
 
         $section = $item->section;
+        $label = $item->title_en ?: (string) $item->title_ar;
+        $itemId = $item->id;
 
         $item->delete();
 
+        ActivityLogger::record(
+            ActivityAction::SiteItemDeleted,
+            'section',
+            $section->value,
+            $section->label(),
+            [
+                'item_id' => $itemId,
+                'item_title' => $label,
+            ],
+        );
+
         return redirect()
             ->route('admin.site.items.index', $section)
-            ->with('success', 'Item deleted successfully.');
+            ->with('success', __('admin.site.flash.item_deleted'));
     }
 
     /**

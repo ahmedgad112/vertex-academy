@@ -1,7 +1,8 @@
 <script setup>
+import AppButton from '@/Components/AppButton.vue';
 import MarketingLayout from '@/Layouts/MarketingLayout.vue';
 import { useLang } from '@/Composables/useLang';
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, router } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 const props = defineProps({
@@ -53,24 +54,24 @@ const filterType = (type) => {
                     role="group"
                     :aria-label="t('home.courses.filter_all')"
                 >
-                    <button
+                    <AppButton
                         type="button"
-                        class="vx-btn vx-btn-chip"
-                        :class="{ 'vx-btn-chip-active': !filters.type }"
+                        variant="chip"
+                        :active="!filters.type"
                         @click="filterType(null)"
                     >
                         {{ t('home.courses.filter_all') }}
-                    </button>
-                    <button
+                    </AppButton>
+                    <AppButton
                         v-for="type in types"
                         :key="type.value"
                         type="button"
-                        class="vx-btn vx-btn-chip"
-                        :class="{ 'vx-btn-chip-active': filters.type === type.value }"
+                        variant="chip"
+                        :active="filters.type === type.value"
                         @click="filterType(type.value)"
                     >
                         {{ type.label }}
-                    </button>
+                    </AppButton>
                 </div>
             </div>
         </section>
@@ -103,12 +104,13 @@ const filterType = (type) => {
                                 </p>
                                 <div class="mt-5 flex items-center justify-between gap-3 border-t border-vx-line/20 pt-4">
                                     <p class="text-sm font-semibold text-vx-ink">{{ course.price_label }}</p>
-                                    <Link
+                                    <AppButton
                                         :href="route('courses.show', course.slug)"
-                                        class="text-xs font-semibold uppercase tracking-[0.14em] text-vx-accent rtl:tracking-normal"
+                                        variant="ghost"
+                                        size="sm"
                                     >
                                         {{ t('home.courses.view') }} →
-                                    </Link>
+                                    </AppButton>
                                 </div>
                             </div>
                         </article>

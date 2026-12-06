@@ -61,9 +61,15 @@ const sidebarIconPaths = {
     library:
         'M5 3.75A.75.75 0 015.75 3h2.5a.75.75 0 01.75.75V16.5a.75.75 0 01-1.2.6L6.5 15.35l-1.3 1.75a.75.75 0 01-1.2-.6V3.75zM11 3.75A.75.75 0 0111.75 3h2.5a.75.75 0 01.75.75V16.5a.75.75 0 01-1.2.6l-1.3-1.75-1.3 1.75a.75.75 0 01-1.2-.6V3.75z',
     batches: 'M3.5 5.75A.75.75 0 014.25 5h11.5a.75.75 0 010 1.5H4.25a.75.75 0 01-.75-.75zm0 4A.75.75 0 014.25 9h11.5a.75.75 0 010 1.5H4.25a.75.75 0 01-.75-.75zm0 4a.75.75 0 01.75-.75h7.5a.75.75 0 010 1.5h-7.5a.75.75 0 01-.75-.75z',
+    finances:
+        'M10 2.5a7.5 7.5 0 100 15 7.5 7.5 0 000-15zM9.25 6.5a.75.75 0 011.5 0v.35c.52.08.98.3 1.34.62a.75.75 0 11-.92 1.18c-.22-.17-.5-.27-.92-.27-.58 0-.95.3-.95.7 0 .36.2.55.84.74l.5.15c1.1.33 1.78.9 1.78 1.86 0 .95-.7 1.62-1.67 1.8v.37a.75.75 0 01-1.5 0v-.38c-.6-.1-1.12-.36-1.5-.74a.75.75 0 111.1-1.02c.2.22.5.36.9.36.55 0 .93-.28.93-.7 0-.35-.2-.56-.86-.76l-.48-.15c-1.08-.33-1.78-.9-1.78-1.9 0-.95.7-1.6 1.69-1.78V6.5z',
+    reports:
+        'M4.5 3.75A.75.75 0 015.25 3h9.5a.75.75 0 01.75.75v12.5a.75.75 0 01-.75.75h-9.5a.75.75 0 01-.75-.75V3.75zM7 7.25h6v1.5H7v-1.5zm0 3h6v1.5H7v-1.5zm0 3h4v1.5H7v-1.5z',
     certificates:
         'M10 2.5a4.5 4.5 0 100 9 4.5 4.5 0 000-9zM6.8 12.7l-1.55 4.1a.6.6 0 00.9.68L10 15.7l3.85 1.78a.6.6 0 00.9-.68l-1.55-4.1A5.97 5.97 0 0110 13c-1.16 0-2.24-.25-3.2-.7z',
     site: 'M4 5.5A1.5 1.5 0 015.5 4H10v5H4V5.5zM4 11h6v5H5.5A1.5 1.5 0 014 14.5V11zm8-7h2.5A1.5 1.5 0 0116 5.5V10h-4V4zm0 8h4v2.5a1.5 1.5 0 01-1.5 1.5H12v-4z',
+    activity:
+        'M3.5 5.75A.75.75 0 014.25 5h11.5a.75.75 0 010 1.5H4.25a.75.75 0 01-.75-.75zm0 4A.75.75 0 014.25 9h11.5a.75.75 0 010 1.5H4.25a.75.75 0 01-.75-.75zm0 4a.75.75 0 01.75-.75h7.5a.75.75 0 010 1.5h-7.5a.75.75 0 01-.75-.75z',
     users: 'M10 2.75a3.25 3.25 0 110 6.5 3.25 3.25 0 010-6.5zM4.5 15.1A5.5 5.5 0 0110 12.5a5.5 5.5 0 015.5 2.6c.2.35-.05.9-.5.9h-10c-.45 0-.7-.55-.5-.9z',
     profile:
         'M10 2.75a3.25 3.25 0 110 6.5 3.25 3.25 0 010-6.5zM4.75 16.25c0-2.9 2.35-5.25 5.25-5.25s5.25 2.35 5.25 5.25c0 .41-.34.75-.75.75H5.5a.75.75 0 01-.75-.75z',
@@ -86,27 +92,46 @@ const groupedLinks = computed(() => {
         byGroup.get(key).push(link);
     });
 
-    const heading = (key) => {
-        if (key === 'academy') {
-            return t('portal.section.academy');
-        }
-
-        if (key === 'learning') {
-            return t('portal.section.learning');
-        }
-
-        if (key === 'management') {
-            return t('portal.section.management');
-        }
-
-        if (key === 'account') {
-            return t('portal.section.account');
-        }
-
-        return '';
+    const headingKeys = {
+        overview: 'portal.section.overview',
+        courses: 'portal.section.courses',
+        finances: 'portal.section.finances',
+        reports: 'portal.section.reports',
+        users: 'portal.section.users',
+        content: 'portal.section.content',
+        activity: 'portal.section.activity',
+        settings: 'portal.section.settings',
+        academy: 'portal.section.academy',
+        learning: 'portal.section.learning',
+        management: 'portal.section.management',
+        account: 'portal.section.account',
     };
 
-    return [...byGroup.entries()].map(([key, items]) => ({ key, heading: heading(key), items }));
+    const preferredOrder = [
+        'overview',
+        'courses',
+        'finances',
+        'reports',
+        'users',
+        'content',
+        'activity',
+        'settings',
+        'academy',
+        'learning',
+        'management',
+        'account',
+    ];
+
+    const orderedKeys = [
+        ...preferredOrder.filter((key) => byGroup.has(key)),
+        ...[...byGroup.keys()].filter((key) => !preferredOrder.includes(key)),
+    ];
+
+    return orderedKeys.map((key) => ({
+        key,
+        heading: headingKeys[key] ? t(headingKeys[key]) : '',
+        items: byGroup.get(key),
+    }));
 });
 
 const profileHref = computed(() =>
@@ -264,7 +289,7 @@ const profileMatch = computed(() => (props.portal === 'admin' ? 'profile.*' : `$
                                 :aria-expanded="mobileOpen"
                                 @click="mobileOpen = !mobileOpen"
                             >
-                                <span class="sr-only">Menu</span>
+                                <span class="sr-only">{{ t('nav.menu') }}</span>
                                 ☰
                             </button>
                         </div>

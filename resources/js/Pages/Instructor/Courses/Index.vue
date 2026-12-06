@@ -43,7 +43,7 @@ const { links } = useInstructorLinks();
                     <div v-else class="flex-1" />
                     <div class="mt-4 flex items-center justify-between text-sm text-vx-muted">
                         <span>{{ t('instructor.courses.weeks_count', { count: course.weeks_count || 0 }) }}</span>
-                        <span>{{ t('instructor.courses.students', { count: course.students_count || 0 }) }}</span>
+                        <span>{{ t('instructor.courses.learners', { count: course.students_count || 0 }) }}</span>
                     </div>
                     <div class="mt-4 flex flex-wrap gap-2">
                         <Link :href="route('instructor.courses.show', course.id)" class="vx-btn vx-btn-primary">

@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\ActivityAction;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\ActivityLogger;
 use App\Support\Impersonation;
 use App\Support\Portal;
 use Illuminate\Http\RedirectResponse;
@@ -21,6 +23,13 @@ class ImpersonationController extends Controller
         abort_unless($user->is_active, 403);
 
         Impersonation::start($request, $admin, $user);
+
+        ActivityLogger::record(
+            ActivityAction::ImpersonationStarted,
+            'user',
+            (string) $user->id,
+            $user->name,
+        );
 
         return redirect()
             ->route(Portal::homeRoute($user))

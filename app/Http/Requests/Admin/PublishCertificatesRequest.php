@@ -38,20 +38,34 @@ class PublishCertificatesRequest extends FormRequest
                 $course = $this->route('course');
                 $userIds = collect($this->input('user_ids', []))->map(fn ($id) => (int) $id)->all();
 
-                $publishable = Certificate::query()
+                $existing = Certificate::query()
                     ->where('course_id', $course->id)
                     ->whereIn('user_id', $userIds)
-                    ->whereNull('published_at')
                     ->pluck('user_id')
                     ->map(fn ($id) => (int) $id)
                     ->all();
 
-                $missing = array_values(array_diff($userIds, $publishable));
+                $missing = array_values(array_diff($userIds, $existing));
 
                 if ($missing !== []) {
                     $validator->errors()->add(
                         'user_ids',
                         __('admin.certificates.publish.invalid_selection'),
+                    );
+
+                    return;
+                }
+
+                $hasUnpublished = Certificate::query()
+                    ->where('course_id', $course->id)
+                    ->whereIn('user_id', $userIds)
+                    ->whereNull('published_at')
+                    ->exists();
+
+                if (! $hasUnpublished) {
+                    $validator->errors()->add(
+                        'user_ids',
+                        __('admin.certificates.publish.none_pending'),
                     );
                 }
             },

@@ -25,7 +25,7 @@ const enroll = () => {
 <template>
     <Head :title="course.title" />
 
-    <PortalLayout portal="student" :title="t('portal.student')" :links="links">
+    <PortalLayout portal="student" :title="t('portal.learner')" :links="links">
         <template #header>
             <div>
                 <Link :href="route('student.courses.index')" class="vx-mono-label">

@@ -57,7 +57,7 @@ class AttendanceController extends Controller
         ];
 
         $availableStudents = User::query()
-            ->where('role', UserRole::Student)
+            ->where('role', UserRole::Learner)
             ->where('is_active', true)
             ->whereNotIn('id', $students->pluck('id'))
             ->orderBy('name')
@@ -112,7 +112,7 @@ class AttendanceController extends Controller
             ->where('batch_id', $batch->id)
             ->exists();
 
-        if (! $belongsToBatch || ! $user->hasRole(UserRole::Student)) {
+        if (! $belongsToBatch || ! $user->hasRole(UserRole::Learner)) {
             throw new NotFoundHttpException;
         }
 

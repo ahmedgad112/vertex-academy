@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\EnrollmentStatus;
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreUserRequest;
 use App\Http\Requests\Admin\UpdateUserRequest;
@@ -29,10 +30,15 @@ class UserController extends Controller
 
         $role = $request->string('role')->toString();
         $search = $request->string('search')->toString();
+        $staffRoleKeys = $this->staffRoleKeys();
+
+        if ($role !== '' && ! in_array($role, $staffRoleKeys, true)) {
+            $role = '';
+        }
 
         $users = User::query()
-            ->with(['studentProfile.batch', 'roleDefinition'])
-            ->withCount('enrollments')
+            ->with(['roleDefinition'])
+            ->whereIn('role', $staffRoleKeys)
             ->when(
                 $role !== '',
                 fn ($query) => $query->where('role', $role),
@@ -41,14 +47,9 @@ class UserController extends Controller
                 $search !== '',
                 fn ($query) => $query->where(function ($inner) use ($search) {
                     $needle = '%'.$search.'%';
-                    $idNeedle = '%'.mb_strtoupper($search).'%';
 
                     $inner->where('name', 'like', $needle)
-                        ->orWhere('email', 'like', $needle)
-                        ->orWhereHas(
-                            'studentProfile',
-                            fn ($profile) => $profile->where('id_passport', 'like', $idNeedle),
-                        );
+                        ->orWhere('email', 'like', $needle);
                 }),
             )
             ->latest()
@@ -62,7 +63,7 @@ class UserController extends Controller
                 'role' => $role !== '' ? $role : null,
                 'search' => $search !== '' ? $search : null,
             ],
-            'roles' => $this->roleOptions(),
+            'roles' => $this->staffRoleOptions(),
             'can' => [
                 'create' => $request->user()->can('create', User::class),
                 'impersonate' => $request->user()->isAdmin() && ! Impersonation::active($request),
@@ -227,7 +228,7 @@ class UserController extends Controller
 
         return Inertia::render('Admin/Users/Form', [
             'user' => null,
-            'roles' => $this->roleOptions(),
+            'roles' => $this->staffRoleOptions(),
             'permissionMatrix' => RolePermissions::matrix(),
         ]);
     }
@@ -235,42 +236,32 @@ class UserController extends Controller
     public function store(StoreUserRequest $request): RedirectResponse
     {
         $validated = $request->validated();
-        DB::transaction(function () use ($validated) {
-            $isStudent = ($validated['role'] ?? null) === 'student'
-                || Role::query()->where('key', $validated['role'])->value('base_role') === 'student';
-            $idPassport = isset($validated['id_passport']) ? trim((string) $validated['id_passport']) : '';
-            $password = $isStudent && $idPassport !== ''
-                ? $idPassport
-                : $validated['password'];
 
-            $user = User::create([
+        abort_unless(in_array($validated['role'], $this->staffRoleKeys(), true), 422);
+
+        DB::transaction(function () use ($validated) {
+            User::create([
                 'name' => $validated['name'],
                 'email' => $validated['email'],
-                'password' => $password,
+                'password' => $validated['password'],
                 'role' => $validated['role'],
                 'is_active' => $validated['is_active'] ?? true,
                 'email_verified_at' => now(),
             ]);
-
-            if ($user->isStudent()) {
-                $user->studentProfile()->create([
-                    'id_passport' => $validated['id_passport'] ?? null,
-                    'phone' => $validated['phone'] ?? null,
-                    'affiliation' => $validated['affiliation'] ?? null,
-                    'country' => $validated['country'] ?? null,
-                    'certificates_note' => $validated['certificates_note'] ?? null,
-                ]);
-            }
         });
 
         return redirect()
             ->route('admin.users.index')
-            ->with('success', 'User created successfully.');
+            ->with('success', __('admin.users.flash.created'));
     }
 
-    public function edit(User $user): Response
+    public function edit(User $user): Response|RedirectResponse
     {
         Gate::authorize('update', $user);
+
+        if ($user->isLearner()) {
+            return redirect()->route('admin.learners.show', $user);
+        }
 
         $user->load('studentProfile');
 
@@ -282,7 +273,7 @@ class UserController extends Controller
                 'country' => $user->studentProfile?->country,
                 'certificates_note' => $user->studentProfile?->certificates_note,
             ],
-            'roles' => $this->roleOptions(),
+            'roles' => $this->staffRoleOptions(),
             'permissionMatrix' => RolePermissions::matrix(),
         ]);
     }
@@ -290,6 +281,10 @@ class UserController extends Controller
     public function update(UpdateUserRequest $request, User $user): RedirectResponse
     {
         $validated = $request->validated();
+
+        abort_if($user->isLearner(), 404);
+        abort_unless(in_array($validated['role'], $this->staffRoleKeys(), true), 422);
+
         if (
             $user->isAdmin()
             && (
@@ -316,26 +311,12 @@ class UserController extends Controller
             }
 
             $user->update($payload);
-
-            if ($user->fresh()->isStudent()) {
-                $user->studentProfile()->updateOrCreate(
-                    ['user_id' => $user->id],
-                    [
-                        'id_passport' => $validated['id_passport'] ?? null,
-                        'phone' => $validated['phone'] ?? null,
-                        'affiliation' => $validated['affiliation'] ?? null,
-                        'country' => $validated['country'] ?? null,
-                        'certificates_note' => $validated['certificates_note'] ?? null,
-                    ],
-                );
-            } else {
-                $user->studentProfile()?->delete();
-            }
+            $user->studentProfile()?->delete();
         });
 
         return redirect()
             ->route('admin.users.index')
-            ->with('success', 'User updated successfully.');
+            ->with('success', __('admin.users.flash.updated'));
     }
 
     public function destroy(Request $request, User $user): RedirectResponse
@@ -346,7 +327,7 @@ class UserController extends Controller
 
         return redirect()
             ->route('admin.users.index')
-            ->with('success', 'User deleted successfully.');
+            ->with('success', __('admin.users.flash.deleted'));
     }
 
     /**
@@ -452,18 +433,38 @@ class UserController extends Controller
     }
 
     /**
-     * @return list<array{value: string, label: string}>
+     * @return list<string>
      */
-    protected function roleOptions(): array
+    protected function staffRoleKeys(): array
     {
         return Role::query()
+            ->whereIn('base_role', [UserRole::Admin->value, UserRole::Instructor->value])
+            ->pluck('key')
+            ->map(fn ($key) => (string) $key)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return list<array{value: string, label: string}>
+     */
+    protected function staffRoleOptions(): array
+    {
+        return Role::query()
+            ->whereIn('base_role', [UserRole::Admin->value, UserRole::Instructor->value])
             ->orderByDesc('is_system')
             ->orderBy('name')
-            ->get(['key', 'name'])
-            ->map(fn (Role $item) => [
-                'value' => $item->key,
-                'label' => $item->name,
-            ])
+            ->get(['key', 'name', 'base_role', 'is_system'])
+            ->map(function (Role $item) {
+                $base = UserRole::tryFrom($item->base_role ?: $item->key);
+
+                return [
+                    'value' => $item->key,
+                    'label' => $item->is_system && $base
+                        ? $base->label()
+                        : $item->name,
+                ];
+            })
             ->values()
             ->all();
     }

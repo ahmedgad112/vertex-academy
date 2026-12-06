@@ -39,6 +39,7 @@ class EnsureUserHasRole
     {
         return (in_array('admin', $allowed, true) && $user->hasPermission(Permission::AccessAdminPortal))
             || (in_array('instructor', $allowed, true) && $user->hasPermission(Permission::AccessInstructorPortal))
+            || (in_array('learner', $allowed, true) && $user->hasPermission(Permission::AccessStudentPortal))
             || (in_array('student', $allowed, true) && $user->hasPermission(Permission::AccessStudentPortal));
     }
 }

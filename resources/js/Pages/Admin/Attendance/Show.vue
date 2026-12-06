@@ -1,7 +1,7 @@
 <script setup>
 import PortalLayout from '@/Layouts/PortalLayout.vue';
 import ViewModeToggle from '@/Components/ViewModeToggle.vue';
-import PrimaryButton from '@/Components/PrimaryButton.vue';
+import AppButton from '@/Components/AppButton.vue';
 import InputError from '@/Components/InputError.vue';
 import { useAdminLinks } from '@/Composables/useAdminLinks';
 import { useListViewMode } from '@/Composables/useListViewMode';
@@ -46,11 +46,11 @@ const initials = (name) => {
 };
 
 const studentsCountLabel = computed(() =>
-    t('attendance.students_count', { count: props.students.length }),
+    t('attendance.learners_count', { count: props.students.length }),
 );
 
 const addStudent = () => {
-    addForm.post(route('admin.batches.students.store', props.batch.id), {
+    addForm.post(route('admin.batches.learners.store', props.batch.id), {
         preserveScroll: true,
         onSuccess: () => {
             addForm.reset();
@@ -98,7 +98,7 @@ const addStudent = () => {
                     <p class="mt-2 font-display text-3xl text-navy">{{ summary.sessions }}</p>
                 </div>
                 <div class="border border-navy/10 bg-white p-4">
-                    <p class="text-xs uppercase tracking-[0.14em] text-navy-muted">{{ t('admin.batches.students') }}</p>
+                    <p class="text-xs uppercase tracking-[0.14em] text-navy-muted">{{ t('admin.batches.learners') }}</p>
                     <p class="mt-2 font-display text-3xl text-navy">{{ summary.students }}</p>
                 </div>
                 <div class="border border-navy/10 bg-white p-4">
@@ -120,10 +120,10 @@ const addStudent = () => {
                 >
                     <span class="min-w-0 flex-1">
                         <span class="block font-display text-xl font-semibold text-navy">
-                            {{ t('admin.batches.add_student.title') }}
+                            {{ t('admin.batches.add_learner.title') }}
                         </span>
                         <span class="mt-0.5 block text-sm text-navy-muted">
-                            {{ t('admin.batches.add_student.lead', { batch: batch.name }) }}
+                            {{ t('admin.batches.add_learner.lead', { batch: batch.name }) }}
                         </span>
                     </span>
                     <svg
@@ -141,7 +141,7 @@ const addStudent = () => {
 
                 <div v-if="addOpen" class="space-y-4 border-t border-navy/10 p-5">
                     <p v-if="!availableStudents.length" class="text-sm text-navy-muted">
-                        {{ t('admin.batches.add_student.empty') }}
+                        {{ t('admin.batches.add_learner.empty') }}
                     </p>
 
                     <form v-else class="flex flex-col gap-4 lg:flex-row lg:items-end" @submit.prevent="addStudent">
@@ -150,7 +150,7 @@ const addStudent = () => {
                                 class="text-xs font-semibold uppercase tracking-[0.14em] text-gold-muted"
                                 for="batch_add_user_id"
                             >
-                                {{ t('admin.batches.add_student.student') }}
+                                {{ t('admin.batches.add_learner.learner') }}
                             </label>
                             <select
                                 id="batch_add_user_id"
@@ -158,7 +158,7 @@ const addStudent = () => {
                                 class="mt-2 block w-full rounded-sm border-navy/20 bg-white text-sm text-navy"
                                 required
                             >
-                                <option disabled value="">{{ t('admin.batches.add_student.student_ph') }}</option>
+                                <option disabled value="">{{ t('admin.batches.add_learner.learner_ph') }}</option>
                                 <option v-for="student in availableStudents" :key="student.id" :value="student.id">
                                     {{ student.name }} · {{ student.email }}
                                 </option>
@@ -166,9 +166,9 @@ const addStudent = () => {
                             <InputError class="mt-1" :message="addForm.errors.user_id || page.props.errors?.user_id" />
                         </div>
 
-                        <PrimaryButton type="submit" :disabled="addForm.processing || !addForm.user_id">
-                            {{ t('admin.batches.add_student.submit') }}
-                        </PrimaryButton>
+                        <AppButton type="submit" :disabled="addForm.processing || !addForm.user_id">
+                            {{ t('admin.batches.add_learner.submit') }}
+                        </AppButton>
                     </form>
                     <InputError :message="page.props.errors?.course" />
                 </div>
@@ -178,14 +178,14 @@ const addStudent = () => {
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                     <div>
                         <h3 class="font-display text-xl font-semibold text-navy">
-                            {{ t('attendance.admin.students_heading') }}
+                            {{ t('attendance.admin.learners_heading') }}
                         </h3>
-                        <p class="mt-1 text-sm text-navy-muted">{{ t('attendance.admin.students_lead') }}</p>
+                        <p class="mt-1 text-sm text-navy-muted">{{ t('attendance.admin.learners_lead') }}</p>
                     </div>
                 </div>
 
                 <div v-if="!students.length" class="mt-4 border border-navy/10 bg-white px-4 py-6 text-sm text-navy-muted">
-                    {{ t('attendance.instructor.no_students') }}
+                    {{ t('attendance.instructor.no_learners') }}
                 </div>
 
                 <div v-else-if="viewMode === 'cards'" class="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -230,7 +230,7 @@ const addStudent = () => {
                     <table class="min-w-full divide-y divide-navy/10 text-start text-sm">
                         <thead class="bg-ivory">
                             <tr>
-                                <th class="px-4 py-3 font-semibold text-navy">{{ t('attendance.student') }}</th>
+                                <th class="px-4 py-3 font-semibold text-navy">{{ t('attendance.learner') }}</th>
                                 <th class="px-4 py-3 font-semibold text-navy">{{ t('attendance.summary.attended') }}</th>
                                 <th class="px-4 py-3 font-semibold text-navy">{{ t('attendance.summary.progress') }}</th>
                                 <th class="px-4 py-3 font-semibold text-navy">{{ t('applicants.action') }}</th>
@@ -267,12 +267,13 @@ const addStudent = () => {
                                 </td>
                                 <td class="px-4 py-3 font-semibold text-navy">{{ student.attendance_percent }}%</td>
                                 <td class="px-4 py-3">
-                                    <Link
+                                    <AppButton
                                         :href="route('admin.batches.attendance.student', [batch.id, student.id])"
-                                        class="vx-btn vx-btn-sm vx-btn-ghost"
+                                        variant="soft"
+                                        size="sm"
                                     >
                                         {{ t('admin.batches.open') }}
-                                    </Link>
+                                    </AppButton>
                                 </td>
                             </tr>
                         </tbody>

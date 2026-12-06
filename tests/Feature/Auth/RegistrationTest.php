@@ -42,7 +42,7 @@ class RegistrationTest extends TestCase
         $user = User::query()->where('email', 'student@example.com')->first();
 
         $this->assertNotNull($user);
-        $this->assertSame(UserRole::Student, $user->role);
+        $this->assertSame(UserRole::Learner, $user->role);
         $this->assertDatabaseHas('student_profiles', [
             'user_id' => $user->id,
             'id_passport' => 'P998877',

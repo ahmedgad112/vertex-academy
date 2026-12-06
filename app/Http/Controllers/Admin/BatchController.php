@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Actions\Courses\EnrollStudentInCourse;
+use App\Enums\ActivityAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\AddStudentToBatchRequest;
 use App\Http\Requests\Admin\StoreBatchRequest;
@@ -11,6 +12,8 @@ use App\Models\Batch;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\User;
+use App\Support\ActivityLogger;
+use App\Support\SeatingNumber;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -158,14 +161,27 @@ class BatchController extends Controller
             $enroll->handle($student, $course, confirmPayment: true, asAdmin: true);
         }
 
-        $student->studentProfile()->updateOrCreate(
+        $profile = $student->studentProfile()->updateOrCreate(
             ['user_id' => $student->id],
             ['batch_id' => $batch->id],
         );
 
+        SeatingNumber::assignTo($profile, $batch);
+
+        ActivityLogger::record(
+            ActivityAction::BatchStudentAdded,
+            'batch',
+            (string) $batch->id,
+            $batch->name,
+            [
+                'student_id' => $student->id,
+                'student_name' => $student->name,
+            ],
+        );
+
         return back()->with('success', $alreadyInAll && $batch->courses->isNotEmpty()
-            ? __('admin.batches.add_student.flash.moved', ['name' => $student->name, 'batch' => $batch->name])
-            : __('admin.batches.add_student.flash.added', ['name' => $student->name, 'batch' => $batch->name]));
+            ? __('admin.batches.add_learner.flash.moved', ['name' => $student->name, 'batch' => $batch->name])
+            : __('admin.batches.add_learner.flash.added', ['name' => $student->name, 'batch' => $batch->name]));
     }
 
     /**

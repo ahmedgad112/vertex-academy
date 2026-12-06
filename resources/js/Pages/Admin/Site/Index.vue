@@ -18,26 +18,51 @@ const { links } = useAdminLinks();
 
     <PortalLayout portal="admin" :title="t('portal.admin')" :links="links">
         <template #header>
-            <p class="eyebrow">Website</p>
-            <h2 class="mt-1 font-display text-3xl font-semibold text-vx-ink">{{ t('portal.site') }}</h2>
+            <div class="min-w-0">
+                <p class="text-xs font-semibold uppercase tracking-[0.2em] text-gold-muted rtl:tracking-normal">
+                    {{ t('admin.site.eyebrow') }}
+                </p>
+                <h2 class="mt-1 font-display text-3xl font-semibold tracking-tight text-navy sm:text-4xl">
+                    {{ t('portal.site') }}
+                </h2>
+            </div>
         </template>
 
-        <div class="space-y-8 px-4 py-8 sm:px-6 lg:px-8">
-            <div v-if="page.props.flash?.success" class="vx-card border-vx-accent/40 px-4 py-3 text-sm text-vx-ink">
+        <div class="space-y-5 px-4 py-8 sm:px-6 lg:px-8">
+            <div
+                v-if="page.props.flash?.success"
+                class="rounded-xl border border-teal/30 bg-teal-mist px-4 py-3 text-sm text-teal-dark"
+            >
                 {{ page.props.flash.success }}
             </div>
 
-            <Link :href="route('admin.site.texts.edit')" class="vx-card vx-card-hover block p-6">
-                <p class="vx-mono-label">Texts</p>
-                <h3 class="mt-2 font-display text-2xl font-medium text-vx-ink">Page texts (English &amp; Arabic)</h3>
-                <p class="mt-2 text-sm text-vx-muted">
-                    Hero, about us, mission &amp; vision, section titles, programs page headings, contact details.
-                </p>
-            </Link>
+            <!-- Settings cards -->
+            <div class="grid gap-4 sm:grid-cols-2">
+                <Link :href="route('admin.site.texts.edit')" class="vx-card vx-card-hover block p-6">
+                    <p class="text-xs font-semibold uppercase tracking-[0.14em] text-gold-muted rtl:tracking-normal">
+                        {{ t('admin.site.texts_label') }}
+                    </p>
+                    <h3 class="mt-2 font-display text-xl font-semibold text-navy">{{ t('admin.site.page_texts_title') }}</h3>
+                    <p class="mt-2 text-sm leading-relaxed text-navy-muted">
+                        {{ t('admin.site.page_texts_lead') }}
+                    </p>
+                </Link>
 
+                <Link :href="route('admin.site.seating.edit')" class="vx-card vx-card-hover block p-6">
+                    <p class="text-xs font-semibold uppercase tracking-[0.14em] text-gold-muted rtl:tracking-normal">
+                        {{ t('admin.site.seating.label') }}
+                    </p>
+                    <h3 class="mt-2 font-display text-xl font-semibold text-navy">{{ t('admin.site.seating.title') }}</h3>
+                    <p class="mt-2 text-sm leading-relaxed text-navy-muted">
+                        {{ t('admin.site.seating.lead') }}
+                    </p>
+                </Link>
+            </div>
+
+            <!-- Content sections -->
             <div>
-                <p class="vx-mono-label">Sections</p>
-                <div class="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <p class="text-xs font-semibold uppercase tracking-[0.14em] text-navy-muted">{{ t('admin.site.sections') }}</p>
+                <div class="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                     <Link
                         v-for="section in sections"
                         :key="section.value"
@@ -45,12 +70,12 @@ const { links } = useAdminLinks();
                         class="vx-card vx-card-hover flex flex-col p-5"
                     >
                         <div class="flex items-start justify-between gap-3">
-                            <h3 class="font-display text-xl font-medium leading-snug text-vx-ink">{{ section.label }}</h3>
-                            <span class="rounded-full bg-vx-accent px-2.5 py-0.5 font-mono text-xs font-semibold text-vx-accent-ink">
+                            <h3 class="font-display text-lg font-semibold leading-snug text-navy">{{ section.label }}</h3>
+                            <span class="shrink-0 rounded-full bg-navy/[0.06] px-2.5 py-1 font-mono text-xs font-semibold text-navy">
                                 {{ section.count }}
                             </span>
                         </div>
-                        <p class="mt-2 text-xs leading-relaxed text-vx-muted">{{ section.description }}</p>
+                        <p class="mt-2 text-xs leading-relaxed text-navy-muted">{{ section.description }}</p>
                     </Link>
                 </div>
             </div>

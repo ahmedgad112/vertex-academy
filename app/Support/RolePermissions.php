@@ -38,7 +38,7 @@ class RolePermissions
                 Permission::ViewAssignedStudents,
                 Permission::UpdateOwnProfile,
             ],
-            UserRole::Student => [
+            UserRole::Learner => [
                 Permission::AccessStudentPortal,
                 Permission::ViewOwnEnrollments,
                 Permission::EnrollInPrograms,
@@ -53,7 +53,7 @@ class RolePermissions
      */
     public static function defaultValuesFor(UserRole|string $role): array
     {
-        $role = $role instanceof UserRole ? $role : (UserRole::tryFrom($role) ?? UserRole::Student);
+        $role = $role instanceof UserRole ? $role : (UserRole::tryFrom($role) ?? UserRole::Learner);
 
         return array_map(
             fn (Permission $permission) => $permission->value,

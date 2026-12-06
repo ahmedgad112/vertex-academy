@@ -37,11 +37,11 @@ class UserManagementTest extends TestCase
     public function test_admin_can_update_user_role_and_status(): void
     {
         $admin = User::factory()->admin()->create();
-        $student = User::factory()->student()->create();
+        $instructor = User::factory()->instructor()->create();
 
-        $response = $this->actingAs($admin)->put(route('admin.users.update', $student), [
-            'name' => $student->name,
-            'email' => $student->email,
+        $response = $this->actingAs($admin)->put(route('admin.users.update', $instructor), [
+            'name' => $instructor->name,
+            'email' => $instructor->email,
             'role' => UserRole::Instructor->value,
             'is_active' => false,
         ]);
@@ -49,7 +49,7 @@ class UserManagementTest extends TestCase
         $response->assertRedirect(route('admin.users.index'));
 
         $this->assertDatabaseHas('users', [
-            'id' => $student->id,
+            'id' => $instructor->id,
             'role' => UserRole::Instructor->value,
             'is_active' => false,
         ]);
@@ -77,22 +77,25 @@ class UserManagementTest extends TestCase
             ->assertRedirect(route('student.dashboard'));
     }
 
-    public function test_admin_can_search_users_by_student_id_passport(): void
+    public function test_users_page_lists_only_staff_accounts(): void
     {
         $admin = User::factory()->admin()->create();
-        $match = User::factory()->student()->create(['name' => 'ID Match Student']);
-        $match->studentProfile()->create(['id_passport' => '28501011234567']);
-        $other = User::factory()->student()->create(['name' => 'Other Student']);
-        $other->studentProfile()->create(['id_passport' => '29999999999999']);
+        User::factory()->instructor()->create(['name' => 'Staff Instructor']);
+        User::factory()->student()->create(['name' => 'Hidden Learner']);
 
         $this->actingAs($admin)
-            ->get(route('admin.users.index', ['search' => '28501011234567']))
+            ->get(route('admin.users.index'))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('Admin/Users/Index')
-                ->has('users.data', 1)
-                ->where('users.data.0.name', 'ID Match Student')
-                ->where('users.data.0.id_passport', '28501011234567'));
+                ->has('users.data', 2)
+                ->where('roles', function ($roles) {
+                    $values = collect($roles)->pluck('value')->all();
+
+                    return in_array(UserRole::Admin->value, $values, true)
+                        && in_array(UserRole::Instructor->value, $values, true)
+                        && ! in_array(UserRole::Learner->value, $values, true);
+                }));
     }
 
     public function test_admin_has_expected_permissions(): void
