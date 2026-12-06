@@ -69,7 +69,7 @@ class GraduateController extends Controller
             'certificates' => $certificates
                 ->map(fn (Certificate $certificate) => [
                     'id' => $certificate->id,
-                    'serial' => $certificate->serial,
+                    'serial' => $certificate->displaySerial(),
                     'course' => $certificate->course?->title,
                     'issued_at' => $certificate->issued_at?->toDateString(),
                     'published' => $certificate->isPublished(),

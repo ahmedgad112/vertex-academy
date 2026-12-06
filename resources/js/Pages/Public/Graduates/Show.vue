@@ -200,6 +200,7 @@ const initials = (name) => {
                                     :elements="certificate.elements"
                                     :name-position="certificate.name_position"
                                     :course-position="certificate.course_position"
+                                    :serial-position="certificate.serial_position"
                                 />
                             </div>
                         </article>

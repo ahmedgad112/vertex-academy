@@ -2,13 +2,15 @@
  * Where everything sits on the certificate template. Every value is a fraction of the sheet
  * (font sizes and the QR size are fractions of the sheet width, positions of width or height).
  * The on-screen sheet and the PDF both read these numbers, so they always match.
+ *
+ * Course title sits just below the gold divider in attendance-template.jpg (~55.35% down).
  */
 export const CERTIFICATE_LAYOUT = {
     color: '#182446',
     fontFamily: "Georgia, 'Times New Roman', 'Traditional Arabic', Amiri, serif",
     name: { fontSize: 0.0278, minScale: 0.35, inset: 0.24, top: 0.366, height: 0.046 },
-    course: { fontSize: 0.0208, fullSizeCharacters: 90, inset: 0.12, top: 0.482, height: 0.066, lineHeight: 1.2, color: '#5e1924' },
-    serial: { fontSize: 0.016, letterSpacing: 0.14, top: 0.916 },
+    course: { fontSize: 0.0208, fullSizeCharacters: 90, inset: 0.12, top: 0.56, height: 0.066, lineHeight: 1.2, color: '#5e1924' },
+    serial: { fontSize: 0.016, letterSpacing: 0.14, inset: 0.3, top: 0.916, height: 0.03 },
     qr: { left: 0.62, top: 0.874, size: 0.062 },
 };
 
@@ -33,12 +35,12 @@ export const resolveQrLayout = (qr) => {
 };
 
 /**
- * The box of the student name or the course title as fractions of the sheet. An admin can move and
- * resize it on an uploaded design ({ x, y, size } in percent: left and top edge, and the width of
+ * The box of the student name, course title, or serial as fractions of the sheet. An admin can move
+ * and resize it on an uploaded design ({ x, y, size } in percent: left and top edge, and the width of
  * the box). The box and the text scale together, so `scale` is how much bigger or smaller than the
  * built-in size the text is. Without a saved position the built-in layout is returned.
  *
- * @param {'name'|'course'} element
+ * @param {'name'|'course'|'serial'} element
  * @param {{x: number, y: number, size: number}|null|undefined} position
  */
 export const resolveTextLayout = (element, position) => {
@@ -59,10 +61,11 @@ export const resolveTextLayout = (element, position) => {
  * Which elements an uploaded design shows. Everything is shown without a design or without saved
  * flags.
  *
- * @param {{student_name?: boolean, course_title?: boolean, qr?: boolean}|null|undefined} elements
+ * @param {{student_name?: boolean, course_title?: boolean, qr?: boolean, serial?: boolean}|null|undefined} elements
  */
 export const resolveVisibleElements = (elements) => ({
     name: elements?.student_name !== false,
     course: elements?.course_title !== false,
     qr: elements?.qr !== false,
+    serial: elements?.serial !== false,
 });

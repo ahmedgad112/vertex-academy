@@ -14,6 +14,7 @@ const props = defineProps({
     qr: { type: Object, default: null },
     namePosition: { type: Object, default: null },
     coursePosition: { type: Object, default: null },
+    serialPosition: { type: Object, default: null },
     elements: { type: Object, default: null },
     showQr: { type: Boolean, default: true },
 });
@@ -72,6 +73,7 @@ const sheetStyle = computed(() => {
 const visible = computed(() => resolveVisibleElements(props.elements));
 const nameLayout = computed(() => resolveTextLayout('name', props.namePosition));
 const courseLayout = computed(() => resolveTextLayout('course', props.coursePosition));
+const serialLayout = computed(() => resolveTextLayout('serial', props.serialPosition));
 
 const boxStyle = (layout) => ({
     left: `${layout.left * 100}%`,
@@ -184,6 +186,14 @@ const courseStyle = computed(() => {
         fontSize: `${(FULL_COURSE_SIZE * courseLayout.value.scale * shrink).toFixed(3)}cqw`,
     };
 });
+
+const FULL_SERIAL_SIZE = LAYOUT.serial.fontSize * 100;
+
+const serialStyle = computed(() => ({
+    ...boxStyle(serialLayout.value),
+    fontSize: `${(FULL_SERIAL_SIZE * serialLayout.value.scale).toFixed(3)}cqw`,
+    letterSpacing: `${LAYOUT.serial.letterSpacing}em`,
+}));
 </script>
 
 <template>
@@ -196,7 +206,7 @@ const courseStyle = computed(() => {
             <span ref="nameText" class="certificate-name-text">{{ name }}</span>
         </div>
         <div v-if="course && visible.course" class="certificate-course" :style="courseStyle">{{ course }}</div>
-        <div class="certificate-serial">{{ serial }}</div>
+        <div v-if="visible.serial" class="certificate-serial" :style="serialStyle">{{ serial }}</div>
         <img v-if="showQr && visible.qr && qrSrc" class="certificate-qr" :src="qrSrc" :style="qrStyle" alt="" />
     </div>
 </template>
@@ -272,12 +282,12 @@ const courseStyle = computed(() => {
 
 .certificate-serial {
     position: absolute;
-    left: 30%;
-    right: 30%;
-    top: 91.6%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     text-align: center;
-    font-size: 1.6cqw;
     font-weight: 700;
-    letter-spacing: 0.14em;
+    overflow: hidden;
+    white-space: nowrap;
 }
 </style>

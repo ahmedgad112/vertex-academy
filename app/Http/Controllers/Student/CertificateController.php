@@ -26,7 +26,7 @@ class CertificateController extends Controller
             ->map(fn (Certificate $certificate) => [
                 'id' => $certificate->id,
                 'name' => $certificate->user->name,
-                'serial' => $certificate->serial,
+                'serial' => $certificate->displaySerial(),
                 'course' => $certificate->course->title,
                 'course_slug' => $certificate->course->slug,
                 'issued_at' => $certificate->issued_at?->toDateString(),

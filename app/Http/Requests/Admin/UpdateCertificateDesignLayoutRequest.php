@@ -38,6 +38,8 @@ class UpdateCertificateDesignLayoutRequest extends FormRequest
             'show_student_name' => ['sometimes', 'boolean'],
             'show_course_title' => ['sometimes', 'boolean'],
             'show_qr' => ['sometimes', 'boolean'],
+            'show_serial' => ['sometimes', 'boolean'],
+            'serial_text' => ['nullable', 'string', 'max:120'],
         ];
 
         foreach (CertificateDesign::TEXT_ELEMENTS as $element => $limits) {

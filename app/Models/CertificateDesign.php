@@ -22,12 +22,17 @@ use Illuminate\Support\Number;
     'show_student_name',
     'show_course_title',
     'show_qr',
+    'show_serial',
     'student_name_x',
     'student_name_y',
     'student_name_size',
     'course_title_x',
     'course_title_y',
     'course_title_size',
+    'serial_x',
+    'serial_y',
+    'serial_size',
+    'serial_text',
     'uploaded_by',
 ])]
 class CertificateDesign extends Model
@@ -64,13 +69,14 @@ class CertificateDesign extends Model
      * text box in percent of the page width and height, size is the box width in percent of the
      * page width. height is the box height (percent of the page height) at the default size; it
      * grows with the width so the box (and the text inside it) scales evenly. min and max limit
-     * the width. The defaults are the positions of the built-in template.
+     * the width. Course title defaults sit just below the gold divider on the attendance template.
      *
      * @var array<string, array{x: float, y: float, size: float, height: float, min: float, max: float}>
      */
     public const TEXT_ELEMENTS = [
         'student_name' => ['x' => 24.0, 'y' => 36.6, 'size' => 52.0, 'height' => 4.6, 'min' => 15.0, 'max' => 100.0],
-        'course_title' => ['x' => 12.0, 'y' => 48.2, 'size' => 76.0, 'height' => 6.6, 'min' => 20.0, 'max' => 100.0],
+        'course_title' => ['x' => 12.0, 'y' => 56.0, 'size' => 76.0, 'height' => 6.6, 'min' => 20.0, 'max' => 100.0],
+        'serial' => ['x' => 30.0, 'y' => 91.6, 'size' => 40.0, 'height' => 3.0, 'min' => 15.0, 'max' => 100.0],
     ];
 
     /**
@@ -86,12 +92,16 @@ class CertificateDesign extends Model
             'show_student_name' => 'boolean',
             'show_course_title' => 'boolean',
             'show_qr' => 'boolean',
+            'show_serial' => 'boolean',
             'student_name_x' => 'float',
             'student_name_y' => 'float',
             'student_name_size' => 'float',
             'course_title_x' => 'float',
             'course_title_y' => 'float',
             'course_title_size' => 'float',
+            'serial_x' => 'float',
+            'serial_y' => 'float',
+            'serial_size' => 'float',
         ];
     }
 
@@ -117,7 +127,7 @@ class CertificateDesign extends Model
     /**
      * Whether the admin saved a position for one of the text elements.
      *
-     * @param  'student_name'|'course_title'  $element
+     * @param  'student_name'|'course_title'|'serial'  $element
      */
     public function hasCustomTextPosition(string $element): bool
     {
@@ -129,7 +139,7 @@ class CertificateDesign extends Model
     /**
      * The saved position of a text element, or the built-in one when none was saved.
      *
-     * @param  'student_name'|'course_title'  $element
+     * @param  'student_name'|'course_title'|'serial'  $element
      * @return array{x: float, y: float, size: float}
      */
     public function textPosition(string $element): array
@@ -150,7 +160,7 @@ class CertificateDesign extends Model
     /**
      * Which elements are drawn on certificates of this design. All of them by default.
      *
-     * @return array{student_name: bool, course_title: bool, qr: bool}
+     * @return array{student_name: bool, course_title: bool, qr: bool, serial: bool}
      */
     public function visibleElements(): array
     {
@@ -158,7 +168,18 @@ class CertificateDesign extends Model
             'student_name' => (bool) ($this->show_student_name ?? true),
             'course_title' => (bool) ($this->show_course_title ?? true),
             'qr' => (bool) ($this->show_qr ?? true),
+            'serial' => (bool) ($this->show_serial ?? true),
         ];
+    }
+
+    /**
+     * Custom serial label saved on the design, or null to use each certificate's real serial.
+     */
+    public function customSerialText(): ?string
+    {
+        $text = trim((string) ($this->serial_text ?? ''));
+
+        return $text !== '' ? $text : null;
     }
 
     /**

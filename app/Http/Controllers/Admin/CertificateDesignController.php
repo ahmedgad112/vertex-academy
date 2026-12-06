@@ -58,6 +58,8 @@ class CertificateDesignController extends Controller
                 'is_custom' => $design->hasCustomQrPosition(),
                 'student_name' => $design->textPosition('student_name'),
                 'course_title' => $design->textPosition('course_title'),
+                'serial' => $design->textPosition('serial'),
+                'serial_text' => $design->serial_text,
                 'elements' => $design->visibleElements(),
             ],
             'defaults' => [

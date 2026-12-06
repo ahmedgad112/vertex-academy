@@ -123,13 +123,20 @@ const paintCertificate = (context, template, qrImage, certificate, width, height
         });
     }
 
-    // Serial number, centered at the bottom.
-    const serialSize = LAYOUT.serial.fontSize * width;
-    context.font = font(serialSize);
-    context.fillStyle = LAYOUT.color;
-    context.letterSpacing = `${LAYOUT.serial.letterSpacing * serialSize}px`;
-    context.fillText(String(certificate.serial ?? ''), width / 2, height * LAYOUT.serial.top + serialSize * 0.57);
-    context.letterSpacing = '0px';
+    // Serial number: movable box on designs, built-in bottom center on the default template.
+    if (visible.serial) {
+        const box = resolveTextLayout('serial', certificate.serial_position);
+        const serialSize = LAYOUT.serial.fontSize * width * box.scale;
+        context.font = font(serialSize);
+        context.fillStyle = LAYOUT.color;
+        context.letterSpacing = `${LAYOUT.serial.letterSpacing * serialSize}px`;
+        context.fillText(
+            String(certificate.serial ?? ''),
+            width * (box.left + box.width / 2),
+            height * (box.top + box.height / 2),
+        );
+        context.letterSpacing = '0px';
+    }
 
     // QR code that opens the public page of the student.
     if (qrImage && visible.qr) {

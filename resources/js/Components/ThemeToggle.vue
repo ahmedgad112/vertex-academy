@@ -1,6 +1,8 @@
 <script setup>
+import { useLang } from '@/Composables/useLang';
 import { useTheme } from '@/Composables/useTheme';
 
+const { t } = useLang();
 const { isDark, toggleTheme } = useTheme();
 </script>
 
@@ -8,7 +10,7 @@ const { isDark, toggleTheme } = useTheme();
     <button
         type="button"
         class="inline-flex h-9 w-9 items-center justify-center rounded-md border border-vx-line/30 text-vx-accent transition hover:border-vx-accent hover:bg-vx-accent/10"
-        :aria-label="isDark ? 'Switch to light mode' : 'Switch to dark mode'"
+        :aria-label="isDark ? t('nav.theme.switch_light') : t('nav.theme.switch_dark')"
         @click="toggleTheme"
     >
         <svg v-if="isDark" class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">

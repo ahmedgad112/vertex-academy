@@ -264,7 +264,7 @@ class CertificateController extends Controller
             ->map(fn (Certificate $certificate) => [
                 'id' => $certificate->id,
                 'name' => $certificate->user->name,
-                'serial' => $certificate->serial,
+                'serial' => $certificate->displaySerial(),
                 'course' => $certificate->course?->title,
                 'verify_url' => $certificate->verificationUrl(),
                 'design_url' => $certificate->designUrl(),

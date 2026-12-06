@@ -181,7 +181,7 @@ const submit = () => {
                         <div class="mt-2.5 flex flex-col gap-4 sm:flex-row sm:items-center">
                             <div class="flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-xl vx-logo-tile ring-1 ring-navy/10">
                                 <img v-if="currentImage" :src="currentImage" alt="" class="h-full w-full object-contain" />
-                                <span v-else class="font-mono text-[0.65rem] text-navy-muted">No image</span>
+                                <span v-else class="font-mono text-[0.65rem] text-navy-muted">{{ t('admin.site.no_image') }}</span>
                             </div>
                             <div class="space-y-2">
                                 <input type="file" accept="image/*" class="block text-sm text-navy-muted" @change="onImageChange" />

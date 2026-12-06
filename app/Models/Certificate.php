@@ -101,7 +101,7 @@ class Certificate extends Model
      * the course title go, and which of them are shown. Everything is null on the default template,
      * where the built-in layout applies.
      *
-     * @return array{qr: array{x: float, y: float, size: float}|null, elements: array{student_name: bool, course_title: bool, qr: bool}|null, name_position: array{x: float, y: float, size: float}|null, course_position: array{x: float, y: float, size: float}|null}
+     * @return array{qr: array{x: float, y: float, size: float}|null, elements: array{student_name: bool, course_title: bool, qr: bool, serial: bool}|null, name_position: array{x: float, y: float, size: float}|null, course_position: array{x: float, y: float, size: float}|null, serial_position: array{x: float, y: float, size: float}|null}
      */
     public function designLayout(): array
     {
@@ -112,7 +112,16 @@ class Certificate extends Model
             'elements' => $design?->visibleElements(),
             'name_position' => $design?->textPosition('student_name'),
             'course_position' => $design?->textPosition('course_title'),
+            'serial_position' => $design?->textPosition('serial'),
         ];
+    }
+
+    /**
+     * Text drawn on the certificate: design custom serial text when set, otherwise the issued serial.
+     */
+    public function displaySerial(): string
+    {
+        return $this->design?->customSerialText() ?? $this->serial;
     }
 
     /**

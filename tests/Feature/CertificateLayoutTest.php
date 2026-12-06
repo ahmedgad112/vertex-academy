@@ -9,6 +9,7 @@ use App\Models\Course;
 use App\Models\StudentProfile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Tests\TestCase;
 
 class CertificateLayoutTest extends TestCase
@@ -51,19 +52,61 @@ class CertificateLayoutTest extends TestCase
         $design = CertificateDesign::factory()->create();
 
         $this->actingAs($admin)
+            ->withSession(['locale' => 'en'])
             ->get(route('admin.certificates.designs.edit', $design))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('Admin/Certificates/DesignEditor')
                 ->where('design.student_name', ['x' => 24, 'y' => 36.6, 'size' => 52])
-                ->where('design.course_title', ['x' => 12, 'y' => 48.2, 'size' => 76])
-                ->where('design.elements', ['student_name' => true, 'course_title' => true, 'qr' => true])
+                ->where('design.course_title', ['x' => 12, 'y' => 56, 'size' => 76])
+                ->where('design.serial', ['x' => 30, 'y' => 91.6, 'size' => 40])
+                ->where('design.serial_text', null)
+                ->where('design.elements', ['student_name' => true, 'course_title' => true, 'qr' => true, 'serial' => true])
                 ->where('defaults.student_name', ['x' => 24, 'y' => 36.6, 'size' => 52])
-                ->where('defaults.course_title', ['x' => 12, 'y' => 48.2, 'size' => 76])
+                ->where('defaults.course_title', ['x' => 12, 'y' => 56, 'size' => 76])
+                ->where('defaults.serial', ['x' => 30, 'y' => 91.6, 'size' => 40])
                 ->where('limits.student_name.min', 15)
                 ->where('limits.student_name.max', 100)
                 ->where('limits.course_title.min', 20)
-                ->where('limits.course_title.max', 100));
+                ->where('limits.course_title.max', 100)
+                ->where('limits.serial.min', 15)
+                ->where('limits.serial.max', 100)
+                ->where('translations', function ($translations) {
+                    $items = $translations instanceof Collection
+                        ? $translations->all()
+                        : (array) $translations;
+
+                    return ($items['certificates.creatifex.editor.element.learner_name'] ?? null) === 'Learner name'
+                        && ($items['certificates.creatifex.editor.element.student_name'] ?? null) === 'Learner name'
+                        && ($items['certificates.creatifex.editor.element.course_title'] ?? null) === 'Course title'
+                        && ($items['certificates.creatifex.editor.element.qr'] ?? null) === 'QR code'
+                        && ($items['certificates.creatifex.editor.element.serial'] ?? null) === 'Serial number';
+                }));
+    }
+
+    public function test_certificate_editor_arabic_element_labels_are_translated(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $design = CertificateDesign::factory()->create();
+
+        $this->actingAs($admin)
+            ->withSession(['locale' => 'ar'])
+            ->get(route('admin.certificates.designs.edit', $design))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Admin/Certificates/DesignEditor')
+                ->where('locale', 'ar')
+                ->where('translations', function ($translations) {
+                    $items = $translations instanceof Collection
+                        ? $translations->all()
+                        : (array) $translations;
+
+                    return ($items['certificates.creatifex.editor.element.learner_name'] ?? null) === 'اسم الدارس'
+                        && ($items['certificates.creatifex.editor.element.student_name'] ?? null) === 'اسم الدارس'
+                        && ($items['certificates.creatifex.editor.element.course_title'] ?? null) === 'عنوان الكورس'
+                        && ($items['certificates.creatifex.editor.element.serial'] ?? null) === 'الرقم التسلسلي'
+                        && ($items['certificates.creatifex.editor.element.qr'] ?? null) === 'رمز QR';
+                }));
     }
 
     public function test_a_design_without_saved_text_positions_falls_back_to_the_built_in_ones(): void
@@ -72,9 +115,12 @@ class CertificateLayoutTest extends TestCase
 
         $this->assertFalse($design->hasCustomTextPosition('student_name'));
         $this->assertFalse($design->hasCustomTextPosition('course_title'));
+        $this->assertFalse($design->hasCustomTextPosition('serial'));
         $this->assertSame(['x' => 24.0, 'y' => 36.6, 'size' => 52.0], $design->textPosition('student_name'));
-        $this->assertSame(['x' => 12.0, 'y' => 48.2, 'size' => 76.0], $design->textPosition('course_title'));
-        $this->assertSame(['student_name' => true, 'course_title' => true, 'qr' => true], $design->visibleElements());
+        $this->assertSame(['x' => 12.0, 'y' => 56.0, 'size' => 76.0], $design->textPosition('course_title'));
+        $this->assertSame(['x' => 30.0, 'y' => 91.6, 'size' => 40.0], $design->textPosition('serial'));
+        $this->assertSame(['student_name' => true, 'course_title' => true, 'qr' => true, 'serial' => true], $design->visibleElements());
+        $this->assertNull($design->customSerialText());
     }
 
     public function test_admin_saves_custom_name_and_course_positions_and_the_editor_loads_them_back(): void
@@ -121,7 +167,7 @@ class CertificateLayoutTest extends TestCase
 
         $this->assertSame(['x' => 20.0, 'y' => 20.0, 'size' => 30.0], $design->textPosition('student_name'));
         $this->assertFalse($design->hasCustomTextPosition('course_title'));
-        $this->assertSame(['x' => 12.0, 'y' => 48.2, 'size' => 76.0], $design->textPosition('course_title'));
+        $this->assertSame(['x' => 12.0, 'y' => 56.0, 'size' => 76.0], $design->textPosition('course_title'));
     }
 
     public function test_sending_a_text_element_empty_puts_it_back_to_the_built_in_position(): void
@@ -222,7 +268,7 @@ class CertificateLayoutTest extends TestCase
             ->get(route('admin.certificates.index', ['batch' => $batch->id]))
             ->assertInertia(fn ($page) => $page
                 ->where('certificates.0.name_position', ['x' => 24, 'y' => 36.6, 'size' => 52])
-                ->where('certificates.0.course_position', ['x' => 12, 'y' => 48.2, 'size' => 76]));
+                ->where('certificates.0.course_position', ['x' => 12, 'y' => 56, 'size' => 76]));
 
         $this->actingAs($admin)
             ->patch($this->updateUrl($design), $this->layout([
@@ -255,7 +301,7 @@ class CertificateLayoutTest extends TestCase
             'show_course_title' => false,
         ]);
         $student = $this->studentInBatch($batch, 'Alice Example');
-        Certificate::factory()->create([
+        Certificate::factory()->published()->create([
             'user_id' => $student->id,
             'batch_id' => $batch->id,
             'course_id' => $course->id,
@@ -267,7 +313,7 @@ class CertificateLayoutTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->where('certificate.name_position', ['x' => 18, 'y' => 28, 'size' => 44])
                 ->where('certificate.course_position', ['x' => 9, 'y' => 50, 'size' => 66])
-                ->where('certificate.elements', ['student_name' => true, 'course_title' => false, 'qr' => true]));
+                ->where('certificate.elements', ['student_name' => true, 'course_title' => false, 'qr' => true, 'serial' => true]));
 
         $this->actingAs($student)
             ->get(route('student.courses.certificate.pdf', $course))
@@ -290,16 +336,16 @@ class CertificateLayoutTest extends TestCase
         $this->assertFalse($design->show_student_name);
         $this->assertTrue($design->show_course_title);
         $this->assertFalse($design->show_qr);
-        $this->assertSame(['student_name' => false, 'course_title' => true, 'qr' => false], $design->visibleElements());
+        $this->assertSame(['student_name' => false, 'course_title' => true, 'qr' => false, 'serial' => true], $design->visibleElements());
 
         $this->actingAs($admin)
             ->get(route('admin.certificates.designs.edit', $design))
-            ->assertInertia(fn ($page) => $page->where('design.elements', ['student_name' => false, 'course_title' => true, 'qr' => false]));
+            ->assertInertia(fn ($page) => $page->where('design.elements', ['student_name' => false, 'course_title' => true, 'qr' => false, 'serial' => true]));
 
         $this->actingAs($admin)
             ->patch($this->updateUrl($design), $this->layout(['show_student_name' => true, 'show_course_title' => true, 'show_qr' => true]));
 
-        $this->assertSame(['student_name' => true, 'course_title' => true, 'qr' => true], $design->fresh()->visibleElements());
+        $this->assertSame(['student_name' => true, 'course_title' => true, 'qr' => true, 'serial' => true], $design->fresh()->visibleElements());
     }
 
     public function test_switches_left_out_of_the_request_keep_their_saved_state(): void
@@ -323,7 +369,7 @@ class CertificateLayoutTest extends TestCase
             ->patch($this->updateUrl($design), $this->layout(['show_student_name' => 'maybe', 'show_qr' => 'later']))
             ->assertSessionHasErrors(['show_student_name', 'show_qr']);
 
-        $this->assertSame(['student_name' => true, 'course_title' => true, 'qr' => true], $design->fresh()->visibleElements());
+        $this->assertSame(['student_name' => true, 'course_title' => true, 'qr' => true, 'serial' => true], $design->fresh()->visibleElements());
     }
 
     public function test_hidden_elements_are_passed_to_every_certificate_so_they_are_not_drawn(): void
@@ -341,7 +387,7 @@ class CertificateLayoutTest extends TestCase
             ->get(route('admin.certificates.index', ['batch' => $batch->id]))
             ->assertInertia(fn ($page) => $page
                 ->has('certificates', 2, fn ($certificate) => $certificate
-                    ->where('elements', ['student_name' => false, 'course_title' => true, 'qr' => false])
+                    ->where('elements', ['student_name' => false, 'course_title' => true, 'qr' => false, 'serial' => true])
                     ->etc()));
 
         $this->actingAs($admin)
@@ -351,6 +397,7 @@ class CertificateLayoutTest extends TestCase
                     ->where('elements.student_name', false)
                     ->where('elements.qr', false)
                     ->where('elements.course_title', true)
+                    ->where('elements.serial', true)
                     ->etc()));
     }
 
@@ -382,14 +429,73 @@ class CertificateLayoutTest extends TestCase
         $course = Course::factory()->free()->create();
         $batch = Batch::createNext($course->id);
         $student = $this->studentInBatch($batch, 'Alice Example');
-        Certificate::factory()->create(['user_id' => $student->id, 'batch_id' => $batch->id, 'course_id' => $course->id]);
+        Certificate::factory()->published()->create(['user_id' => $student->id, 'batch_id' => $batch->id, 'course_id' => $course->id]);
 
         $this->actingAs($student)
             ->get(route('student.courses.certificate', $course))
             ->assertInertia(fn ($page) => $page
                 ->where('certificate.elements', null)
                 ->where('certificate.name_position', null)
-                ->where('certificate.course_position', null));
+                ->where('certificate.course_position', null)
+                ->where('certificate.serial_position', null));
+    }
+
+    public function test_admin_can_move_the_serial_number_and_save_custom_serial_text(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $design = CertificateDesign::factory()->create();
+
+        $this->actingAs($admin)
+            ->patch($this->updateUrl($design), $this->layout([
+                'serial_x' => 20,
+                'serial_y' => 70,
+                'serial_size' => 50,
+                'serial_text' => 'VIA-CUSTOM-42',
+                'show_serial' => true,
+            ]))
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+
+        $design->refresh();
+
+        $this->assertTrue($design->hasCustomTextPosition('serial'));
+        $this->assertSame(['x' => 20.0, 'y' => 70.0, 'size' => 50.0], $design->textPosition('serial'));
+        $this->assertSame('VIA-CUSTOM-42', $design->serial_text);
+        $this->assertSame('VIA-CUSTOM-42', $design->customSerialText());
+
+        $this->actingAs($admin)
+            ->get(route('admin.certificates.designs.edit', $design))
+            ->assertInertia(fn ($page) => $page
+                ->where('design.serial', ['x' => 20, 'y' => 70, 'size' => 50])
+                ->where('design.serial_text', 'VIA-CUSTOM-42')
+                ->where('design.elements.serial', true));
+    }
+
+    public function test_custom_serial_text_and_position_are_used_on_generated_certificates(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $course = Course::factory()->free()->create();
+        $batch = Batch::createNext($course->id);
+        $design = CertificateDesign::factory()->create([
+            'serial_x' => 15,
+            'serial_y' => 80,
+            'serial_size' => 45,
+            'serial_text' => 'ACADEMY-SN-001',
+        ]);
+        $this->studentInBatch($batch, 'Alice Example');
+
+        $this->actingAs($admin)->post(route('admin.certificates.generate'), ['batch_id' => $batch->id, 'design_id' => $design->id]);
+
+        $certificate = Certificate::query()->where('batch_id', $batch->id)->firstOrFail();
+
+        $this->assertSame('ACADEMY-SN-001', $certificate->displaySerial());
+        $this->assertNotSame('ACADEMY-SN-001', $certificate->serial);
+
+        $this->actingAs($admin)
+            ->get(route('admin.certificates.index', ['batch' => $batch->id]))
+            ->assertInertia(fn ($page) => $page
+                ->where('certificates.0.serial', 'ACADEMY-SN-001')
+                ->where('certificates.0.serial_position', ['x' => 15, 'y' => 80, 'size' => 45]));
     }
 
     public function test_students_cannot_save_a_layout(): void

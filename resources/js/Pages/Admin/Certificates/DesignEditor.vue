@@ -5,10 +5,18 @@ import AppButton from '@/Components/AppButton.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import { useAdminLinks } from '@/Composables/useAdminLinks';
+import { CERTIFICATE_LAYOUT, resolveTextLayout } from '@/Composables/certificateLayout';
 import { certificateQrDataUrl } from '@/Composables/useCertificateQr';
 import { useLang } from '@/Composables/useLang';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+
+/** Maps editor element ids to certificateLayout.js text keys. */
+const TEXT_LAYOUT_KEYS = {
+    student_name: 'name',
+    course_title: 'course',
+    serial: 'serial',
+};
 
 const props = defineProps({
     design: Object,
@@ -26,8 +34,20 @@ const { t } = useLang();
  * (`qr_x`, `student_name_size`, ...) and an on/off switch (`show_qr`, ...). The size is the width
  * of the element as a share of the page width.
  */
-const ELEMENTS = ['student_name', 'course_title', 'qr'];
-const SWITCHES = { student_name: 'show_student_name', course_title: 'show_course_title', qr: 'show_qr' };
+const ELEMENTS = ['student_name', 'course_title', 'serial', 'qr'];
+const SWITCHES = {
+    student_name: 'show_student_name',
+    course_title: 'show_course_title',
+    serial: 'show_serial',
+    qr: 'show_qr',
+};
+/** Form/API still use student_name; locale keys use learner_name after the learners rename. */
+const ELEMENT_LABEL_KEYS = {
+    student_name: 'learner_name',
+    course_title: 'course_title',
+    serial: 'serial',
+    qr: 'qr',
+};
 
 const form = useForm({
     qr_x: props.design.qr.x,
@@ -39,8 +59,13 @@ const form = useForm({
     course_title_x: props.design.course_title.x,
     course_title_y: props.design.course_title.y,
     course_title_size: props.design.course_title.size,
+    serial_x: props.design.serial.x,
+    serial_y: props.design.serial.y,
+    serial_size: props.design.serial.size,
+    serial_text: props.design.serial_text || '',
     show_student_name: props.design.elements.student_name,
     show_course_title: props.design.elements.course_title,
+    show_serial: props.design.elements.serial,
     show_qr: props.design.elements.qr,
 });
 
@@ -57,7 +82,18 @@ const round = (value) => Math.round(value * 100) / 100;
 const clamp = (value, min, max) => Math.min(Math.max(value, min), Math.max(min, max));
 const show = (value) => Number(value).toFixed(1);
 
-const labelOf = (element) => t(`certificates.creatifex.editor.element.${element}`);
+const labelOf = (element) => {
+    const key = ELEMENT_LABEL_KEYS[element] ?? element;
+    const primary = t(`certificates.creatifex.editor.element.${key}`);
+    if (primary !== `certificates.creatifex.editor.element.${key}`) {
+        return primary;
+    }
+
+    // Fall back if an older build still requests student_name / serial aliases.
+    const fallback = t(`certificates.creatifex.editor.element.${element}`);
+
+    return fallback !== `certificates.creatifex.editor.element.${element}` ? fallback : key;
+};
 const keyOf = (element, field) => `${element}_${field}`;
 const isShown = (element) => form[SWITCHES[element]];
 
@@ -179,28 +215,85 @@ const save = () => {
     });
 };
 
-const boxOf = (element) => ({
-    left: `${form[keyOf(element, 'x')]}%`,
-    top: `${form[keyOf(element, 'y')]}%`,
-    width: `${form[keyOf(element, 'size')]}%`,
-    height: `${form[keyOf(element, 'size')] * props.limits[element].heightRatio}%`,
+const positionOf = (element) => ({
+    x: Number(form[keyOf(element, 'x')]) || 0,
+    y: Number(form[keyOf(element, 'y')]) || 0,
+    size: Number(form[keyOf(element, 'size')]) || 0,
 });
 
-const positionOf = (element) => ({
-    x: form[keyOf(element, 'x')],
-    y: form[keyOf(element, 'y')],
-    size: form[keyOf(element, 'size')],
-});
+/**
+ * Drag handles must use the same box math as CertificateSheet / PDF, or the gold frame drifts
+ * away from the rendered text (especially near the bottom for the serial number).
+ */
+const boxOf = (element) => {
+    if (element === 'qr') {
+        const size = Number(form.qr_size) || 0;
+        const heightRatio = props.limits?.qr?.heightRatio ?? CERTIFICATE_LAYOUT.qr.size;
+
+        return {
+            left: `${Number(form.qr_x) || 0}%`,
+            top: `${Number(form.qr_y) || 0}%`,
+            width: `${size}%`,
+            height: `${size * heightRatio}%`,
+        };
+    }
+
+    const layout = resolveTextLayout(TEXT_LAYOUT_KEYS[element], positionOf(element));
+
+    return {
+        left: `${layout.left * 100}%`,
+        top: `${layout.top * 100}%`,
+        width: `${layout.width * 100}%`,
+        height: `${layout.height * 100}%`,
+    };
+};
 
 const namePosition = computed(() => positionOf('student_name'));
 const coursePosition = computed(() => positionOf('course_title'));
+const serialPosition = computed(() => positionOf('serial'));
+const previewSerial = computed(() => {
+    const custom = String(form.serial_text || '').trim();
+
+    return custom !== '' ? custom : 'VIA-2026-0001';
+});
+
+/** Sample copy shown inside each drag handle — never a raw i18n/element key. */
+const previewTextOf = (element) => {
+    if (element === 'student_name') {
+        return 'SAMPLE LEARNER';
+    }
+
+    if (element === 'course_title') {
+        return 'COURSE TITLE SAMPLE';
+    }
+
+    if (element === 'serial') {
+        return previewSerial.value;
+    }
+
+    return '';
+};
+
+const previewTextStyle = (element) => {
+    const layout = resolveTextLayout(TEXT_LAYOUT_KEYS[element], positionOf(element));
+    const base = CERTIFICATE_LAYOUT[TEXT_LAYOUT_KEYS[element]];
+    const fontSize = (base.fontSize ?? 0.016) * 100 * layout.scale;
+
+    return {
+        fontSize: `${fontSize.toFixed(3)}cqw`,
+        letterSpacing: element === 'serial' ? `${CERTIFICATE_LAYOUT.serial.letterSpacing}em` : undefined,
+        color: element === 'course_title' ? CERTIFICATE_LAYOUT.course.color : CERTIFICATE_LAYOUT.color,
+    };
+};
 
 /**
- * The QR code is drawn by the editor itself (so it can be dragged), the sheet only draws the text.
+ * Text is drawn inside the drag handles so each gold frame shows the right sample.
+ * The sheet only provides the background design; QR is drawn on the handle.
  */
 const sheetElements = computed(() => ({
-    student_name: form.show_student_name,
-    course_title: form.show_course_title,
+    student_name: false,
+    course_title: false,
+    serial: false,
     qr: false,
 }));
 
@@ -208,12 +301,12 @@ const fieldClass = 'mt-1 block w-full rounded-md border-gray-300 shadow-sm focus
 </script>
 
 <template>
-    <Head :title="`${design.name} · Creatifex`" />
+    <Head :title="`${design.name} · ${t('certificates.creatifex.editor.title')}`" />
 
     <PortalLayout portal="admin" :title="t('portal.admin')" :links="links">
         <template #header>
-            <div>
-                <Link :href="route('admin.certificates.index')" class="text-xs font-semibold uppercase tracking-[0.2em] text-gold-muted">
+            <div class="text-start">
+                <Link :href="route('admin.certificates.index')" class="text-xs font-semibold uppercase tracking-[0.2em] text-gold-muted rtl:tracking-normal">
                     <span aria-hidden="true" class="inline-block rtl:rotate-180">←</span>
                     {{ t('certificates.creatifex.editor.back') }}
                 </Link>
@@ -223,22 +316,27 @@ const fieldClass = 'mt-1 block w-full rounded-md border-gray-300 shadow-sm focus
         </template>
 
         <div class="space-y-6 px-4 py-8 sm:px-6 lg:px-8">
-            <div v-if="page.props.flash?.success" class="max-w-5xl border border-teal/30 bg-teal-mist px-4 py-3 text-sm text-teal-dark">
+            <div v-if="page.props.flash?.success" class="max-w-5xl rounded-xl border border-teal/30 bg-teal-mist px-4 py-3 text-sm text-teal-dark">
                 {{ page.props.flash.success }}
             </div>
 
-            <p class="max-w-5xl text-sm text-gray-600">{{ t('certificates.creatifex.editor.hint') }}</p>
+            <p class="max-w-5xl text-start text-sm text-navy-muted">{{ t('certificates.creatifex.editor.hint') }}</p>
 
-            <div class="grid max-w-6xl gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
-                <div ref="stage" class="relative select-none shadow-md ring-1 ring-navy/10" dir="ltr">
+            <div class="grid max-w-6xl gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+                <div
+                    ref="stage"
+                    class="relative select-none overflow-hidden rounded-xl shadow-md ring-1 ring-navy/10 [container-type:inline-size]"
+                    dir="ltr"
+                >
                     <CertificateSheet
-                        name="Learner Name"
-                        serial="VIA-2026-0001"
-                        course="Course title"
+                        name="SAMPLE LEARNER"
+                        :serial="previewSerial"
+                        course="COURSE TITLE SAMPLE"
                         :design-url="design.url"
                         :elements="sheetElements"
                         :name-position="namePosition"
                         :course-position="coursePosition"
+                        :serial-position="serialPosition"
                         :show-qr="false"
                     />
 
@@ -249,7 +347,7 @@ const fieldClass = 'mt-1 block w-full rounded-md border-gray-300 shadow-sm focus
                         :class="[
                             selected === element ? 'z-30 outline-2' : element === 'qr' ? 'z-20 outline-1 outline-dashed' : 'z-10 outline-1 outline-dashed',
                             dragging && selected === element ? 'cursor-grabbing' : 'cursor-grab',
-                            isShown(element) ? '' : 'opacity-50',
+                            isShown(element) ? '' : 'opacity-40',
                             element !== 'qr' && selected === element ? 'bg-gold/10' : '',
                         ]"
                         :style="boxOf(element)"
@@ -262,9 +360,17 @@ const fieldClass = 'mt-1 block w-full rounded-md border-gray-300 shadow-sm focus
                     >
                         <img v-if="element === 'qr' && qrSrc" :src="qrSrc" alt="" draggable="false" class="pointer-events-none block h-full w-full" />
 
+                        <div
+                            v-else
+                            class="pointer-events-none flex h-full w-full items-center justify-center overflow-hidden px-1 text-center font-serif font-bold uppercase leading-tight"
+                            :style="previewTextStyle(element)"
+                        >
+                            {{ previewTextOf(element) }}
+                        </div>
+
                         <span
                             v-if="selected === element || !isShown(element)"
-                            class="pointer-events-none absolute -top-5 start-0 whitespace-nowrap bg-navy px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-gold"
+                            class="pointer-events-none absolute -top-5 start-0 z-10 whitespace-nowrap bg-navy px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-gold"
                         >
                             {{ labelOf(element) }}<template v-if="!isShown(element)"> · {{ t('certificates.creatifex.editor.hidden') }}</template>
                         </span>
@@ -317,7 +423,22 @@ const fieldClass = 'mt-1 block w-full rounded-md border-gray-300 shadow-sm focus
                     </div>
 
                     <div class="space-y-4 border-t border-navy/10 pt-4">
-                        <p class="text-sm font-semibold text-navy">{{ labelOf(selected) }}</p>
+                        <p class="truncate text-sm font-semibold text-navy">{{ labelOf(selected) }}</p>
+
+                        <div v-if="selected === 'serial'" class="text-sm">
+                            <InputLabel for="serial_text" :value="t('certificates.creatifex.editor.serial_text')" />
+                            <input
+                                id="serial_text"
+                                v-model="form.serial_text"
+                                type="text"
+                                maxlength="120"
+                                dir="ltr"
+                                :class="fieldClass"
+                                :placeholder="t('certificates.creatifex.editor.serial_text_ph')"
+                            />
+                            <p class="mt-1 text-xs text-navy-muted">{{ t('certificates.creatifex.editor.serial_text_hint') }}</p>
+                            <InputError class="mt-1" :message="form.errors.serial_text" />
+                        </div>
 
                         <div class="grid grid-cols-2 gap-3 text-sm">
                             <div>

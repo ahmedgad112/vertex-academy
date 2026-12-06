@@ -120,6 +120,15 @@ class ArabicPagesTranslationTest extends TestCase
             ['route' => 'graduates.index', 'params' => [], 'keys' => [
                 'graduates.title',
             ]],
+            ['route' => 'admin.certificates.index', 'params' => [], 'keys' => [
+                'certificates.head',
+                'certificates.creatifex.editor.title',
+                'certificates.creatifex.editor.element.learner_name',
+                'auth.confirm.title',
+                'auth.reset.title',
+                'auth.verify.title',
+                'certificates.pdf_failed',
+            ]],
         ];
 
         foreach ($pages as $page) {
