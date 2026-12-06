@@ -31,16 +31,71 @@ const form = reactive({
 
 const markPaidEnrollment = ref(null);
 const revokePaidEnrollment = ref(null);
+const markPaidBulkMode = ref(false);
+const revokePaidBulkMode = ref(false);
+const selectedIds = ref([]);
 
 const markPaidForm = useForm({
     amount: '',
     paid_at: '',
     payment_reference: '',
+    enrollment_ids: [],
 });
 
 const revokePaidForm = useForm({
     note: '',
+    enrollment_ids: [],
 });
+
+const visibleEnrollments = computed(() => props.selectedCourse?.enrollments || []);
+const unpaidEnrollments = computed(() => visibleEnrollments.value.filter((row) => row.can_mark_paid));
+const paidEnrollments = computed(() => visibleEnrollments.value.filter((row) => row.can_revoke_paid));
+const selectedUnpaidIds = computed(() =>
+    selectedIds.value.filter((id) => unpaidEnrollments.value.some((row) => row.id === id)),
+);
+const selectedPaidIds = computed(() =>
+    selectedIds.value.filter((id) => paidEnrollments.value.some((row) => row.id === id)),
+);
+const allUnpaidSelected = computed(
+    () => unpaidEnrollments.value.length > 0
+        && unpaidEnrollments.value.every((row) => selectedIds.value.includes(row.id)),
+);
+
+watch(
+    () => props.selectedCourse?.id,
+    () => {
+        selectedIds.value = [];
+    },
+);
+
+const toggleSelected = (enrollmentId) => {
+    if (selectedIds.value.includes(enrollmentId)) {
+        selectedIds.value = selectedIds.value.filter((id) => id !== enrollmentId);
+        return;
+    }
+
+    selectedIds.value = [...selectedIds.value, enrollmentId];
+};
+
+const toggleSelectAllUnpaid = () => {
+    if (allUnpaidSelected.value) {
+        const unpaidIds = new Set(unpaidEnrollments.value.map((row) => row.id));
+        selectedIds.value = selectedIds.value.filter((id) => !unpaidIds.has(id));
+        return;
+    }
+
+    const merged = new Set([...selectedIds.value, ...unpaidEnrollments.value.map((row) => row.id)]);
+    selectedIds.value = [...merged];
+};
+
+const selectAllPaid = () => {
+    const merged = new Set([...selectedIds.value, ...paidEnrollments.value.map((row) => row.id)]);
+    selectedIds.value = [...merged];
+};
+
+const clearSelection = () => {
+    selectedIds.value = [];
+};
 
 let searchTimer = null;
 
@@ -108,21 +163,60 @@ watch(
 
 const openMarkPaid = (enrollment) => {
     revokePaidEnrollment.value = null;
+    revokePaidBulkMode.value = false;
+    markPaidBulkMode.value = false;
     markPaidEnrollment.value = enrollment;
     markPaidForm.amount = enrollment.suggested_amount ?? '';
     markPaidForm.paid_at = new Date().toISOString().slice(0, 16);
     markPaidForm.payment_reference = '';
+    markPaidForm.enrollment_ids = [];
+    markPaidForm.clearErrors();
+};
+
+const openBulkMarkPaid = () => {
+    const ids = selectedUnpaidIds.value;
+
+    if (!ids.length || !props.selectedCourse) {
+        return;
+    }
+
+    revokePaidEnrollment.value = null;
+    revokePaidBulkMode.value = false;
+    markPaidBulkMode.value = true;
+    markPaidEnrollment.value = {
+        student_name: t('admin.finances.bulk.selected_count', { count: ids.length }),
+        course_name: props.selectedCourse.title,
+        suggested_amount: props.selectedCourse.price_cents
+            ? Number(props.selectedCourse.price_cents) / 100
+            : '',
+    };
+    markPaidForm.amount = markPaidEnrollment.value.suggested_amount ?? '';
+    markPaidForm.paid_at = new Date().toISOString().slice(0, 16);
+    markPaidForm.payment_reference = '';
+    markPaidForm.enrollment_ids = ids;
     markPaidForm.clearErrors();
 };
 
 const closeMarkPaid = () => {
     markPaidEnrollment.value = null;
+    markPaidBulkMode.value = false;
     markPaidForm.reset();
     markPaidForm.clearErrors();
 };
 
 const submitMarkPaid = () => {
     if (!markPaidEnrollment.value) {
+        return;
+    }
+
+    if (markPaidBulkMode.value && props.selectedCourse) {
+        markPaidForm.post(route('admin.enrollments.mark-paid-bulk', props.selectedCourse.id), {
+            preserveScroll: true,
+            onSuccess: () => {
+                clearSelection();
+                closeMarkPaid();
+            },
+        });
         return;
     }
 
@@ -134,19 +228,53 @@ const submitMarkPaid = () => {
 
 const openRevokePaid = (enrollment) => {
     markPaidEnrollment.value = null;
+    markPaidBulkMode.value = false;
+    revokePaidBulkMode.value = false;
     revokePaidEnrollment.value = enrollment;
     revokePaidForm.note = '';
+    revokePaidForm.enrollment_ids = [];
+    revokePaidForm.clearErrors();
+};
+
+const openBulkRevokePaid = () => {
+    const ids = selectedPaidIds.value;
+
+    if (!ids.length || !props.selectedCourse) {
+        return;
+    }
+
+    markPaidEnrollment.value = null;
+    markPaidBulkMode.value = false;
+    revokePaidBulkMode.value = true;
+    revokePaidEnrollment.value = {
+        student_name: t('admin.finances.bulk.selected_count', { count: ids.length }),
+        course_name: props.selectedCourse.title,
+    };
+    revokePaidForm.note = '';
+    revokePaidForm.enrollment_ids = ids;
     revokePaidForm.clearErrors();
 };
 
 const closeRevokePaid = () => {
     revokePaidEnrollment.value = null;
+    revokePaidBulkMode.value = false;
     revokePaidForm.reset();
     revokePaidForm.clearErrors();
 };
 
 const submitRevokePaid = () => {
     if (!revokePaidEnrollment.value) {
+        return;
+    }
+
+    if (revokePaidBulkMode.value && props.selectedCourse) {
+        revokePaidForm.post(route('admin.enrollments.revoke-paid-bulk', props.selectedCourse.id), {
+            preserveScroll: true,
+            onSuccess: () => {
+                clearSelection();
+                closeRevokePaid();
+            },
+        });
         return;
     }
 
@@ -354,6 +482,59 @@ const submitRevokePaid = () => {
                         </div>
                     </div>
 
+                    <div
+                        v-if="(selectedCourse.enrollments || []).length"
+                        class="flex flex-wrap items-center gap-2 border-b border-navy/8 px-5 py-3 sm:px-6"
+                    >
+                        <label class="inline-flex items-center gap-2 text-sm text-navy">
+                            <input
+                                type="checkbox"
+                                class="rounded border-navy/20 text-teal focus:ring-teal/30"
+                                :checked="allUnpaidSelected"
+                                :disabled="!unpaidEnrollments.length"
+                                @change="toggleSelectAllUnpaid"
+                            />
+                            <span>{{ t('admin.finances.bulk.select_unpaid') }}</span>
+                        </label>
+                        <AppButton
+                            v-if="paidEnrollments.length"
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            @click="selectAllPaid"
+                        >
+                            {{ t('admin.finances.bulk.select_paid') }}
+                        </AppButton>
+                        <AppButton
+                            v-if="selectedIds.length"
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            @click="clearSelection"
+                        >
+                            {{ t('admin.finances.bulk.clear') }}
+                        </AppButton>
+                        <div class="ms-auto flex flex-wrap gap-2">
+                            <AppButton
+                                type="button"
+                                size="sm"
+                                :disabled="!selectedUnpaidIds.length"
+                                @click="openBulkMarkPaid"
+                            >
+                                {{ t('admin.finances.bulk.mark_action') }}
+                            </AppButton>
+                            <AppButton
+                                type="button"
+                                variant="danger"
+                                size="sm"
+                                :disabled="!selectedPaidIds.length"
+                                @click="openBulkRevokePaid"
+                            >
+                                {{ t('admin.finances.bulk.revoke_action') }}
+                            </AppButton>
+                        </div>
+                    </div>
+
                     <div v-if="!(selectedCourse.enrollments || []).length" class="px-5 py-10 text-sm text-navy-muted sm:px-6">
                         {{ t('admin.finances.course_empty') }}
                     </div>
@@ -362,6 +543,9 @@ const submitRevokePaid = () => {
                         <table class="min-w-full text-start text-sm">
                             <thead class="border-b border-navy/10 bg-ivory/90">
                                 <tr>
+                                    <th class="px-5 py-3.5 text-start text-xs font-semibold uppercase tracking-[0.12em] text-navy-muted">
+                                        {{ t('admin.finances.bulk.select') }}
+                                    </th>
                                     <th class="px-5 py-3.5 text-start text-xs font-semibold uppercase tracking-[0.12em] text-navy-muted">
                                         {{ t('admin.finances.col.learner') }}
                                     </th>
@@ -391,6 +575,15 @@ const submitRevokePaid = () => {
                                     :key="enrollment.id"
                                     class="transition hover:bg-teal-mist/30"
                                 >
+                                    <td class="px-5 py-4 text-start">
+                                        <input
+                                            type="checkbox"
+                                            class="rounded border-navy/20 text-teal focus:ring-teal/30"
+                                            :checked="selectedIds.includes(enrollment.id)"
+                                            :disabled="!enrollment.can_mark_paid && !enrollment.can_revoke_paid"
+                                            @change="toggleSelected(enrollment.id)"
+                                        />
+                                    </td>
                                     <td class="px-5 py-4 text-start">
                                         <p class="font-medium text-navy">{{ enrollment.student_name }}</p>
                                         <p class="mt-0.5 text-xs text-navy-muted">
@@ -459,7 +652,9 @@ const submitRevokePaid = () => {
         <Modal :show="!!markPaidEnrollment" max-width="lg" @close="closeMarkPaid">
             <form class="space-y-5 p-6" @submit.prevent="submitMarkPaid">
                 <div>
-                    <h2 class="font-display text-xl font-semibold text-navy">{{ t('admin.finances.mark_paid.title') }}</h2>
+                    <h2 class="font-display text-xl font-semibold text-navy">
+                        {{ markPaidBulkMode ? t('admin.finances.bulk.mark_title') : t('admin.finances.mark_paid.title') }}
+                    </h2>
                     <p v-if="markPaidEnrollment" class="mt-1 text-sm text-navy-muted">
                         {{ markPaidEnrollment.student_name }} · {{ markPaidEnrollment.course_name }}
                     </p>
@@ -515,7 +710,9 @@ const submitRevokePaid = () => {
         <Modal :show="!!revokePaidEnrollment" max-width="lg" @close="closeRevokePaid">
             <form class="space-y-5 p-6" @submit.prevent="submitRevokePaid">
                 <div>
-                    <h2 class="font-display text-xl font-semibold text-navy">{{ t('admin.finances.revoke_paid.title') }}</h2>
+                    <h2 class="font-display text-xl font-semibold text-navy">
+                        {{ revokePaidBulkMode ? t('admin.finances.bulk.revoke_title') : t('admin.finances.revoke_paid.title') }}
+                    </h2>
                     <p v-if="revokePaidEnrollment" class="mt-1 text-sm text-navy-muted">
                         {{ revokePaidEnrollment.student_name }} · {{ revokePaidEnrollment.course_name }}
                     </p>

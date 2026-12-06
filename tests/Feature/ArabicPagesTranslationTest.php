@@ -65,10 +65,11 @@ class ArabicPagesTranslationTest extends TestCase
 
         $pages = [
             ['route' => 'admin.dashboard', 'params' => [], 'keys' => [
-                'admin.dashboard.title',
-                'admin.dashboard.learners',
-                'admin.dashboard.recent_courses',
-                'portal.activity_logs',
+                'admin.overview.title',
+                'admin.overview.stats.learners',
+                'admin.overview.flow_title',
+                'admin.overview.activity_title',
+                'portal.overview',
             ]],
             ['route' => 'admin.courses.index', 'params' => [], 'keys' => [
                 'admin.courses.catalog',

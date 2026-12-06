@@ -319,4 +319,92 @@ class FinanceOrdersPageTest extends TestCase
             ])
             ->assertSessionHasErrors('note');
     }
+
+    public function test_admin_can_bulk_mark_and_bulk_revoke_course_enrollments(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $course = Course::factory()->paid()->create([
+            'title' => 'Bulk Pay Course',
+            'price_cents' => 20000,
+        ]);
+
+        $first = Enrollment::factory()->create([
+            'user_id' => User::factory()->student()->create(['name' => 'Bulk One'])->id,
+            'course_id' => $course->id,
+            'status' => EnrollmentStatus::Completed,
+            'amount_paid_cents' => 0,
+            'paid_at' => null,
+        ]);
+        $second = Enrollment::factory()->create([
+            'user_id' => User::factory()->student()->create(['name' => 'Bulk Two'])->id,
+            'course_id' => $course->id,
+            'status' => EnrollmentStatus::Completed,
+            'amount_paid_cents' => 0,
+            'paid_at' => null,
+        ]);
+        $alreadyPaid = Enrollment::factory()->paid(20000)->create([
+            'user_id' => User::factory()->student()->create(['name' => 'Already Paid'])->id,
+            'course_id' => $course->id,
+        ]);
+
+        $this->actingAs($admin)
+            ->post(route('admin.enrollments.mark-paid-bulk', $course), [
+                'enrollment_ids' => [$first->id, $second->id, $alreadyPaid->id],
+                'amount' => 200,
+                'paid_at' => '2026-12-02 09:00:00',
+                'payment_reference' => 'BULK-REF',
+            ])
+            ->assertRedirect();
+
+        $first->refresh();
+        $second->refresh();
+        $alreadyPaid->refresh();
+
+        $this->assertSame(20000, $first->amount_paid_cents);
+        $this->assertSame(20000, $second->amount_paid_cents);
+        $this->assertSame('BULK-REF', $first->payment_reference);
+        $this->assertSame('BULK-REF', $second->payment_reference);
+        $this->assertNotNull($first->paid_at);
+        $this->assertNotNull($second->paid_at);
+
+        $this->assertSame(
+            2,
+            ActivityLog::query()
+                ->where('action', ActivityAction::EnrollmentPaymentMarked->value)
+                ->whereIn('target_key', [(string) $first->id, (string) $second->id])
+                ->count(),
+        );
+
+        $this->actingAs($admin)
+            ->post(route('admin.enrollments.revoke-paid-bulk', $course), [
+                'enrollment_ids' => [$first->id, $second->id],
+                'note' => 'bulk refund',
+            ])
+            ->assertRedirect();
+
+        $first->refresh();
+        $second->refresh();
+
+        $this->assertSame(0, $first->amount_paid_cents);
+        $this->assertSame(0, $second->amount_paid_cents);
+        $this->assertNull($first->paid_at);
+        $this->assertNull($second->paid_at);
+        $this->assertSame('bulk refund', $first->payment_revocation_note);
+        $this->assertSame('bulk refund', $second->payment_revocation_note);
+
+        $this->assertSame(
+            2,
+            ActivityLog::query()
+                ->where('action', ActivityAction::EnrollmentPaymentRevoked->value)
+                ->whereIn('target_key', [(string) $first->id, (string) $second->id])
+                ->count(),
+        );
+
+        $this->actingAs($admin)
+            ->post(route('admin.enrollments.revoke-paid-bulk', $course), [
+                'enrollment_ids' => [$first->id],
+                'note' => '',
+            ])
+            ->assertSessionHasErrors('note');
+    }
 }

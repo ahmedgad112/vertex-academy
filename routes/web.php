@@ -169,6 +169,10 @@ Route::middleware('auth')->group(function () {
                 ->name('enrollments.mark-paid');
             Route::post('/enrollments/{enrollment}/revoke-paid', [AdminFinanceController::class, 'revokePaid'])
                 ->name('enrollments.revoke-paid');
+            Route::post('/courses/{course}/enrollments/mark-paid-bulk', [AdminFinanceController::class, 'markPaidBulk'])
+                ->name('enrollments.mark-paid-bulk');
+            Route::post('/courses/{course}/enrollments/revoke-paid-bulk', [AdminFinanceController::class, 'revokePaidBulk'])
+                ->name('enrollments.revoke-paid-bulk');
 
             Route::middleware('permission:view_users')->group(function () {
                 Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');

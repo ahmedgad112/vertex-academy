@@ -7,14 +7,18 @@ use App\Actions\Enrollments\RevokeEnrollmentPayment;
 use App\Enums\EnrollmentStatus;
 use App\Enums\Permission;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\BulkMarkEnrollmentsAsPaidRequest;
+use App\Http\Requests\Admin\BulkRevokeEnrollmentPaymentsRequest;
 use App\Http\Requests\Admin\MarkEnrollmentAsPaidRequest;
 use App\Http\Requests\Admin\RevokeEnrollmentPaymentRequest;
+use App\Models\Course;
 use App\Models\Enrollment;
 use App\Support\FinanceOrdersPresenter;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -98,5 +102,95 @@ class FinanceController extends Controller
         );
 
         return back()->with('success', __('admin.finances.revoke_paid.flash'));
+    }
+
+    public function markPaidBulk(
+        BulkMarkEnrollmentsAsPaidRequest $request,
+        Course $course,
+        MarkEnrollmentAsPaid $markPaid,
+    ): RedirectResponse {
+        $paidAt = $request->filled('paid_at')
+            ? Carbon::parse((string) $request->input('paid_at'), config('app.timezone'))
+            : null;
+
+        $enrollments = Enrollment::query()
+            ->where('course_id', $course->id)
+            ->whereIn('id', $request->enrollmentIds())
+            ->with(['course', 'user'])
+            ->orderBy('id')
+            ->get();
+
+        if ($enrollments->isEmpty()) {
+            throw ValidationException::withMessages([
+                'enrollment_ids' => __('admin.finances.bulk.none_selected'),
+            ]);
+        }
+
+        $marked = 0;
+
+        foreach ($enrollments as $enrollment) {
+            try {
+                $markPaid->handle(
+                    $enrollment,
+                    $request->amountPaidCents(),
+                    $paidAt,
+                    $request->validated('payment_reference'),
+                    $request->user(),
+                );
+                $marked++;
+            } catch (ValidationException) {
+                continue;
+            }
+        }
+
+        if ($marked === 0) {
+            throw ValidationException::withMessages([
+                'enrollment_ids' => __('admin.finances.bulk.mark_none'),
+            ]);
+        }
+
+        return back()->with('success', __('admin.finances.bulk.mark_flash', ['count' => $marked]));
+    }
+
+    public function revokePaidBulk(
+        BulkRevokeEnrollmentPaymentsRequest $request,
+        Course $course,
+        RevokeEnrollmentPayment $revokePaid,
+    ): RedirectResponse {
+        $enrollments = Enrollment::query()
+            ->where('course_id', $course->id)
+            ->whereIn('id', $request->enrollmentIds())
+            ->with(['course', 'user'])
+            ->orderBy('id')
+            ->get();
+
+        if ($enrollments->isEmpty()) {
+            throw ValidationException::withMessages([
+                'enrollment_ids' => __('admin.finances.bulk.none_selected'),
+            ]);
+        }
+
+        $revoked = 0;
+
+        foreach ($enrollments as $enrollment) {
+            try {
+                $revokePaid->handle(
+                    $enrollment,
+                    $request->note(),
+                    $request->user(),
+                );
+                $revoked++;
+            } catch (ValidationException) {
+                continue;
+            }
+        }
+
+        if ($revoked === 0) {
+            throw ValidationException::withMessages([
+                'enrollment_ids' => __('admin.finances.bulk.revoke_none'),
+            ]);
+        }
+
+        return back()->with('success', __('admin.finances.bulk.revoke_flash', ['count' => $revoked]));
     }
 }
