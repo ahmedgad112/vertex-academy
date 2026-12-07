@@ -202,7 +202,7 @@ class CertificateController extends Controller
     protected function courseOptions(): array
     {
         return Course::query()
-            ->whereIn('id', Batch::query()->whereNotNull('course_id')->select('course_id'))
+            ->whereHas('batches')
             ->orderBy('title')
             ->get(['id', 'title'])
             ->map(fn (Course $course) => ['id' => $course->id, 'title' => $course->title])

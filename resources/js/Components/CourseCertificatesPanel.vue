@@ -152,7 +152,7 @@ const toggleGraduatesVisibility = (certificate) => {
             </div>
 
             <form @submit.prevent="generate">
-                <AppButton :disabled="generateForm.processing || !batches.length">
+                <AppButton type="submit" :disabled="generateForm.processing || !batches.length">
                     {{ t('admin.certificates.generate') }}
                 </AppButton>
                 <InputError class="mt-2" :message="page.props.errors?.certificates" />

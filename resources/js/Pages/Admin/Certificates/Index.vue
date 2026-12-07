@@ -258,7 +258,7 @@ const openPrintView = () => {
                     </div>
 
                     <div class="mt-5 flex flex-wrap items-center gap-3">
-                        <AppButton :disabled="form.processing || !selectedBatch || selectedBatch.students === 0">
+                        <AppButton type="submit" :disabled="form.processing || !selectedBatch || selectedBatch.students === 0">
                             {{ t('certificates.creatifex.generate') }}
                         </AppButton>
 

@@ -526,7 +526,7 @@ const fieldClass = 'mt-1 block w-full rounded-md border-gray-300 shadow-sm focus
                     </div>
 
                     <div class="flex flex-wrap items-center gap-3 border-t border-navy/10 pt-4">
-                        <AppButton :disabled="form.processing || !form.isDirty">
+                        <AppButton type="submit" :disabled="form.processing || !form.isDirty">
                             {{ form.processing ? t('certificates.creatifex.editor.saving') : t('certificates.creatifex.editor.save') }}
                         </AppButton>
                         <button
