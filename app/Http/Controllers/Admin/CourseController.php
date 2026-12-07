@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Actions\Courses\EnrollStudentInCourse;
+use App\Actions\Courses\RemoveStudentFromCourse;
 use App\Enums\CourseStatus;
 use App\Enums\CourseType;
 use App\Enums\Permission;
@@ -226,6 +227,20 @@ class CourseController extends Controller
         return back()->with('success', $alreadyUnlocked
             ? __('admin.courses.enroll.flash.already', ['name' => $student->name])
             : __('admin.courses.enroll.flash.enrolled', ['name' => $student->name]));
+    }
+
+    public function unenroll(
+        Course $course,
+        User $user,
+        RemoveStudentFromCourse $remove,
+    ): RedirectResponse {
+        Gate::authorize('update', $course);
+
+        $remove->handle($course, $user);
+
+        return back()->with('success', __('admin.courses.unenroll.flash', [
+            'name' => $user->name,
+        ]));
     }
 
     public function edit(Course $course): Response

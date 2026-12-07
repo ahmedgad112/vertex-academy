@@ -214,6 +214,8 @@ Route::middleware('auth')->group(function () {
                 Route::post('/courses', [AdminCourseController::class, 'store'])->name('courses.store');
                 Route::get('/courses/{course}', [AdminCourseController::class, 'show'])->name('courses.show');
                 Route::post('/courses/{course}/enrollments', [AdminCourseController::class, 'enroll'])->name('courses.enroll');
+                Route::delete('/courses/{course}/enrollments/{user}', [AdminCourseController::class, 'unenroll'])
+                    ->name('courses.unenroll');
                 Route::get('/courses/{course}/edit', [AdminCourseController::class, 'edit'])->name('courses.edit');
                 Route::put('/courses/{course}', [AdminCourseController::class, 'update'])->name('courses.update');
                 Route::delete('/courses/{course}', [AdminCourseController::class, 'destroy'])->name('courses.destroy');
@@ -253,6 +255,14 @@ Route::middleware('auth')->group(function () {
             Route::post('/courses/{course}/certificates', [AdminCertificateController::class, 'generateForCourse'])
                 ->middleware('permission:manage_certificates')
                 ->name('courses.certificates.generate');
+
+            Route::post('/courses/{course}/certificates/learners', [AdminCertificateController::class, 'generateForCourseLearner'])
+                ->middleware('permission:manage_certificates')
+                ->name('courses.certificates.generate-one');
+
+            Route::patch('/courses/{course}/certificates/serial', [AdminCertificateController::class, 'setSerialForCourseLearner'])
+                ->middleware('permission:manage_certificates')
+                ->name('courses.certificates.serial');
 
             Route::post('/courses/{course}/certificates/publish', [AdminCertificateController::class, 'publishForCourse'])
                 ->middleware('permission:manage_certificates')

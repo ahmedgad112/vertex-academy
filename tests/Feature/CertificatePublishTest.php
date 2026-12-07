@@ -145,6 +145,11 @@ class CertificatePublishTest extends TestCase
             Certificate::query()->where('user_id', $student->id)->value('published_at'),
         );
 
+        $this->assertDatabaseHas('enrollments', [
+            'user_id' => $student->id,
+            'course_id' => $course->id,
+        ]);
+
         $this->actingAs($student)
             ->get(route('student.courses.certificate', $course))
             ->assertNotFound();

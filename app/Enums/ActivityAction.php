@@ -29,12 +29,14 @@ enum ActivityAction: string
 
     case EnrollmentCreated = 'enrollment_created';
     case EnrollmentUpdated = 'enrollment_updated';
+    case EnrollmentRemoved = 'enrollment_removed';
     case EnrollmentPaymentMarked = 'enrollment_payment_marked';
     case EnrollmentPaymentRevoked = 'enrollment_payment_revoked';
 
     case CertificatesGenerated = 'certificates_generated';
     case CertificatesPublished = 'certificates_published';
     case CertificatesUnpublished = 'certificates_unpublished';
+    case CertificateSerialUpdated = 'certificate_serial_updated';
     case CertificateGraduatesVisibilityUpdated = 'certificate_graduates_visibility_updated';
 
     case CertificateDesignCreated = 'certificate_design_created';

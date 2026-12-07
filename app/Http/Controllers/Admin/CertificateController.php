@@ -3,13 +3,17 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Actions\Certificates\GenerateBatchCertificates;
+use App\Actions\Certificates\GenerateCourseCertificate;
 use App\Actions\Certificates\PublishCourseCertificates;
 use App\Actions\Certificates\SetCourseCertificateGraduatesVisibility;
+use App\Actions\Certificates\SetCourseCertificateSerial;
 use App\Actions\Certificates\UnpublishCourseCertificates;
 use App\Enums\ActivityAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\GenerateCertificatesRequest;
+use App\Http\Requests\Admin\GenerateCourseCertificateRequest;
 use App\Http\Requests\Admin\PublishCertificatesRequest;
+use App\Http\Requests\Admin\SetCourseCertificateSerialRequest;
 use App\Http\Requests\Admin\StoreCertificateDesignRequest;
 use App\Http\Requests\Admin\UnpublishCertificatesRequest;
 use App\Http\Requests\Admin\UpdateCertificateGraduatesVisibilityRequest;
@@ -17,6 +21,7 @@ use App\Models\Batch;
 use App\Models\Certificate;
 use App\Models\CertificateDesign;
 use App\Models\Course;
+use App\Models\User;
 use App\Support\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -88,6 +93,69 @@ class CertificateController extends Controller
         return redirect()
             ->route('admin.courses.show', $course)
             ->with('success', __('admin.certificates.flash.generated'));
+    }
+
+    /**
+     * Issue a certificate for one enrolled learner on this course.
+     */
+    public function generateForCourseLearner(
+        GenerateCourseCertificateRequest $request,
+        Course $course,
+        GenerateCourseCertificate $generator,
+    ): RedirectResponse {
+        $user = User::query()->findOrFail($request->integer('user_id'));
+
+        $certificate = $generator->handle($course, $user);
+
+        ActivityLogger::record(
+            ActivityAction::CertificatesGenerated,
+            'course',
+            (string) $course->id,
+            $course->title,
+            [
+                'user_id' => $user->id,
+                'certificate_id' => $certificate->id,
+            ],
+        );
+
+        return redirect()
+            ->route('admin.courses.show', $course)
+            ->with('success', __('admin.certificates.flash.generated_one', [
+                'name' => $user->name,
+            ]));
+    }
+
+    /**
+     * Set the certificate serial for one enrolled learner on this course.
+     */
+    public function setSerialForCourseLearner(
+        SetCourseCertificateSerialRequest $request,
+        Course $course,
+        SetCourseCertificateSerial $serials,
+    ): RedirectResponse {
+        $user = User::query()->findOrFail($request->integer('user_id'));
+        $serial = (string) $request->validated('serial');
+
+        $certificate = $serials->handle($course, $user, $serial);
+
+        ActivityLogger::record(
+            ActivityAction::CertificateSerialUpdated,
+            'course',
+            (string) $course->id,
+            $course->title,
+            [
+                'user_id' => $user->id,
+                'certificate_id' => $certificate->id,
+                'serial' => $certificate->serial,
+            ],
+        );
+
+        return redirect()
+            ->route('admin.courses.show', $course)
+            ->with('success', __('admin.certificates.flash.serial_saved', [
+                'name' => $user->name,
+                'serial' => $certificate->serial,
+            ]));
     }
 
     /**

@@ -85,7 +85,7 @@ class PublicGraduatesTest extends TestCase
                 ->missing('courseGroups'));
     }
 
-    public function test_graduate_profile_shows_only_the_learner_name(): void
+    public function test_graduate_profile_shows_published_certificates_without_contact_details(): void
     {
         $course = Course::factory()->create(['title' => 'ISO 15189 Program']);
         $student = User::factory()->student()->create(['name' => 'Alice Graduate', 'email' => 'alice@example.com']);
@@ -94,7 +94,7 @@ class PublicGraduatesTest extends TestCase
             'affiliation' => 'City Lab',
             'phone' => '01000000000',
         ]);
-        Certificate::factory()->published()->create([
+        $certificate = Certificate::factory()->published()->create([
             'user_id' => $student->id,
             'course_id' => $course->id,
             'issued_at' => '2026-01-15',
@@ -108,13 +108,34 @@ class PublicGraduatesTest extends TestCase
                 ->component('Public/Graduates/Show')
                 ->where('graduate.name', 'Alice Graduate')
                 ->missing('graduate.affiliation')
-                ->missing('graduate.photo_url')
                 ->missing('graduate.email')
                 ->missing('graduate.phone')
-                ->missing('courses')
-                ->missing('certificates')
-                ->missing('viewerIsAdmin')
-                ->missing('canDownloadCertificates'));
+                ->has('courses', 1)
+                ->where('courses.0.title', 'ISO 15189 Program')
+                ->has('certificates', 1)
+                ->where('certificates.0.serial', $certificate->serial)
+                ->where('certificates.0.published', true)
+                ->where('viewerIsAdmin', false)
+                ->where('canDownloadCertificates', false));
+    }
+
+    public function test_unpublished_certificates_stay_hidden_from_public_graduate_profiles(): void
+    {
+        $course = Course::factory()->create(['title' => 'ISO 15189 Program']);
+        $student = User::factory()->student()->create(['name' => 'Alice Graduate']);
+        Certificate::factory()->create([
+            'user_id' => $student->id,
+            'course_id' => $course->id,
+            'published_at' => null,
+        ]);
+
+        $this->get(route('graduates.show', $student->ensureCertificateToken()))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Public/Graduates/Show')
+                ->has('courses', 1)
+                ->where('courses.0.title', 'ISO 15189 Program')
+                ->has('certificates', 0));
     }
 
     public function test_certificate_qr_targets_the_graduate_profile(): void

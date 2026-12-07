@@ -84,7 +84,48 @@ class CertificateGraduatesVisibilityTest extends TestCase
             ->assertInertia(fn ($page) => $page->has('courseGroups.0.graduates', 2));
     }
 
-    public function test_graduate_profile_exposes_only_the_learner_name(): void
+    public function test_publishing_puts_the_certificate_on_the_public_graduate_profile(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $course = Course::factory()->create(['title' => 'Visible Course']);
+        $batch = Batch::query()->where('number', 1)->firstOrFail();
+        $batch->courses()->sync([$course->id]);
+
+        $alice = $this->studentInCourseBatch($course, $batch, 'Alice Graduate');
+
+        $this->actingAs($admin)->post(route('admin.courses.certificates.generate', $course));
+
+        auth()->logout();
+
+        $token = $alice->fresh()->ensureCertificateToken();
+
+        $this->get(route('graduates.show', $token))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Public/Graduates/Show')
+                ->has('certificates', 0));
+
+        $this->actingAs($admin)->post(route('admin.courses.certificates.publish', $course), [
+            'user_ids' => [$alice->id],
+        ])->assertRedirect(route('admin.courses.show', $course));
+
+        auth()->logout();
+
+        $certificate = Certificate::query()->where('user_id', $alice->id)->firstOrFail();
+
+        $this->get(route('graduates.show', $token))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Public/Graduates/Show')
+                ->where('graduate.name', 'Alice Graduate')
+                ->missing('graduate.affiliation')
+                ->has('courses', 1)
+                ->has('certificates', 1)
+                ->where('certificates.0.serial', $certificate->serial)
+                ->where('certificates.0.published', true));
+    }
+
+    public function test_unpublishing_removes_the_certificate_from_the_public_profile_even_for_admins(): void
     {
         $admin = User::factory()->admin()->create();
         $course = Course::factory()->create(['title' => 'Visible Course']);
@@ -98,16 +139,81 @@ class CertificateGraduatesVisibilityTest extends TestCase
             'user_ids' => [$alice->id],
         ]);
 
-        auth()->logout();
+        $token = $alice->fresh()->ensureCertificateToken();
 
-        $this->get(route('graduates.show', $alice->fresh()->ensureCertificateToken()))
+        $this->actingAs($admin)
+            ->post(route('admin.courses.certificates.unpublish', $course), [
+                'user_ids' => [$alice->id],
+            ])
+            ->assertRedirect(route('admin.courses.show', $course));
+
+        $this->assertNull(
+            Certificate::query()->where('user_id', $alice->id)->value('published_at'),
+        );
+
+        $this->assertDatabaseHas('enrollments', [
+            'user_id' => $alice->id,
+            'course_id' => $course->id,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('graduates.show', $token))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('Public/Graduates/Show')
-                ->where('graduate.name', 'Alice Graduate')
-                ->missing('courses')
-                ->missing('certificates')
-                ->missing('graduate.affiliation')
-                ->missing('canDownloadCertificates'));
+                ->has('courses', 1)
+                ->where('courses.0.title', 'Visible Course')
+                ->has('certificates', 0));
+
+        auth()->logout();
+
+        $this->get(route('graduates.show', $token))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->has('courses', 1)
+                ->where('courses.0.title', 'Visible Course')
+                ->has('certificates', 0));
+    }
+
+    public function test_publishing_again_restores_hidden_graduates_on_the_directory(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $course = Course::factory()->create(['title' => 'Visible Course']);
+        $batch = Batch::query()->where('number', 1)->firstOrFail();
+        $batch->courses()->sync([$course->id]);
+
+        $alice = $this->studentInCourseBatch($course, $batch, 'Alice Graduate');
+
+        $this->actingAs($admin)->post(route('admin.courses.certificates.generate', $course));
+        $this->actingAs($admin)->post(route('admin.courses.certificates.publish', $course), [
+            'user_ids' => [$alice->id],
+        ]);
+        $this->actingAs($admin)->post(route('admin.courses.certificates.graduates', $course), [
+            'user_ids' => [$alice->id],
+            'show_on_graduates' => false,
+        ]);
+
+        $this->assertFalse(
+            (bool) Certificate::query()->where('user_id', $alice->id)->value('show_on_graduates'),
+        );
+
+        $this->get(route('graduates.index'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->has('courseGroups', 0));
+
+        $this->actingAs($admin)->post(route('admin.courses.certificates.publish', $course), [
+            'user_ids' => [$alice->id],
+        ])->assertRedirect(route('admin.courses.show', $course));
+
+        $this->assertTrue(
+            (bool) Certificate::query()->where('user_id', $alice->id)->value('show_on_graduates'),
+        );
+
+        $this->get(route('graduates.index'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->has('courseGroups', 1)
+                ->has('courseGroups.0.graduates', 1)
+                ->where('courseGroups.0.graduates.0.name', 'Alice Graduate'));
     }
 }

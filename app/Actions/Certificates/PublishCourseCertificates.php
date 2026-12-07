@@ -24,27 +24,28 @@ class PublishCourseCertificates
         }
 
         return DB::transaction(function () use ($course, $userIds) {
-            $ids = Certificate::query()
+            Certificate::query()
                 ->where('course_id', $course->id)
                 ->whereIn('user_id', $userIds)
                 ->whereNull('published_at')
-                ->pluck('id')
-                ->all();
-
-            if ($ids === []) {
-                return new Collection;
-            }
-
-            Certificate::query()
-                ->whereIn('id', $ids)
                 ->update([
                     'published_at' => now(),
                     'show_on_graduates' => true,
                 ]);
 
+            // Already-published certificates still become visible on the graduates directory.
+            Certificate::query()
+                ->where('course_id', $course->id)
+                ->whereIn('user_id', $userIds)
+                ->whereNotNull('published_at')
+                ->update([
+                    'show_on_graduates' => true,
+                ]);
+
             return Certificate::query()
                 ->with(['user:id,name', 'course:id,title'])
-                ->whereIn('id', $ids)
+                ->where('course_id', $course->id)
+                ->whereIn('user_id', $userIds)
                 ->orderBy('id')
                 ->get();
         });

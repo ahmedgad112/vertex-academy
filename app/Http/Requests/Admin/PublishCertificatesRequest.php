@@ -52,21 +52,6 @@ class PublishCertificatesRequest extends FormRequest
                         'user_ids',
                         __('admin.certificates.publish.invalid_selection'),
                     );
-
-                    return;
-                }
-
-                $hasUnpublished = Certificate::query()
-                    ->where('course_id', $course->id)
-                    ->whereIn('user_id', $userIds)
-                    ->whereNull('published_at')
-                    ->exists();
-
-                if (! $hasUnpublished) {
-                    $validator->errors()->add(
-                        'user_ids',
-                        __('admin.certificates.publish.none_pending'),
-                    );
                 }
             },
         ];

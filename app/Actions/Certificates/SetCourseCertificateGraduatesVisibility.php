@@ -24,10 +24,28 @@ class SetCourseCertificateGraduatesVisibility
         }
 
         return DB::transaction(function () use ($course, $userIds, $showOnGraduates) {
-            Certificate::query()
-                ->where('course_id', $course->id)
-                ->whereIn('user_id', $userIds)
-                ->update(['show_on_graduates' => $showOnGraduates]);
+            if ($showOnGraduates) {
+                // Showing on graduates also publishes any still-draft certificates.
+                Certificate::query()
+                    ->where('course_id', $course->id)
+                    ->whereIn('user_id', $userIds)
+                    ->whereNull('published_at')
+                    ->update([
+                        'published_at' => now(),
+                        'show_on_graduates' => true,
+                    ]);
+
+                Certificate::query()
+                    ->where('course_id', $course->id)
+                    ->whereIn('user_id', $userIds)
+                    ->whereNotNull('published_at')
+                    ->update(['show_on_graduates' => true]);
+            } else {
+                Certificate::query()
+                    ->where('course_id', $course->id)
+                    ->whereIn('user_id', $userIds)
+                    ->update(['show_on_graduates' => false]);
+            }
 
             return Certificate::query()
                 ->with(['user:id,name', 'course:id,title'])

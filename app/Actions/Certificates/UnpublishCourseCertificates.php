@@ -10,7 +10,9 @@ use Illuminate\Support\Facades\DB;
 class UnpublishCourseCertificates
 {
     /**
-     * Revoke visibility of selected published course certificates.
+     * Hide selected published course certificates from learners and the public profile.
+     * Only clears published_at / show_on_graduates on this course's certificates.
+     * Enrollments and other courses are left untouched.
      *
      * @param  list<int>  $userIds
      * @return Collection<int, Certificate>
@@ -37,7 +39,10 @@ class UnpublishCourseCertificates
 
             Certificate::query()
                 ->whereIn('id', $ids)
-                ->update(['published_at' => null]);
+                ->update([
+                    'published_at' => null,
+                    'show_on_graduates' => false,
+                ]);
 
             return Certificate::query()
                 ->with(['user:id,name', 'course:id,title'])
