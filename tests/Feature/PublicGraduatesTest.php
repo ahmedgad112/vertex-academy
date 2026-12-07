@@ -85,7 +85,7 @@ class PublicGraduatesTest extends TestCase
                 ->missing('courseGroups'));
     }
 
-    public function test_graduate_profile_shows_courses_and_certificates_without_contact_details(): void
+    public function test_graduate_profile_shows_only_the_learner_name(): void
     {
         $course = Course::factory()->create(['title' => 'ISO 15189 Program']);
         $student = User::factory()->student()->create(['name' => 'Alice Graduate', 'email' => 'alice@example.com']);
@@ -94,7 +94,7 @@ class PublicGraduatesTest extends TestCase
             'affiliation' => 'City Lab',
             'phone' => '01000000000',
         ]);
-        $certificate = Certificate::factory()->published()->create([
+        Certificate::factory()->published()->create([
             'user_id' => $student->id,
             'course_id' => $course->id,
             'issued_at' => '2026-01-15',
@@ -107,50 +107,14 @@ class PublicGraduatesTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->component('Public/Graduates/Show')
                 ->where('graduate.name', 'Alice Graduate')
-                ->where('graduate.affiliation', 'City Lab')
-                ->has('courses', 1)
-                ->where('courses.0.title', 'ISO 15189 Program')
-                ->has('certificates', 1)
-                ->where('certificates.0.serial', $certificate->serial)
-                ->where('certificates.0.published', true)
-                ->where('viewerIsAdmin', false)
-                ->where('canDownloadCertificates', false)
+                ->missing('graduate.affiliation')
+                ->missing('graduate.photo_url')
                 ->missing('graduate.email')
-                ->missing('graduate.phone'));
-    }
-
-    public function test_admin_can_see_unpublished_certificates_on_graduate_profile(): void
-    {
-        $admin = User::factory()->admin()->create();
-        $course = Course::factory()->create(['title' => 'ISO 15189 Program']);
-        $student = User::factory()->student()->create(['name' => 'Alice Graduate']);
-        StudentProfile::query()->create([
-            'user_id' => $student->id,
-            'affiliation' => 'City Lab',
-        ]);
-        $certificate = Certificate::factory()->create([
-            'user_id' => $student->id,
-            'course_id' => $course->id,
-            'published_at' => null,
-        ]);
-
-        $token = $student->ensureCertificateToken();
-
-        $this->get(route('graduates.show', $token))
-            ->assertOk()
-            ->assertInertia(fn ($page) => $page
-                ->component('Public/Graduates/Show')
-                ->has('certificates', 0));
-
-        $this->actingAs($admin)
-            ->get(route('graduates.show', $token))
-            ->assertOk()
-            ->assertInertia(fn ($page) => $page
-                ->component('Public/Graduates/Show')
-                ->where('viewerIsAdmin', true)
-                ->has('certificates', 1)
-                ->where('certificates.0.serial', $certificate->serial)
-                ->where('certificates.0.published', false));
+                ->missing('graduate.phone')
+                ->missing('courses')
+                ->missing('certificates')
+                ->missing('viewerIsAdmin')
+                ->missing('canDownloadCertificates'));
     }
 
     public function test_certificate_qr_targets_the_graduate_profile(): void
@@ -172,43 +136,5 @@ class PublicGraduatesTest extends TestCase
 
         $this->get(route('certificates.student', $token))
             ->assertRedirect(route('graduates.show', $token));
-    }
-
-    public function test_only_the_graduate_or_admin_can_see_certificate_download_actions(): void
-    {
-        $student = User::factory()->student()->create(['name' => 'Alice Graduate']);
-        $other = User::factory()->student()->create();
-        $admin = User::factory()->admin()->create();
-        StudentProfile::query()->create([
-            'user_id' => $student->id,
-            'affiliation' => 'City Lab',
-        ]);
-        Certificate::factory()->published()->create(['user_id' => $student->id]);
-        $token = $student->ensureCertificateToken();
-
-        $this->get(route('graduates.show', $token))
-            ->assertOk()
-            ->assertInertia(fn ($page) => $page
-                ->where('canDownloadCertificates', false));
-
-        $this->actingAs($other)
-            ->get(route('graduates.show', $token))
-            ->assertOk()
-            ->assertInertia(fn ($page) => $page
-                ->where('canDownloadCertificates', false));
-
-        $this->actingAs($student)
-            ->get(route('graduates.show', $token))
-            ->assertOk()
-            ->assertInertia(fn ($page) => $page
-                ->where('canDownloadCertificates', true)
-                ->has('certificates', 1));
-
-        $this->actingAs($admin)
-            ->get(route('graduates.show', $token))
-            ->assertOk()
-            ->assertInertia(fn ($page) => $page
-                ->where('canDownloadCertificates', true)
-                ->where('viewerIsAdmin', true));
     }
 }

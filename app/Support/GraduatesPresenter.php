@@ -8,7 +8,7 @@ use Illuminate\Support\Collection;
 class GraduatesPresenter
 {
     /**
-     * Public alumni directory: graduates with published certificates, grouped by course.
+     * Public alumni directory: learners visible on graduates, grouped by course.
      *
      * @return list<array{course_id: int, course_title: string, course_slug: string|null, graduates: list<array{name: string, affiliation: string|null, photo_url: string|null, profile_url: string, token: string}>}>
      */

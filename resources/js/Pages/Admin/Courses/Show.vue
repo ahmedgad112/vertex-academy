@@ -1,6 +1,8 @@
 <script setup>
 import AppButton from '@/Components/AppButton.vue';
+import CertificateSheet from '@/Components/CertificateSheet.vue';
 import InputError from '@/Components/InputError.vue';
+import Modal from '@/Components/Modal.vue';
 import PortalLayout from '@/Layouts/PortalLayout.vue';
 import { useAdminLinks } from '@/Composables/useAdminLinks';
 import { useLang } from '@/Composables/useLang';
@@ -30,7 +32,7 @@ const enrollForm = useForm({
     batch_id: '',
 });
 
-const selectionForm = useForm({
+const publishForm = useForm({
     user_ids: [],
 });
 
@@ -38,89 +40,67 @@ const { t } = useLang();
 
 const showAddWeek = ref(false);
 const enrollOpen = ref(false);
-const certificatesOpen = ref(false);
 const studentsOpen = ref(true);
+const previewCertificate = ref(null);
 
-const publishedCertificates = computed(() =>
-    props.courseCertificates.filter((certificate) => certificate.published),
-);
+const certificateByUserId = (userId) =>
+    props.courseCertificates.find((certificate) => certificate.user_id === userId) || null;
 
-const publishedCount = computed(() => publishedCertificates.value.length);
-
-const allSelected = computed(
-    () =>
-        props.courseCertificates.length > 0 &&
-        props.courseCertificates.every((certificate) => selectionForm.user_ids.includes(certificate.user_id)),
+const publishedCount = computed(
+    () => props.courseCertificates.filter((certificate) => certificate.published).length,
 );
 
 const generate = () => {
     form.post(route('admin.courses.certificates.generate', props.course.id), {
         preserveScroll: true,
+    });
+};
+
+const openCertificatePreview = (certificate) => {
+    if (!certificate) {
+        return;
+    }
+
+    previewCertificate.value = certificate;
+};
+
+const closeCertificatePreview = () => {
+    previewCertificate.value = null;
+};
+
+const publishOneCertificate = (certificate) => {
+    if (!certificate || certificate.published || publishForm.processing) {
+        return;
+    }
+
+    publishForm.user_ids = [certificate.user_id];
+    publishForm.post(route('admin.courses.certificates.publish', props.course.id), {
+        preserveScroll: true,
         onSuccess: () => {
-            certificatesOpen.value = true;
+            publishForm.reset();
+            publishForm.user_ids = [];
         },
     });
 };
 
-const toggleSelectAll = () => {
-    if (allSelected.value) {
-        selectionForm.user_ids = [];
-        return;
-    }
-
-    selectionForm.user_ids = props.courseCertificates.map((certificate) => certificate.user_id);
-};
-
-const toggleUser = (userId) => {
-    if (selectionForm.user_ids.includes(userId)) {
-        selectionForm.user_ids = selectionForm.user_ids.filter((id) => id !== userId);
-        return;
-    }
-
-    selectionForm.user_ids = [...selectionForm.user_ids, userId];
-};
-
-const clearSelection = () => {
-    selectionForm.reset();
-    selectionForm.user_ids = [];
-};
-
-const publishSelected = () => {
-    if (!selectionForm.user_ids.length) {
-        return;
-    }
-
-    if (!window.confirm(t('admin.certificates.publish.confirm', { count: selectionForm.user_ids.length }))) {
-        return;
-    }
-
-    selectionForm.post(route('admin.courses.certificates.publish', props.course.id), {
-        preserveScroll: true,
-        onSuccess: clearSelection,
-    });
-};
-
-const unpublishSelected = () => {
-    if (!selectionForm.user_ids.length) {
-        return;
-    }
-
-    if (!window.confirm(t('admin.certificates.unpublish.confirm', { count: selectionForm.user_ids.length }))) {
-        return;
-    }
-
-    selectionForm.post(route('admin.courses.certificates.unpublish', props.course.id), {
-        preserveScroll: true,
-        onSuccess: clearSelection,
-    });
-};
-
 const toggleGraduatesVisibility = (certificate) => {
+    if (!certificate) {
+        return;
+    }
+
+    setGraduatesVisibility(certificate, !certificate.show_on_graduates);
+};
+
+const setGraduatesVisibility = (certificate, showOnGraduates) => {
+    if (!certificate?.published) {
+        return;
+    }
+
     router.post(
         route('admin.courses.certificates.graduates', props.course.id),
         {
             user_ids: [certificate.user_id],
-            show_on_graduates: !certificate.show_on_graduates,
+            show_on_graduates: showOnGraduates,
         },
         { preserveScroll: true },
     );
@@ -230,130 +210,6 @@ const details = computed(() => [
                         </AppButton>
                         <InputError class="mt-2" :message="page.props.errors?.certificates" />
                     </form>
-                </div>
-
-                <div v-if="courseCertificates.length">
-                    <button
-                        type="button"
-                        class="flex w-full items-center gap-4 px-5 py-5 text-start transition hover:bg-ivory/80 sm:px-6"
-                        :aria-expanded="certificatesOpen"
-                        @click="certificatesOpen = !certificatesOpen"
-                    >
-                        <span class="min-w-0 flex-1">
-                            <span class="block font-display text-lg font-semibold text-navy">
-                                {{ t('admin.certificates.publish.title') }}
-                            </span>
-                            <span class="mt-0.5 block text-sm text-navy-muted">
-                                {{ t('admin.certificates.publish.lead') }}
-                                · {{ t('admin.certificates.publish.list_count', { count: courseCertificates.length }) }}
-                            </span>
-                        </span>
-                        <svg
-                            class="h-5 w-5 shrink-0 text-navy-muted transition-transform"
-                            :class="{ 'rotate-180': certificatesOpen }"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.8"
-                            aria-hidden="true"
-                        >
-                            <path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round" />
-                        </svg>
-                    </button>
-
-                    <div v-if="certificatesOpen" class="space-y-4 border-t border-navy/8 px-5 py-5 sm:px-6">
-                        <div class="flex flex-wrap items-center gap-3">
-                            <AppButton
-                                type="button"
-                                :disabled="selectionForm.processing || !selectionForm.user_ids.length"
-                                @click="publishSelected"
-                            >
-                                {{ t('admin.certificates.publish.submit', { count: selectionForm.user_ids.length }) }}
-                            </AppButton>
-                            <AppButton
-                                type="button"
-                                variant="danger"
-                                :disabled="selectionForm.processing || !selectionForm.user_ids.length"
-                                @click="unpublishSelected"
-                            >
-                                {{ t('admin.certificates.unpublish.submit', { count: selectionForm.user_ids.length }) }}
-                            </AppButton>
-                        </div>
-                        <InputError :message="selectionForm.errors.user_ids || page.props.errors?.user_ids" />
-
-                        <div class="overflow-x-auto rounded-xl border border-navy/10">
-                            <table class="min-w-full text-start text-sm">
-                                <thead class="border-b border-navy/10 bg-ivory/90">
-                                    <tr>
-                                        <th class="px-4 py-3.5">
-                                            <label class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-navy-muted">
-                                                <input
-                                                    type="checkbox"
-                                                    class="rounded border-navy/30"
-                                                    :disabled="!courseCertificates.length"
-                                                    :checked="allSelected"
-                                                    @change="toggleSelectAll"
-                                                />
-                                                {{ t('admin.certificates.publish.select_all') }}
-                                            </label>
-                                        </th>
-                                        <th class="px-4 py-3.5 text-start text-xs font-semibold uppercase tracking-[0.12em] text-navy-muted">{{ t('admin.certificates.publish.learner') }}</th>
-                                        <th class="px-4 py-3.5 text-start text-xs font-semibold uppercase tracking-[0.12em] text-navy-muted">{{ t('admin.certificates.publish.batch') }}</th>
-                                        <th class="px-4 py-3.5 text-start text-xs font-semibold uppercase tracking-[0.12em] text-navy-muted">{{ t('admin.certificates.publish.status') }}</th>
-                                        <th class="px-4 py-3.5 text-start text-xs font-semibold uppercase tracking-[0.12em] text-navy-muted">{{ t('admin.certificates.graduates.column') }}</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-navy/8">
-                                    <tr v-for="certificate in courseCertificates" :key="certificate.id" class="transition hover:bg-teal-mist/30">
-                                        <td class="px-4 py-4">
-                                            <input
-                                                type="checkbox"
-                                                class="rounded border-navy/30"
-                                                :checked="selectionForm.user_ids.includes(certificate.user_id)"
-                                                @change="toggleUser(certificate.user_id)"
-                                            />
-                                        </td>
-                                        <td class="px-4 py-4 text-start">
-                                            <p class="font-medium text-navy">{{ certificate.name }}</p>
-                                            <p class="mt-0.5 text-xs text-navy-muted"><span dir="ltr">{{ certificate.email }}</span></p>
-                                        </td>
-                                        <td class="px-4 py-4 text-start text-navy-muted">{{ certificate.batch || '—' }}</td>
-                                        <td class="px-4 py-4 text-start">
-                                            <span
-                                                class="inline-flex rounded-full px-2.5 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.1em]"
-                                                :class="
-                                                    certificate.published
-                                                        ? 'bg-teal-mist text-teal-dark'
-                                                        : 'bg-navy/[0.06] text-navy-muted'
-                                                "
-                                            >
-                                                {{
-                                                    certificate.published
-                                                        ? t('admin.certificates.publish.published')
-                                                        : t('admin.certificates.publish.draft')
-                                                }}
-                                            </span>
-                                        </td>
-                                        <td class="px-4 py-4 text-start">
-                                            <label
-                                                v-if="certificate.published"
-                                                class="inline-flex items-center gap-2 text-xs font-semibold text-navy"
-                                            >
-                                                <input
-                                                    type="checkbox"
-                                                    class="rounded border-navy/30"
-                                                    :checked="certificate.show_on_graduates"
-                                                    @change="toggleGraduatesVisibility(certificate)"
-                                                />
-                                                {{ t('admin.certificates.graduates.toggle') }}
-                                            </label>
-                                            <span v-else class="text-xs text-navy-muted">—</span>
-                                        </td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
                 </div>
             </section>
 
@@ -500,49 +356,120 @@ const details = computed(() => [
                         {{ t('admin.courses.enrolled.empty') }}
                     </p>
 
-                    <div v-else class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-                        <article v-for="student in students" :key="student.id" class="vx-card vx-card-hover p-4 text-start">
-                            <div class="flex items-start justify-between gap-2">
-                                <h4 class="min-w-0 break-words font-semibold text-navy">{{ student.name }}</h4>
-                                <span class="shrink-0 rounded-full bg-teal-mist px-2.5 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.1em] text-teal-dark">
-                                    {{ student.status_label }}
-                                </span>
-                            </div>
-                            <p class="mt-1 truncate text-xs text-navy-muted" :title="student.email">
-                                <span dir="ltr">{{ student.email }}</span>
-                            </p>
-                            <dl class="mt-3 space-y-1.5 text-xs">
-                                <div class="flex justify-between gap-2 text-start">
-                                    <dt class="text-navy-muted">{{ t('applicants.id_passport') }}</dt>
-                                    <dd class="font-mono font-medium tracking-tight text-navy">
-                                        <span dir="ltr">{{ student.id_passport || '—' }}</span>
-                                    </dd>
+                    <template v-else>
+                        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                            <article v-for="student in students" :key="student.id" class="vx-card vx-card-hover p-4 text-start">
+                                <div class="flex items-start justify-between gap-2">
+                                    <h4 class="min-w-0 flex-1 break-words font-semibold text-navy">{{ student.name }}</h4>
+                                    <span class="shrink-0 rounded-full bg-teal-mist px-2.5 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.1em] text-teal-dark">
+                                        {{ student.status_label }}
+                                    </span>
                                 </div>
-                                <div class="flex justify-between gap-2 text-start">
-                                    <dt class="text-navy-muted">{{ t('admin.courses.enrolled.batch') }}</dt>
-                                    <dd class="font-medium text-navy">{{ student.batch || '—' }}</dd>
-                                </div>
-                                <div class="flex justify-between gap-2 text-start">
-                                    <dt class="text-navy-muted">{{ t('admin.courses.enrolled.certificate') }}</dt>
-                                    <dd class="font-mono font-medium text-navy">
-                                        <span dir="ltr">{{ student.certificate_serial || '—' }}</span>
-                                    </dd>
-                                </div>
-                                <div v-if="student.certificate_serial" class="flex justify-between gap-2 text-start">
-                                    <dt class="text-navy-muted">{{ t('admin.certificates.publish.status') }}</dt>
-                                    <dd class="font-medium text-navy">
+                                <p class="mt-1 truncate text-xs text-navy-muted" :title="student.email">
+                                    <span dir="ltr">{{ student.email }}</span>
+                                </p>
+                                <dl class="mt-3 space-y-1.5 text-xs">
+                                    <div class="flex justify-between gap-2 text-start">
+                                        <dt class="text-navy-muted">{{ t('applicants.id_passport') }}</dt>
+                                        <dd class="font-mono font-medium tracking-tight text-navy">
+                                            <span dir="ltr">{{ student.id_passport || '—' }}</span>
+                                        </dd>
+                                    </div>
+                                    <div class="flex justify-between gap-2 text-start">
+                                        <dt class="text-navy-muted">{{ t('admin.courses.enrolled.batch') }}</dt>
+                                        <dd class="font-medium text-navy">{{ student.batch || '—' }}</dd>
+                                    </div>
+                                    <div class="flex justify-between gap-2 text-start">
+                                        <dt class="text-navy-muted">{{ t('admin.courses.enrolled.certificate') }}</dt>
+                                        <dd class="font-mono font-medium text-navy">
+                                            <span dir="ltr">{{ student.certificate_serial || '—' }}</span>
+                                        </dd>
+                                    </div>
+                                    <div v-if="student.certificate_serial" class="flex justify-between gap-2 text-start">
+                                        <dt class="text-navy-muted">{{ t('admin.certificates.publish.status') }}</dt>
+                                        <dd class="font-medium text-navy">
+                                            {{
+                                                student.certificate_published
+                                                    ? t('admin.certificates.publish.published')
+                                                    : t('admin.certificates.publish.draft')
+                                            }}
+                                        </dd>
+                                    </div>
+                                </dl>
+                                <div
+                                    v-if="certificateByUserId(student.id)"
+                                    class="mt-4 flex flex-wrap items-center gap-2 border-t border-navy/8 pt-3"
+                                >
+                                    <AppButton
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        @click="openCertificatePreview(certificateByUserId(student.id))"
+                                    >
+                                        {{ t('admin.certificates.view') }}
+                                    </AppButton>
+                                    <AppButton
+                                        type="button"
+                                        size="sm"
+                                        :disabled="student.certificate_published || publishForm.processing"
+                                        @click="publishOneCertificate(certificateByUserId(student.id))"
+                                    >
+                                        {{ t('admin.certificates.publish.one') }}
+                                    </AppButton>
+                                    <AppButton
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        :disabled="!student.certificate_published"
+                                        @click="toggleGraduatesVisibility(certificateByUserId(student.id))"
+                                    >
                                         {{
-                                            student.certificate_published
-                                                ? t('admin.certificates.publish.published')
-                                                : t('admin.certificates.publish.draft')
+                                            certificateByUserId(student.id)?.show_on_graduates
+                                                ? t('admin.certificates.graduates.hide')
+                                                : t('admin.certificates.graduates.show')
                                         }}
-                                    </dd>
+                                    </AppButton>
                                 </div>
-                            </dl>
-                        </article>
-                    </div>
+                            </article>
+                        </div>
+                    </template>
                 </div>
             </section>
         </div>
+
+        <Modal :show="!!previewCertificate" max-width="5xl" @close="closeCertificatePreview">
+            <div class="space-y-4 p-5 sm:p-6">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <h2 class="font-display text-xl font-semibold text-navy">
+                            {{ t('admin.certificates.preview_title') }}
+                        </h2>
+                        <p v-if="previewCertificate" class="mt-1 text-sm text-navy-muted">
+                            {{ previewCertificate.name }}
+                            <span v-if="previewCertificate.serial"> · <span class="font-mono" dir="ltr">{{ previewCertificate.serial }}</span></span>
+                        </p>
+                    </div>
+                    <AppButton type="button" variant="outline" size="sm" @click="closeCertificatePreview">
+                        {{ t('admin.courses.cancel') }}
+                    </AppButton>
+                </div>
+
+                <div v-if="previewCertificate" class="overflow-hidden rounded-xl shadow-md ring-1 ring-navy/10">
+                    <CertificateSheet
+                        :name="previewCertificate.name || ''"
+                        :serial="previewCertificate.serial || ''"
+                        :course="previewCertificate.course || course.title"
+                        :verify-url="previewCertificate.verify_url || ''"
+                        :design-url="previewCertificate.design_url"
+                        :qr="previewCertificate.qr"
+                        :elements="previewCertificate.elements"
+                        :name-position="previewCertificate.name_position"
+                        :course-position="previewCertificate.course_position"
+                        :serial-position="previewCertificate.serial_position"
+                    />
+                </div>
+
+            </div>
+        </Modal>
     </PortalLayout>
 </template>

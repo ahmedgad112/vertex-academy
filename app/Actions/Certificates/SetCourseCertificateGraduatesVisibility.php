@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 class SetCourseCertificateGraduatesVisibility
 {
     /**
-     * Toggle whether selected course certificates appear on the public graduates page.
+     * Toggle whether selected learners appear on the public graduates directory and profile.
      *
      * @param  list<int>  $userIds
      * @return Collection<int, Certificate>

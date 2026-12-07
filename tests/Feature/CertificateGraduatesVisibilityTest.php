@@ -83,4 +83,31 @@ class CertificateGraduatesVisibilityTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page->has('courseGroups.0.graduates', 2));
     }
+
+    public function test_graduate_profile_exposes_only_the_learner_name(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $course = Course::factory()->create(['title' => 'Visible Course']);
+        $batch = Batch::query()->where('number', 1)->firstOrFail();
+        $batch->courses()->sync([$course->id]);
+
+        $alice = $this->studentInCourseBatch($course, $batch, 'Alice Graduate');
+
+        $this->actingAs($admin)->post(route('admin.courses.certificates.generate', $course));
+        $this->actingAs($admin)->post(route('admin.courses.certificates.publish', $course), [
+            'user_ids' => [$alice->id],
+        ]);
+
+        auth()->logout();
+
+        $this->get(route('graduates.show', $alice->fresh()->ensureCertificateToken()))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Public/Graduates/Show')
+                ->where('graduate.name', 'Alice Graduate')
+                ->missing('courses')
+                ->missing('certificates')
+                ->missing('graduate.affiliation')
+                ->missing('canDownloadCertificates'));
+    }
 }

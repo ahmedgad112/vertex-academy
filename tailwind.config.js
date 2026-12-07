@@ -31,6 +31,7 @@ export default {
                     primary: themeColor('primary'),
                     'primary-hover': themeColor('primary-hover'),
                     'primary-ink': themeColor('primary-ink'),
+                    overlay: themeColor('overlay'),
                 },
                 navy: {
                     DEFAULT: '#0E2B53',

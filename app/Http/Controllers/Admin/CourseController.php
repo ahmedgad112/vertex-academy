@@ -101,7 +101,12 @@ class CourseController extends Controller
         $course->load(['instructor', 'weeks.owner', 'weeks.lectures.materials']);
 
         $courseCertificates = Certificate::query()
-            ->with(['user:id,name,email', 'batch:id,name,number'])
+            ->with([
+                'user:id,name,email,certificate_token',
+                'batch:id,name,number',
+                'course:id,title',
+                'design',
+            ])
             ->where('course_id', $course->id)
             ->orderBy('batch_id')
             ->orderBy('id')
@@ -173,10 +178,14 @@ class CourseController extends Controller
                 'name' => $certificate->user?->name,
                 'email' => $certificate->user?->email,
                 'batch' => $certificate->batch?->name,
-                'serial' => $certificate->serial,
+                'serial' => $certificate->displaySerial(),
+                'course' => $certificate->course?->title ?? $course->title,
+                'verify_url' => $certificate->verificationUrl(),
+                'design_url' => $certificate->designUrl(),
                 'published' => $certificate->isPublished(),
                 'published_at' => $certificate->published_at?->toDateString(),
                 'show_on_graduates' => (bool) $certificate->show_on_graduates,
+                ...$certificate->designLayout(),
             ])->values(),
             'weeks' => $course->weeks->map(fn (CourseWeek $week) => CourseContentPresenter::week($week))->values(),
             'maxUpload' => CourseContentPresenter::maxUploadLabel(),

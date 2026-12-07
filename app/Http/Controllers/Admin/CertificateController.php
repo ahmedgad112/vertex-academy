@@ -147,7 +147,7 @@ class CertificateController extends Controller
     }
 
     /**
-     * Choose which course certificates appear on the public graduates directory.
+     * Choose which course learners appear on the public graduates directory and profiles.
      */
     public function updateGraduatesVisibilityForCourse(
         UpdateCertificateGraduatesVisibilityRequest $request,
