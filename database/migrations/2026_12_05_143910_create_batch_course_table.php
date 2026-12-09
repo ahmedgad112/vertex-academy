@@ -41,6 +41,10 @@ return new class extends Migration
         }
 
         Schema::table('batches', function (Blueprint $table) {
+            $table->dropForeign(['course_id']);
+        });
+
+        Schema::table('batches', function (Blueprint $table) {
             $table->dropUnique(['course_id', 'number']);
         });
 
@@ -66,7 +70,7 @@ return new class extends Migration
         });
 
         Schema::table('batches', function (Blueprint $table) {
-            $table->dropConstrainedForeignId('course_id');
+            $table->dropColumn('course_id');
         });
     }
 
