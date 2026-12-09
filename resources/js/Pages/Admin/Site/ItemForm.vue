@@ -291,7 +291,7 @@ const submit = () => {
                     <AppButton :href="route('admin.site.items.index', section.value)" variant="outline" size="sm">
                         {{ t('admin.site.cancel') }}
                     </AppButton>
-                    <AppButton :disabled="form.processing">
+                    <AppButton type="submit" :disabled="form.processing">
                         {{ isEditing ? t('admin.site.save_item') : t('admin.site.add_item_submit') }}
                     </AppButton>
                 </div>

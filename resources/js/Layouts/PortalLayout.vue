@@ -4,9 +4,8 @@ import ImpersonationBanner from '@/Components/ImpersonationBanner.vue';
 import ProfileReminderBanner from '@/Components/ProfileReminderBanner.vue';
 import SidebarAccountPanel from '@/Components/SidebarAccountPanel.vue';
 import { useLang } from '@/Composables/useLang';
-import { useTheme } from '@/Composables/useTheme';
 import { Link, router, usePage } from '@inertiajs/vue3';
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 const props = defineProps({
     portal: {
@@ -24,22 +23,13 @@ const props = defineProps({
 });
 
 const page = usePage();
-const { t, direction, locale, setLocale } = useLang();
-const { theme, setPreference } = useTheme();
+const { t, direction } = useLang();
 const mobileOpen = ref(false);
+const menuFilter = ref('');
+const navElement = ref(null);
 
-/** Desktop sidebar can shrink to an icon rail; the choice is remembered per browser. */
-const COLLAPSE_KEY = 'vertex-sidebar-collapsed';
-const collapsed = ref(false);
-
-const toggleCollapsed = () => {
-    collapsed.value = !collapsed.value;
-    try {
-        localStorage.setItem(COLLAPSE_KEY, collapsed.value ? '1' : '0');
-    } catch (error) {
-        // Storage can be unavailable (private mode).
-    }
-};
+/** Only long menus (the admin portal) get the quick filter box. */
+const showMenuFilter = computed(() => props.links.length > 8);
 
 const closeOnEscape = (event) => {
     if (event.key === 'Escape') {
@@ -47,16 +37,22 @@ const closeOnEscape = (event) => {
     }
 };
 
+/** Keeps the current page's link visible when the menu is longer than the screen. */
+const revealActiveLink = () => {
+    nextTick(() => {
+        navElement.value?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest' });
+    });
+};
+
 let stopNavigateListener = null;
 
 onMounted(() => {
-    try {
-        collapsed.value = localStorage.getItem(COLLAPSE_KEY) === '1';
-    } catch (error) {
-        // ignore
-    }
     window.addEventListener('keydown', closeOnEscape);
-    stopNavigateListener = router.on('navigate', () => (mobileOpen.value = false));
+    stopNavigateListener = router.on('navigate', () => {
+        mobileOpen.value = false;
+        menuFilter.value = '';
+    });
+    revealActiveLink();
 });
 
 onBeforeUnmount(() => {
@@ -65,39 +61,17 @@ onBeforeUnmount(() => {
     document.documentElement.classList.remove('overflow-hidden');
 });
 
-// Stop the page behind the drawer from scrolling.
-watch(mobileOpen, (open) => document.documentElement.classList.toggle('overflow-hidden', open));
+watch(mobileOpen, (open) => {
+    document.documentElement.classList.toggle('overflow-hidden', open);
 
-const initials = computed(() =>
-    (page.props.auth.user.name || '?')
-        .split(/\s+/)
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((part) => part[0])
-        .join('')
-        .toUpperCase(),
-);
-
-const accent = computed(() => {
-    if (props.portal === 'admin') {
-        return {
-            sidebar: 'vx-on-dark bg-vx-band',
-            chip: 'bg-vx-accent/15 text-vx-accent',
-        };
+    if (open) {
+        revealActiveLink();
     }
-
-    if (props.portal === 'instructor') {
-        return {
-            sidebar: 'vx-on-dark bg-vx-band',
-            chip: 'bg-vx-accent/10 text-vx-accent',
-        };
-    }
-
-    return {
-        sidebar: 'vx-on-dark bg-vx-band',
-        chip: 'bg-vx-accent/10 text-vx-accent',
-    };
 });
+
+const chipClass = computed(() =>
+    props.portal === 'admin' ? 'bg-vx-accent/15 text-vx-accent' : 'bg-vx-accent/10 text-vx-accent',
+);
 
 const isActive = (match) => {
     if (Array.isArray(match)) {
@@ -107,33 +81,26 @@ const isActive = (match) => {
     return route().current(match);
 };
 
+/** Outline icons drawn on a 24px grid with a 1.6 stroke, one distinct shape per menu entry. */
 const sidebarIconPaths = {
-    overview: 'M3.75 4.5h5.5v5.5h-5.5V4.5zm7 0h5.5v5.5h-5.5V4.5zm-7 7h5.5v5.5h-5.5v-5.5zm7 0h5.5v5.5h-5.5v-5.5z',
-    courses: 'M4 5.5A1.5 1.5 0 015.5 4h9A1.5 1.5 0 0116 5.5v9a1.5 1.5 0 01-1.5 1.5h-9A1.5 1.5 0 014 14.5v-9zM7 7.25h6v1.5H7v-1.5zm0 3h6v1.5H7v-1.5zm0 3h4v1.5H7v-1.5z',
-    library:
-        'M5 3.75A.75.75 0 015.75 3h2.5a.75.75 0 01.75.75V16.5a.75.75 0 01-1.2.6L6.5 15.35l-1.3 1.75a.75.75 0 01-1.2-.6V3.75zM11 3.75A.75.75 0 0111.75 3h2.5a.75.75 0 01.75.75V16.5a.75.75 0 01-1.2.6l-1.3-1.75-1.3 1.75a.75.75 0 01-1.2-.6V3.75z',
-    batches: 'M3.5 5.75A.75.75 0 014.25 5h11.5a.75.75 0 010 1.5H4.25a.75.75 0 01-.75-.75zm0 4A.75.75 0 014.25 9h11.5a.75.75 0 010 1.5H4.25a.75.75 0 01-.75-.75zm0 4a.75.75 0 01.75-.75h7.5a.75.75 0 010 1.5h-7.5a.75.75 0 01-.75-.75z',
-    finances:
-        'M10 2.5a7.5 7.5 0 100 15 7.5 7.5 0 000-15zM9.25 6.5a.75.75 0 011.5 0v.35c.52.08.98.3 1.34.62a.75.75 0 11-.92 1.18c-.22-.17-.5-.27-.92-.27-.58 0-.95.3-.95.7 0 .36.2.55.84.74l.5.15c1.1.33 1.78.9 1.78 1.86 0 .95-.7 1.62-1.67 1.8v.37a.75.75 0 01-1.5 0v-.38c-.6-.1-1.12-.36-1.5-.74a.75.75 0 111.1-1.02c.2.22.5.36.9.36.55 0 .93-.28.93-.7 0-.35-.2-.56-.86-.76l-.48-.15c-1.08-.33-1.78-.9-1.78-1.9 0-.95.7-1.6 1.69-1.78V6.5z',
-    reports:
-        'M4.5 3.75A.75.75 0 015.25 3h9.5a.75.75 0 01.75.75v12.5a.75.75 0 01-.75.75h-9.5a.75.75 0 01-.75-.75V3.75zM7 7.25h6v1.5H7v-1.5zm0 3h6v1.5H7v-1.5zm0 3h4v1.5H7v-1.5z',
-    certificates:
-        'M10 2.5a4.5 4.5 0 100 9 4.5 4.5 0 000-9zM6.8 12.7l-1.55 4.1a.6.6 0 00.9.68L10 15.7l3.85 1.78a.6.6 0 00.9-.68l-1.55-4.1A5.97 5.97 0 0110 13c-1.16 0-2.24-.25-3.2-.7z',
-    site: 'M4 5.5A1.5 1.5 0 015.5 4H10v5H4V5.5zM4 11h6v5H5.5A1.5 1.5 0 014 14.5V11zm8-7h2.5A1.5 1.5 0 0116 5.5V10h-4V4zm0 8h4v2.5a1.5 1.5 0 01-1.5 1.5H12v-4z',
-    activity:
-        'M3.5 5.75A.75.75 0 014.25 5h11.5a.75.75 0 010 1.5H4.25a.75.75 0 01-.75-.75zm0 4A.75.75 0 014.25 9h11.5a.75.75 0 010 1.5H4.25a.75.75 0 01-.75-.75zm0 4a.75.75 0 01.75-.75h7.5a.75.75 0 010 1.5h-7.5a.75.75 0 01-.75-.75z',
-    users: 'M10 2.75a3.25 3.25 0 110 6.5 3.25 3.25 0 010-6.5zM4.5 15.1A5.5 5.5 0 0110 12.5a5.5 5.5 0 015.5 2.6c.2.35-.05.9-.5.9h-10c-.45 0-.7-.55-.5-.9z',
-    learners: 'M7 3.5a2.75 2.75 0 110 5.5 2.75 2.75 0 010-5.5zM13.5 5a2.25 2.25 0 110 4.5 2.25 2.25 0 010-4.5zM2.5 15.2c0-2.35 2-4.2 4.5-4.2s4.5 1.85 4.5 4.2c0 .45-.35.8-.8.8H3.3a.8.8 0 01-.8-.8zM12.7 16a2.3 2.3 0 00.3-.8c0-1.3-.5-2.45-1.3-3.35.55-.2 1.15-.35 1.8-.35 2.2 0 4 1.55 4 3.5 0 .55-.45 1-1 1h-3.8z',
-    roles: 'M10 2l6.5 2.6v4.6c0 4-2.75 7.3-6.5 8.8-3.75-1.5-6.5-4.8-6.5-8.8V4.6L10 2zm0 4a2 2 0 100 4 2 2 0 000-4zm-3 7.4c.75-1.05 1.8-1.65 3-1.65s2.25.6 3 1.65c-.8.9-1.85 1.6-3 2.05-1.15-.45-2.2-1.15-3-2.05z',
-    schools: 'M10 2.5l8 3.75-8 3.75-8-3.75 8-3.75zM4.5 9.1v3.9c0 1.1 2.46 2.75 5.5 2.75s5.5-1.65 5.5-2.75V9.1L10 11.6 4.5 9.1zM17 7v5.5h1.5V7H17z',
-    requests: 'M4.5 3A1.5 1.5 0 003 4.5v11A1.5 1.5 0 004.5 17h11a1.5 1.5 0 001.5-1.5v-11A1.5 1.5 0 0015.5 3h-11zm9.03 4.78a.75.75 0 00-1.06-1.06L9 10.19 7.53 8.72a.75.75 0 00-1.06 1.06l2 2a.75.75 0 001.06 0l4-4z',
-    jobs: 'M7.5 3.5A1.5 1.5 0 006 5v1H4.5A1.5 1.5 0 003 7.5v7A1.5 1.5 0 004.5 16h11a1.5 1.5 0 001.5-1.5v-7A1.5 1.5 0 0015.5 6H14V5a1.5 1.5 0 00-1.5-1.5h-5zM12.5 6V5h-5v1h5z',
-    profile:
-        'M10 2.75a3.25 3.25 0 110 6.5 3.25 3.25 0 010-6.5zM4.75 16.25c0-2.9 2.35-5.25 5.25-5.25s5.25 2.35 5.25 5.25c0 .41-.34.75-.75.75H5.5a.75.75 0 01-.75-.75z',
-    attendance:
-        'M6.5 3.75A.75.75 0 017.25 3h5.5a.75.75 0 01.75.75V5h1.75A1.75 1.75 0 0117 6.75v8.5A1.75 1.75 0 0115.25 17h-10.5A1.75 1.75 0 013 15.25v-8.5A1.75 1.75 0 014.75 5H6.5V3.75zM8 5h4V4.5H8V5zm-.5 4.25a.75.75 0 000 1.5h5a.75.75 0 000-1.5h-5zm0 3a.75.75 0 000 1.5h3.5a.75.75 0 000-1.5H7.5z',
-    logout:
-        'M3 4.25A2.25 2.25 0 015.25 2h5.5A2.25 2.25 0 0113 4.25v2a.75.75 0 01-1.5 0v-2a.75.75 0 00-.75-.75h-5.5a.75.75 0 00-.75.75v11.5c0 .414.336.75.75.75h5.5a.75.75 0 00.75-.75v-2a.75.75 0 011.5 0v2A2.25 2.25 0 0110.75 18h-5.5A2.25 2.25 0 013 15.75V4.25zm12.53 4.22a.75.75 0 010 1.06l-2.25 2.25a.75.75 0 11-1.06-1.06l.97-.97H8.75a.75.75 0 010-1.5h4.44l-.97-.97a.75.75 0 011.06-1.06l2.25 2.25z',
+    overview: 'M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z',
+    courses: 'M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25',
+    library: 'M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z',
+    batches: 'M6 6.878V6a2.25 2.25 0 0 1 2.25-2.25h7.5A2.25 2.25 0 0 1 18 6v.878m-12 0c.235-.083.487-.128.75-.128h10.5c.263 0 .515.045.75.128m-12 0A2.25 2.25 0 0 0 4.5 9v.878m13.5-3A2.25 2.25 0 0 1 19.5 9v.878m0 0a2.246 2.246 0 0 0-.75-.128H5.25c-.263 0-.515.045-.75.128m15 0A2.25 2.25 0 0 1 21 12v6a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 18v-6c0-.98.626-1.813 1.5-2.122',
+    finances: 'M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 0 0-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 0 1-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 0 0 3 15h-.75M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm3 0h.008v.008H18V10.5Zm-12 0h.008v.008H6V10.5Z',
+    reports: 'M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z',
+    certificates: 'M12 3a5.25 5.25 0 1 0 0 10.5A5.25 5.25 0 0 0 12 3Zm0 3.25.88 1.78 1.97.29-1.43 1.39.34 1.96L12 10.75l-1.76.92.34-1.96-1.43-1.39 1.97-.29L12 6.25ZM8.6 12.4 7.5 21l4.5-2.25L16.5 21l-1.1-8.6',
+    site: 'M9 17.25v1.007a3 3 0 0 1-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0 1 15 18.257V17.25m6-12V15a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 15V5.25m18 0A2.25 2.25 0 0 0 18.75 3H5.25A2.25 2.25 0 0 0 3 5.25m18 0V12a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 12V5.25',
+    schools: 'M4.26 10.147a60.438 60.438 0 0 0-.491 6.347A48.62 48.62 0 0 1 12 20.904a48.62 48.62 0 0 1 8.232-4.41 60.46 60.46 0 0 0-.491-6.347m-15.482 0a50.636 50.636 0 0 0-2.658-.813A59.906 59.906 0 0 1 12 3.493a59.903 59.903 0 0 1 10.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.717 50.717 0 0 1 12 13.489a50.702 50.702 0 0 1 7.74-3.342M6.75 15a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm0 0v-3.675A55.378 55.378 0 0 1 12 8.443m-7.007 11.55A5.981 5.981 0 0 0 6.75 15.75v-1.5',
+    activity: 'M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
+    users: 'M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z',
+    learners: 'M15 9h3.75M15 12h3.75M15 15h3.75M4.5 19.5h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Zm6-10.125a1.875 1.875 0 1 1-3.75 0 1.875 1.875 0 0 1 3.75 0Zm1.294 6.336a6.721 6.721 0 0 1-3.17.789 6.721 6.721 0 0 1-3.168-.789 3.376 3.376 0 0 1 6.338 0Z',
+    requests: 'M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25ZM6.75 12h.008v.008H6.75V12Zm0 3h.008v.008H6.75V15Zm0 3h.008v.008H6.75V18Z',
+    instructor: 'M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0ZM3 19.235v-.11a6.375 6.375 0 0 1 12.75 0v.109A12.318 12.318 0 0 1 9.374 21c-2.331 0-4.512-.645-6.374-1.766Z',
+    roles: 'M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z',
+    jobs: 'M20.25 14.15v4.25c0 1.094-.787 2.036-1.872 2.18-2.087.277-4.216.42-6.378.42s-4.291-.143-6.378-.42c-1.085-.144-1.872-1.086-1.872-2.18v-4.25m16.5 0a2.18 2.18 0 0 0 .75-1.661V8.706c0-1.081-.768-2.015-1.837-2.175a48.114 48.114 0 0 0-3.413-.387m4.5 8.006c-.194.165-.42.295-.673.38A23.978 23.978 0 0 1 12 15.75c-2.648 0-5.195-.429-7.577-1.22a2.016 2.016 0 0 1-.673-.38m0 0A2.18 2.18 0 0 1 3 12.489V8.706c0-1.081.768-2.015 1.837-2.175a48.111 48.111 0 0 1 3.413-.387m7.5 0V5.25A2.25 2.25 0 0 0 13.5 3h-3a2.25 2.25 0 0 0-2.25 2.25v.894m7.5 0a48.667 48.667 0 0 0-7.5 0',
+    attendance: 'M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5m-11.25-3 1.5 1.5 3-3',
+    profile: 'M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z',
 };
 
 const groupedLinks = computed(() => {
@@ -196,239 +163,215 @@ const profileHref = computed(() =>
 );
 
 const profileMatch = computed(() => (props.portal === 'admin' ? 'profile.*' : `${props.portal}.profile.*`));
+
+const visibleGroups = computed(() => {
+    const term = menuFilter.value.trim().toLowerCase();
+
+    if (!term) {
+        return groupedLinks.value;
+    }
+
+    return groupedLinks.value
+        .map((group) => ({
+            ...group,
+            items: group.items.filter(
+                (link) => link.label.toLowerCase().includes(term) || group.heading.toLowerCase().includes(term),
+            ),
+        }))
+        .filter((group) => group.items.length > 0);
+});
 </script>
 
 <template>
     <div class="min-h-screen overflow-x-hidden bg-vx-bg text-vx-ink" :dir="direction">
-        <!-- Desktop sidebar -->
-        <aside
-            class="fixed inset-y-0 z-30 hidden flex-col border-vx-line/20 text-vx-ink transition-[width] duration-300 ease-out lg:flex ltr:left-0 ltr:border-r rtl:right-0 rtl:border-l"
-            :class="[accent.sidebar, collapsed ? 'w-[4.75rem]' : 'w-64']"
+        <!-- Phone backdrop -->
+        <Transition
+            enter-active-class="transition-opacity duration-200"
+            enter-from-class="opacity-0"
+            leave-active-class="transition-opacity duration-200"
+            leave-to-class="opacity-0"
         >
-            <div class="flex h-16 shrink-0 items-center gap-3 border-b border-vx-line/15" :class="collapsed ? 'justify-center px-2' : 'px-5'">
-                <Link :href="route('home')" class="h-10 w-10 shrink-0 overflow-hidden rounded-full ring-1 ring-vx-accent/50" :title="title">
-                    <ApplicationLogo />
-                </Link>
-                <div v-if="!collapsed" class="min-w-0 flex-1">
-                    <p class="font-display text-lg font-medium uppercase leading-none tracking-[0.25em] rtl:tracking-normal">Vertex</p>
-                    <p class="mt-1 truncate font-mono text-[0.6rem] uppercase tracking-[0.18em] text-vx-accent rtl:tracking-normal">{{ title }}</p>
+            <div
+                v-if="mobileOpen"
+                class="fixed inset-0 z-40 bg-black/55 backdrop-blur-[2px] lg:hidden"
+                aria-hidden="true"
+                @click="mobileOpen = false"
+            />
+        </Transition>
+
+        <!-- One sidebar: fixed on desktop, slide-in drawer on phones -->
+        <aside
+            id="portal-sidebar"
+            class="vx-on-dark fixed inset-y-0 z-50 flex w-72 max-w-[85vw] flex-col bg-vx-band text-vx-ink shadow-2xl transition-transform duration-300 ease-out ltr:left-0 ltr:border-e rtl:right-0 rtl:border-s border-vx-line/20 lg:max-w-none lg:shadow-none"
+            :class="mobileOpen ? 'translate-x-0' : 'max-lg:ltr:-translate-x-full max-lg:rtl:translate-x-full'"
+            :aria-label="t('nav.menu')"
+        >
+            <div class="shrink-0 border-b border-vx-line/20 px-6 pb-5 pt-6">
+                <div class="flex items-center gap-3">
+                    <span class="h-11 w-11 shrink-0 overflow-hidden rounded-full ring-1 ring-vx-accent/50">
+                        <ApplicationLogo />
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <p class="font-display text-xl font-medium uppercase leading-none tracking-[0.25em] rtl:tracking-normal">Vertex</p>
+                        <p class="mt-1.5 truncate font-mono text-[0.62rem] uppercase tracking-[0.18em] text-vx-accent rtl:tracking-normal">
+                            {{ title }}
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-vx-line/30 text-vx-muted transition hover:text-vx-ink lg:hidden"
+                        @click="mobileOpen = false"
+                    >
+                        <span class="sr-only">{{ t('common.close') }}</span>
+                        <svg viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4" aria-hidden="true">
+                            <path d="M5.28 4.22a.75.75 0 00-1.06 1.06L8.94 10l-4.72 4.72a.75.75 0 101.06 1.06L10 11.06l4.72 4.72a.75.75 0 101.06-1.06L11.06 10l4.72-4.72a.75.75 0 00-1.06-1.06L10 8.94 5.28 4.22z" />
+                        </svg>
+                    </button>
                 </div>
+
+                <Link
+                    :href="profileHref"
+                    class="mt-4 flex items-center gap-3 rounded-2xl bg-vx-elevated/55 px-2.5 py-2 transition hover:bg-vx-elevated/75"
+                    :class="isActive(profileMatch) ? 'ring-1 ring-vx-accent/40' : ''"
+                    :aria-label="t('nav.profile')"
+                >
+                    <span class="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl bg-vx-band ring-1 ring-vx-line/25">
+                        <img
+                            v-if="page.props.auth.user.photo_url"
+                            :src="page.props.auth.user.photo_url"
+                            :alt="page.props.auth.user.name"
+                            class="h-full w-full object-cover"
+                        />
+                        <span v-else class="inline-flex h-full w-full items-center justify-center text-vx-muted" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5">
+                                <path :d="sidebarIconPaths.profile" />
+                            </svg>
+                        </span>
+                    </span>
+                    <span class="min-w-0 flex-1 text-start">
+                        <span class="block truncate text-sm font-semibold text-vx-ink">{{ page.props.auth.user.name }}</span>
+                        <span class="mt-0.5 block truncate text-xs text-vx-muted">{{ page.props.auth.user.email }}</span>
+                    </span>
+                    <span class="shrink-0 rounded-sm px-1.5 py-0.5 text-[0.58rem] font-semibold uppercase tracking-[0.12em] rtl:tracking-normal" :class="chipClass">
+                        {{ page.props.auth.user.role_label }}
+                    </span>
+                </Link>
+
+                <label v-if="showMenuFilter" class="relative mt-4 block">
+                    <span class="sr-only">{{ t('nav.menu_search') }}</span>
+                    <svg viewBox="0 0 20 20" fill="currentColor" class="pointer-events-none absolute top-1/2 h-4 w-4 -translate-y-1/2 text-vx-muted ltr:left-3 rtl:right-3" aria-hidden="true">
+                        <path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.45 4.39l3.08 3.08a.75.75 0 11-1.06 1.06l-3.08-3.08A7 7 0 012 9z" clip-rule="evenodd" />
+                    </svg>
+                    <input
+                        v-model="menuFilter"
+                        type="search"
+                        :placeholder="t('nav.menu_search')"
+                        class="w-full rounded-xl border border-vx-line/25 bg-vx-elevated/40 py-2 text-sm text-vx-ink placeholder:text-vx-muted/80 focus:border-vx-accent/60 focus:ring-0 ltr:pl-9 ltr:pr-3 rtl:pl-3 rtl:pr-9"
+                    />
+                </label>
             </div>
 
-            <nav class="vx-sidebar-scroll flex-1 overflow-y-auto overscroll-contain py-4" :class="collapsed ? 'px-2' : 'px-3'">
-                <section v-for="group in groupedLinks" :key="group.key" class="mb-4 last:mb-0">
+            <nav ref="navElement" class="vx-sidebar-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3">
+                <section
+                    v-for="(group, index) in visibleGroups"
+                    :key="group.key"
+                    class="py-3"
+                    :class="index < visibleGroups.length - 1 ? 'border-b border-vx-line/15' : ''"
+                >
                     <p
-                        v-if="group.heading && !collapsed"
-                        class="truncate px-3 pb-1.5 text-[0.6rem] font-semibold uppercase tracking-[0.2em] text-vx-accent/80 rtl:tracking-normal"
+                        v-if="group.heading"
+                        class="flex items-center gap-2 px-2 pb-2 text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-vx-accent/85 rtl:tracking-normal"
                     >
-                        {{ group.heading }}
+                        <span class="truncate">{{ group.heading }}</span>
+                        <span class="h-px flex-1 bg-gradient-to-r from-vx-accent/25 to-transparent rtl:bg-gradient-to-l" aria-hidden="true" />
                     </p>
-                    <div v-else-if="collapsed && group.heading" class="mx-auto mb-2 h-px w-6 bg-vx-line/25" />
-                    <div class="space-y-0.5">
+                    <div class="space-y-1">
                         <Link
                             v-for="link in group.items"
                             :key="link.href"
                             :href="link.href"
-                            :title="collapsed ? link.label : undefined"
-                            class="group relative flex items-center gap-3 rounded-xl text-sm font-medium transition-colors duration-150"
-                            :class="[
-                                collapsed ? 'justify-center px-0 py-2' : 'px-2.5 py-2',
-                                isActive(link.match) ? 'bg-vx-accent/15 text-vx-accent' : 'text-vx-muted hover:bg-vx-elevated/55 hover:text-vx-ink',
-                            ]"
+                            :aria-current="isActive(link.match) ? 'page' : undefined"
+                            class="group relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all duration-200"
+                            :class="
+                                isActive(link.match)
+                                    ? 'bg-vx-accent/12 text-vx-accent shadow-[0_0_0_1px_rgb(var(--vx-accent)/0.15)]'
+                                    : 'text-vx-muted hover:bg-vx-elevated/55 hover:text-vx-ink'
+                            "
                         >
                             <span
                                 v-if="isActive(link.match)"
-                                class="absolute inset-y-1.5 w-[3px] rounded-full bg-vx-accent ltr:-left-3 rtl:-right-3"
-                                :class="collapsed ? 'ltr:-left-2 rtl:-right-2' : ''"
+                                class="absolute inset-y-2 w-[3px] rounded-full bg-vx-accent ltr:-left-4 rtl:-right-4"
                                 aria-hidden="true"
                             />
-                            <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg">
-                                <svg viewBox="0 0 20 20" fill="currentColor" class="h-[1.15rem] w-[1.15rem]" aria-hidden="true">
-                                    <path fill-rule="evenodd" clip-rule="evenodd" :d="sidebarIconPaths[link.icon] || sidebarIconPaths.overview" />
+                            <span
+                                class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-all duration-200"
+                                :class="
+                                    isActive(link.match)
+                                        ? 'border-vx-accent/50 bg-gradient-to-br from-vx-accent/25 to-vx-accent/5 text-vx-accent shadow-[0_4px_14px_-6px_rgb(var(--vx-accent)/0.6)]'
+                                        : 'border-vx-line/30 bg-vx-elevated/20 text-vx-muted/95 group-hover:border-vx-accent/35 group-hover:bg-vx-elevated/50 group-hover:text-vx-ink'
+                                "
+                            >
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="h-[1.15rem] w-[1.15rem]" aria-hidden="true">
+                                    <path :d="sidebarIconPaths[link.icon] || sidebarIconPaths.overview" />
                                 </svg>
                             </span>
-                            <span v-if="!collapsed" class="truncate">{{ link.label }}</span>
+                            <span class="min-w-0 flex-1 truncate">{{ link.label }}</span>
                             <span
                                 v-if="link.badge"
-                                class="flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[0.65rem] font-bold text-white"
-                                :class="collapsed ? 'absolute -top-0.5 ltr:right-1 rtl:left-1' : 'ms-auto'"
+                                class="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[0.65rem] font-bold text-white"
                             >
                                 {{ link.badge }}
                             </span>
                         </Link>
                     </div>
                 </section>
+
+                <p v-if="visibleGroups.length === 0" class="px-2 py-6 text-center text-sm text-vx-muted">
+                    {{ t('nav.menu_search_empty') }}
+                </p>
             </nav>
 
-            <div class="shrink-0 border-t border-vx-line/15 p-3">
-                <Link
-                    :href="profileHref"
-                    class="flex items-center gap-3 rounded-xl p-1.5 transition hover:bg-vx-elevated/55"
-                    :class="[isActive(profileMatch) ? 'bg-vx-elevated/55 ring-1 ring-vx-accent/40' : '', collapsed ? 'justify-center' : '']"
-                    :title="collapsed ? page.props.auth.user.name : undefined"
-                >
-                    <span class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-vx-accent/15 text-xs font-bold text-vx-accent">
-                        <img v-if="page.props.auth.user.photo_url" :src="page.props.auth.user.photo_url" :alt="page.props.auth.user.name" class="h-full w-full object-cover" />
-                        <span v-else>{{ initials }}</span>
-                    </span>
-                    <span v-if="!collapsed" class="min-w-0 flex-1 text-start">
-                        <span class="block truncate text-sm font-semibold text-vx-ink">{{ page.props.auth.user.name }}</span>
-                        <span class="block truncate text-[0.7rem] text-vx-muted">{{ page.props.auth.user.role_label }}</span>
-                    </span>
-                </Link>
-                <div class="mt-2 flex items-center gap-1" :class="collapsed ? 'flex-col' : ''">
-                    <button
-                        type="button"
-                        class="inline-flex h-9 flex-1 items-center justify-center rounded-lg text-xs font-bold text-vx-muted transition hover:bg-vx-elevated/55 hover:text-vx-ink"
-                        :class="collapsed ? 'w-9 flex-none' : ''"
-                        :title="t('nav.language')"
-                        @click="setLocale(locale === 'ar' ? 'en' : 'ar')"
-                    >
-                        {{ locale === 'ar' ? 'EN' : 'ع' }}
-                    </button>
-                    <button
-                        type="button"
-                        class="inline-flex h-9 flex-1 items-center justify-center rounded-lg text-vx-muted transition hover:bg-vx-elevated/55 hover:text-vx-ink"
-                        :class="collapsed ? 'w-9 flex-none' : ''"
-                        :title="t('nav.appearance')"
-                        @click="setPreference(theme === 'dark' ? 'light' : 'dark')"
-                    >
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-                            <path v-if="theme === 'dark'" stroke-linecap="round" stroke-linejoin="round" d="M12 3v1.5M12 19.5V21M4.2 4.2l1.1 1.1M18.7 18.7l1.1 1.1M3 12h1.5M19.5 12H21M4.2 19.8l1.1-1.1M18.7 5.3l1.1-1.1M12 7.5a4.5 4.5 0 100 9 4.5 4.5 0 000-9z" />
-                            <path v-else stroke-linecap="round" stroke-linejoin="round" d="M20.4 14.6A8.5 8.5 0 019.4 3.6 8.5 8.5 0 1020.4 14.6z" />
-                        </svg>
-                    </button>
-                    <Link
-                        :href="route('logout')"
-                        method="post"
-                        as="button"
-                        class="inline-flex h-9 flex-1 items-center justify-center rounded-lg text-vx-muted transition hover:bg-rose-600/15 hover:text-rose-500"
-                        :class="collapsed ? 'w-9 flex-none' : ''"
-                        :title="t('nav.logout')"
-                    >
-                        <svg viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4 rtl:rotate-180" aria-hidden="true">
-                            <path fill-rule="evenodd" clip-rule="evenodd" :d="sidebarIconPaths.logout" />
-                        </svg>
-                    </Link>
-                    <button
-                        type="button"
-                        class="inline-flex h-9 flex-1 items-center justify-center rounded-lg text-vx-muted transition hover:bg-vx-elevated/55 hover:text-vx-ink"
-                        :class="collapsed ? 'w-9 flex-none' : ''"
-                        :title="collapsed ? t('nav.sidebar_expand') : t('nav.sidebar_collapse')"
-                        :aria-label="collapsed ? t('nav.sidebar_expand') : t('nav.sidebar_collapse')"
-                        @click="toggleCollapsed"
-                    >
-                        <svg class="h-4 w-4 transition-transform" :class="collapsed ? 'rotate-180 rtl:rotate-0' : 'rtl:rotate-180'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 17l-5-5 5-5m7 10l-5-5 5-5" />
-                        </svg>
-                    </button>
-                </div>
+            <div class="shrink-0 border-t border-vx-line/20 px-4 py-3">
+                <SidebarAccountPanel />
             </div>
         </aside>
 
-        <!-- Phone / tablet drawer -->
-        <Transition enter-from-class="opacity-0" leave-to-class="opacity-0" enter-active-class="transition-opacity duration-300" leave-active-class="transition-opacity duration-200">
-            <div v-if="mobileOpen" class="fixed inset-0 z-40 bg-black/55 backdrop-blur-[2px] lg:hidden" aria-hidden="true" @click="mobileOpen = false" />
-        </Transition>
-        <Transition
-            enter-active-class="transition-transform duration-300 ease-out"
-            leave-active-class="transition-transform duration-200 ease-in"
-            :enter-from-class="direction === 'rtl' ? 'translate-x-full' : '-translate-x-full'"
-            :leave-to-class="direction === 'rtl' ? 'translate-x-full' : '-translate-x-full'"
-        >
-            <aside
-                v-if="mobileOpen"
-                class="fixed inset-y-0 z-50 flex w-[min(20rem,86vw)] flex-col text-vx-ink shadow-2xl lg:hidden ltr:left-0 rtl:right-0"
-                :class="accent.sidebar"
-                role="dialog"
-                aria-modal="true"
-                :aria-label="t('nav.menu')"
-            >
-                <div class="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-vx-line/15 px-4">
-                    <div class="flex min-w-0 items-center gap-3">
-                        <span class="h-9 w-9 shrink-0 overflow-hidden rounded-full ring-1 ring-vx-accent/50"><ApplicationLogo /></span>
-                        <div class="min-w-0">
-                            <p class="font-display text-base font-medium uppercase leading-none tracking-[0.25em] rtl:tracking-normal">Vertex</p>
-                            <p class="mt-1 truncate font-mono text-[0.6rem] uppercase tracking-[0.18em] text-vx-accent rtl:tracking-normal">{{ title }}</p>
-                        </div>
-                    </div>
-                    <button type="button" class="inline-flex h-10 w-10 items-center justify-center rounded-lg text-vx-muted transition hover:bg-vx-elevated/55 hover:text-vx-ink" :aria-label="t('nav.close')" @click="mobileOpen = false">
-                        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-                    </button>
-                </div>
-
-                <div class="flex-1 overflow-y-auto overscroll-contain px-3 py-4">
-                    <Link :href="profileHref" class="mb-4 flex items-center gap-3 rounded-xl bg-vx-elevated/45 p-2" :class="isActive(profileMatch) ? 'ring-1 ring-vx-accent/40' : ''">
-                        <span class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-vx-accent/15 text-xs font-bold text-vx-accent">
-                            <img v-if="page.props.auth.user.photo_url" :src="page.props.auth.user.photo_url" :alt="page.props.auth.user.name" class="h-full w-full object-cover" />
-                            <span v-else>{{ initials }}</span>
-                        </span>
-                        <span class="min-w-0 flex-1 text-start">
-                            <span class="block truncate text-sm font-semibold">{{ page.props.auth.user.name }}</span>
-                            <span class="block truncate text-xs text-vx-muted">{{ page.props.auth.user.email }}</span>
-                        </span>
-                    </Link>
-
-                    <section v-for="group in groupedLinks" :key="`m-${group.key}`" class="mb-4 last:mb-0">
-                        <p v-if="group.heading" class="px-3 pb-1.5 text-[0.6rem] font-semibold uppercase tracking-[0.2em] text-vx-accent/80 rtl:tracking-normal">{{ group.heading }}</p>
-                        <div class="space-y-0.5">
-                            <Link
-                                v-for="link in group.items"
-                                :key="link.href"
-                                :href="link.href"
-                                class="flex min-h-11 items-center gap-3 rounded-xl px-2.5 py-2 text-sm font-medium transition"
-                                :class="isActive(link.match) ? 'bg-vx-accent/15 text-vx-accent' : 'text-vx-muted hover:bg-vx-elevated/55 hover:text-vx-ink'"
-                            >
-                                <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center">
-                                    <svg viewBox="0 0 20 20" fill="currentColor" class="h-[1.15rem] w-[1.15rem]" aria-hidden="true">
-                                        <path fill-rule="evenodd" clip-rule="evenodd" :d="sidebarIconPaths[link.icon] || sidebarIconPaths.overview" />
-                                    </svg>
-                                </span>
-                                <span class="truncate">{{ link.label }}</span>
-                                <span v-if="link.badge" class="ms-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[0.65rem] font-bold text-white">{{ link.badge }}</span>
-                            </Link>
-                        </div>
-                    </section>
-                </div>
-
-                <div class="shrink-0 border-t border-vx-line/15 px-4 py-4">
-                    <SidebarAccountPanel />
-                </div>
-            </aside>
-        </Transition>
-
-        <!-- Page -->
-        <div class="min-w-0 transition-[margin] duration-300 ease-out" :class="collapsed ? 'lg:ms-[4.75rem]' : 'lg:ms-64'">
+        <div class="min-w-0 ltr:lg:ml-72 rtl:lg:mr-72">
             <ImpersonationBanner />
             <ProfileReminderBanner v-if="portal === 'student'" />
 
-            <nav class="sticky top-0 z-20 border-b border-vx-line/20 bg-vx-surface/90 backdrop-blur lg:static lg:bg-vx-surface lg:backdrop-blur-none">
+            <nav class="sticky top-0 z-30 border-b border-vx-line/20 bg-vx-surface/95 backdrop-blur">
                 <div class="flex min-h-14 items-center justify-between gap-3 px-4 py-2 sm:min-h-16 sm:px-6 lg:px-8">
                     <div class="flex min-w-0 flex-1 items-center gap-3 lg:hidden">
                         <button
                             type="button"
-                            class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-vx-line/30 text-vx-ink transition hover:bg-vx-elevated/60"
+                            class="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-vx-line/30 text-vx-ink"
+                            aria-controls="portal-sidebar"
                             :aria-expanded="mobileOpen"
-                            :aria-label="t('nav.menu')"
                             @click="mobileOpen = true"
                         >
-                            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10" /></svg>
+                            <span class="sr-only">{{ t('nav.menu') }}</span>
+                            <svg viewBox="0 0 20 20" fill="currentColor" class="h-5 w-5" aria-hidden="true">
+                                <path fill-rule="evenodd" d="M2.75 5.5a.75.75 0 01.75-.75h13a.75.75 0 010 1.5h-13a.75.75 0 01-.75-.75zm0 4.5a.75.75 0 01.75-.75h13a.75.75 0 010 1.5h-13A.75.75 0 012.75 10zm0 4.5a.75.75 0 01.75-.75h8a.75.75 0 010 1.5h-8a.75.75 0 01-.75-.75z" clip-rule="evenodd" />
+                            </svg>
+                            <span
+                                v-if="page.props.pendingInstructorRequests"
+                                class="absolute -top-1 h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-vx-surface ltr:-right-1 rtl:-left-1"
+                                aria-hidden="true"
+                            />
                         </button>
-                        <span class="h-8 w-8 shrink-0 overflow-hidden rounded-full"><ApplicationLogo /></span>
+                        <span class="h-9 w-9 shrink-0 overflow-hidden rounded-full">
+                            <ApplicationLogo />
+                        </span>
                         <p class="truncate font-display text-base font-medium text-vx-ink sm:text-lg">{{ title }}</p>
                     </div>
 
                     <div class="hidden min-w-0 lg:flex lg:items-center lg:gap-3">
-                        <span class="shrink-0 rounded-sm px-2.5 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.16em]" :class="accent.chip">
+                        <span class="shrink-0 rounded-sm px-2.5 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.16em] rtl:tracking-normal" :class="chipClass">
                             {{ page.props.auth.user.role_label }}
                         </span>
                         <p class="truncate text-sm text-vx-muted">{{ page.props.auth.user.name }}</p>
                     </div>
-
-                    <Link :href="profileHref" class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-vx-accent/15 text-xs font-bold text-vx-accent lg:hidden" :aria-label="t('nav.profile')">
-                        <img v-if="page.props.auth.user.photo_url" :src="page.props.auth.user.photo_url" alt="" class="h-full w-full object-cover" />
-                        <span v-else>{{ initials }}</span>
-                    </Link>
                 </div>
             </nav>
 

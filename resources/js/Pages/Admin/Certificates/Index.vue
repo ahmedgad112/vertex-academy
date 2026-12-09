@@ -182,7 +182,7 @@ const openPrintView = () => {
                         </div>
 
                         <div class="sm:col-span-2">
-                            <AppButton :disabled="uploadForm.processing || !uploadForm.file">
+                            <AppButton type="submit" :disabled="uploadForm.processing || !uploadForm.file">
                                 {{ uploadForm.processing ? t('certificates.creatifex.uploading') : t('certificates.creatifex.upload') }}
                             </AppButton>
                         </div>

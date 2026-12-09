@@ -3,6 +3,7 @@ import DocumentUpload from '@/Components/DocumentUpload.vue';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
 import InputError from '@/Components/InputError.vue';
 import PasswordInput from '@/Components/PasswordInput.vue';
+import PhotoPicker from '@/Components/PhotoPicker.vue';
 import { useLang } from '@/Composables/useLang';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { computed, watch } from 'vue';
@@ -12,6 +13,9 @@ const props = defineProps({
     jobTitles: { type: Array, default: () => [] },
     initialRole: { type: String, default: 'learner' },
     maxUploadKb: { type: Number, default: 5120 },
+    maxPhotoKb: { type: Number, default: 20480 },
+    prefillEmail: { type: String, default: null },
+    status: { type: String, default: null },
 });
 
 const { t } = useLang();
@@ -24,7 +28,7 @@ const ROLES = [
 const form = useForm({
     role: props.initialRole,
     name: '',
-    email: '',
+    email: props.prefillEmail || '',
     id_passport: '',
     id_document: null,
     nationality: '',
@@ -33,6 +37,7 @@ const form = useForm({
     job_title_id: '',
     workplace: '',
     certificate: null,
+    photo: null,
     password: '',
     password_confirmation: '',
 });
@@ -76,6 +81,10 @@ const fieldLabel = 'block text-sm font-medium text-vx-ink';
             <p class="max-w-xl text-sm leading-relaxed text-vx-muted sm:text-base">{{ t('auth.enrol.lead') }}</p>
         </div>
 
+        <div v-if="status" class="mt-5 rounded-lg border border-vx-accent/25 bg-vx-accent/10 px-3.5 py-2.5 text-sm font-medium text-vx-accent">
+            {{ status }}
+        </div>
+
         <!-- Learner / instructor -->
         <div class="mt-6 grid grid-cols-2 gap-3" role="radiogroup" :aria-label="t('auth.enrol.as')">
             <button
@@ -115,6 +124,8 @@ const fieldLabel = 'block text-sm font-medium text-vx-ink';
                     <span class="flex h-7 w-7 items-center justify-center rounded-full bg-vx-accent text-xs font-bold text-white">1</span>
                     {{ t('auth.enrol.section_personal') }}
                 </legend>
+
+                <PhotoPicker v-model="form.photo" :label="t('auth.enrol.photo')" :hint="t('auth.enrol.photo_hint')" :max-kb="maxPhotoKb" :error="form.errors.photo" />
 
                 <div>
                     <label for="name" :class="fieldLabel">{{ t('auth.enrol.full_name') }} <span class="text-vx-accent">*</span></label>

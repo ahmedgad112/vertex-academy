@@ -47,38 +47,37 @@ const segmentClass = (active) =>
 </script>
 
 <template>
-    <div class="space-y-4">
-        <div>
-            <p class="mb-2 text-xs font-medium text-vx-muted">{{ t('nav.language') }}</p>
-            <div class="flex rounded-full bg-vx-elevated/70 p-1">
+    <div class="space-y-2">
+        <div class="flex items-center gap-2">
+            <div class="flex min-w-0 flex-1 rounded-full bg-vx-elevated/70 p-1" role="group" :aria-label="t('nav.language')">
                 <button
                     v-for="option in languageOptions"
                     :key="option.code"
                     type="button"
-                    class="min-w-0 flex-1 rounded-full px-3 py-1.5 text-xs font-semibold transition"
+                    class="min-w-0 flex-1 truncate rounded-full px-2 py-1.5 text-xs font-semibold transition"
                     :class="segmentClass(locale === option.code)"
+                    :aria-pressed="locale === option.code"
                     @click="setLocale(option.code)"
                 >
                     {{ option.label }}
                 </button>
             </div>
-        </div>
 
-        <div>
-            <p class="mb-2 text-xs font-medium text-vx-muted">{{ t('nav.appearance') }}</p>
-            <div class="flex rounded-full bg-vx-elevated/70 p-1">
+            <div class="flex shrink-0 rounded-full bg-vx-elevated/70 p-1" role="group" :aria-label="t('nav.appearance')">
                 <button
                     v-for="option in appearanceOptions"
                     :key="option.value"
                     type="button"
-                    class="inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-2 py-1.5 text-xs font-semibold transition"
+                    class="inline-flex h-7 w-7 items-center justify-center rounded-full transition"
                     :class="segmentClass(preference === option.value)"
+                    :title="t(option.labelKey)"
+                    :aria-pressed="preference === option.value"
                     @click="setPreference(option.value)"
                 >
-                    <svg class="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <span class="sr-only">{{ t(option.labelKey) }}</span>
+                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" :d="option.icon" />
                     </svg>
-                    <span class="truncate">{{ t(option.labelKey) }}</span>
                 </button>
             </div>
         </div>
@@ -87,9 +86,9 @@ const segmentClass = (active) =>
             :href="route('logout')"
             method="post"
             as="button"
-            class="inline-flex w-full items-center justify-center gap-2.5 rounded-xl px-2 py-2.5 text-center text-sm text-vx-muted transition hover:bg-rose-600/15 hover:text-rose-600"
+            class="inline-flex w-full items-center justify-center gap-2 rounded-xl px-2 py-2 text-center text-sm text-vx-muted transition hover:bg-rose-600/15 hover:text-rose-600"
         >
-            <svg viewBox="0 0 20 20" fill="currentColor" class="h-5 w-5 shrink-0" aria-hidden="true">
+            <svg viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4 shrink-0" aria-hidden="true">
                 <path fill-rule="evenodd" clip-rule="evenodd" :d="logoutIcon" />
             </svg>
             <span>{{ t('nav.logout') }}</span>

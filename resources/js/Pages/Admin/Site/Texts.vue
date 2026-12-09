@@ -100,7 +100,7 @@ const submit = () => {
             </section>
 
             <div class="sticky bottom-0 -mx-4 flex justify-end border-t border-navy/10 bg-white/95 px-4 py-4 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-                <AppButton :disabled="form.processing">{{ t('admin.site.save_texts') }}</AppButton>
+                <AppButton type="submit" :disabled="form.processing">{{ t('admin.site.save_texts') }}</AppButton>
             </div>
         </form>
     </PortalLayout>

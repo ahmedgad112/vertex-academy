@@ -1,6 +1,7 @@
 <script setup>
 import FlashMessage from '@/Components/FlashMessage.vue';
 import PasswordForm from '@/Components/PasswordForm.vue';
+import TwoFactorSettings from '@/Components/TwoFactorSettings.vue';
 import ProfilePhotoForm from '@/Components/ProfilePhotoForm.vue';
 import PortalLayout from '@/Layouts/PortalLayout.vue';
 import DeleteUserForm from './Partials/DeleteUserForm.vue';
@@ -85,6 +86,8 @@ const user = computed(() => page.props.auth.user);
                     />
 
                     <PasswordForm />
+
+                    <TwoFactorSettings />
 
                     <DeleteUserForm />
                 </div>

@@ -19,6 +19,7 @@ class RegistrationTest extends TestCase
     {
         parent::setUp();
         Storage::fake('local');
+        Storage::fake('public');
     }
 
     /**
@@ -41,6 +42,7 @@ class RegistrationTest extends TestCase
             'job_title_id' => JobTitle::factory()->create()->id,
             'workplace' => 'Demo Hospital',
             'certificate' => UploadedFile::fake()->image('certificate.jpg'),
+            'photo' => UploadedFile::fake()->image('me.jpg', 3000, 4000),
             ...$overrides,
         ];
     }
@@ -79,6 +81,28 @@ class RegistrationTest extends TestCase
         $this->assertNotNull($profile->job_title_id);
         Storage::disk('local')->assertExists($profile->id_document_path);
         Storage::disk('local')->assertExists($profile->certificate_path);
+        $this->assertSame('profile-photos/'.$user->id.'.jpg', $user->photo_path);
+        $this->assertSame($user->photo_path, $profile->photo_path);
+        Storage::disk('public')->assertExists($user->photo_path);
+    }
+
+    public function test_the_profile_photo_is_shrunk_and_compressed(): void
+    {
+        $this->post('/register', $this->enrolData());
+
+        $user = User::query()->where('email', 'student@example.com')->firstOrFail();
+        [$width, $height] = getimagesizefromstring(Storage::disk('public')->get($user->photo_path));
+
+        $this->assertLessThanOrEqual(800, max($width, $height));
+    }
+
+    public function test_instructors_must_upload_a_profile_photo_too(): void
+    {
+        $this->from('/register')
+            ->post('/register', $this->enrolData(['role' => 'instructor', 'email' => 'teacher@example.com', 'photo' => null]))
+            ->assertSessionHasErrors('photo');
+
+        $this->assertDatabaseMissing('users', ['email' => 'teacher@example.com']);
     }
 
     public function test_instructors_enrol_as_a_pending_request_and_cannot_sign_in_yet(): void
@@ -94,6 +118,7 @@ class RegistrationTest extends TestCase
         $this->assertFalse($user->is_active);
         $this->assertSame(InstructorRequestStatus::Pending, $user->instructorProfile->status);
         $this->assertSame('Demo Hospital', $user->instructorProfile->workplace);
+        $this->assertNotNull($user->photo_path);
         $this->assertNull($user->studentProfile);
 
         $this->post(route('instructor.login'), ['login' => 'teacher@example.com', 'password' => 'password'])
@@ -107,7 +132,7 @@ class RegistrationTest extends TestCase
             ->assertRedirect('/register')
             ->assertSessionHasErrors([
                 'name', 'email', 'password', 'id_passport', 'id_document', 'nationality',
-                'country', 'phone', 'job_title_id', 'workplace', 'certificate',
+                'country', 'phone', 'job_title_id', 'workplace', 'certificate', 'photo',
             ]);
 
         $this->assertGuest();

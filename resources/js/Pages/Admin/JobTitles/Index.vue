@@ -61,7 +61,7 @@ const destroy = (title) => {
                     <input v-model="addForm.name_ar" type="text" dir="rtl" class="vx-input" :placeholder="t('admin.job_titles.name_ar')" />
                     <InputError class="mt-1" :message="addForm.errors.name_ar" />
                 </div>
-                <AppButton :disabled="addForm.processing" class="justify-center">+ {{ t('admin.job_titles.add') }}</AppButton>
+                <AppButton type="submit" :disabled="addForm.processing" class="justify-center">+ {{ t('admin.job_titles.add') }}</AppButton>
             </form>
 
             <p v-if="!jobTitles.length" class="vx-card px-5 py-10 text-center text-sm text-navy-muted">{{ t('admin.job_titles.empty') }}</p>
@@ -84,7 +84,7 @@ const destroy = (title) => {
                         </div>
                         <input v-model="editForm.name_ar" type="text" dir="rtl" class="vx-input" />
                         <div class="flex gap-2 sm:col-span-2">
-                            <AppButton size="sm" :disabled="editForm.processing">{{ t('admin.site.save_item') }}</AppButton>
+                            <AppButton type="submit" size="sm" :disabled="editForm.processing">{{ t('admin.site.save_item') }}</AppButton>
                             <AppButton size="sm" variant="outline" @click="editingId = null">{{ t('admin.site.cancel') }}</AppButton>
                         </div>
                     </form>

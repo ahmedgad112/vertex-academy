@@ -25,7 +25,7 @@ class SitePhotos
      * @var array<string, array{0: string, 1: string}>
      */
     public const SLOTS = [
-        'home_hero' => ['home', '/images/site/hero.jpg'],
+        'home_hero' => ['home', '/images/site/home-hero.jpg'],
         'home_about' => ['home', '/images/site/about.jpg'],
         'home_contact' => ['home', '/images/site/consult.jpg'],
         'track_1' => ['tracks', '/images/site/consult.jpg'],

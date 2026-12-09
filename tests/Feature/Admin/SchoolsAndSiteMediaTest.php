@@ -118,7 +118,7 @@ class SchoolsAndSiteMediaTest extends TestCase
 
         $this->get(route('faq'))->assertInertia(fn (Assert $page) => $page
             ->where('sitePhotos.faq_banner', fn (string $url) => str_contains($url, 'site-photos/'))
-            ->where('sitePhotos.home_hero', '/images/site/hero.jpg'));
+            ->where('sitePhotos.home_hero', '/images/site/home-hero.jpg'));
 
         $this->actingAs($admin)->delete(route('admin.site.photos.reset', 'faq_banner'))->assertRedirect();
 

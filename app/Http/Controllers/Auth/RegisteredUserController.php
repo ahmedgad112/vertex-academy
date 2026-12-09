@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Support\AcademicId;
 use App\Support\Countries;
 use App\Support\EnrolmentDocuments;
+use App\Support\ProfilePhotoProcessor;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,13 +33,16 @@ class RegisteredUserController extends Controller
             'jobTitles' => JobTitle::options(),
             'initialRole' => $request->query('as') === 'instructor' ? UserRole::Instructor->value : UserRole::Learner->value,
             'maxUploadKb' => EnrolmentDocuments::MAX_KILOBYTES,
+            'maxPhotoKb' => EnrolRequest::MAX_PHOTO_KILOBYTES,
+            'prefillEmail' => $request->session()->get('enrol_email'),
+            'status' => $request->session()->get('status'),
         ]);
     }
 
     /**
      * Learners get an active account and are signed in. Instructors wait for an admin to accept them.
      */
-    public function store(EnrolRequest $request): RedirectResponse
+    public function store(EnrolRequest $request, ProfilePhotoProcessor $photos): RedirectResponse
     {
         $validated = $request->validated();
         $isInstructor = $request->isInstructor();
@@ -46,8 +50,10 @@ class RegisteredUserController extends Controller
         $idDocument = EnrolmentDocuments::store($request->file('id_document'), 'id');
         $certificate = EnrolmentDocuments::store($request->file('certificate'), 'certificate');
 
+        $photoPath = null;
+
         try {
-            $user = DB::transaction(function () use ($validated, $isInstructor, $idDocument, $certificate): User {
+            $user = DB::transaction(function () use ($request, $photos, &$photoPath, $validated, $isInstructor, $idDocument, $certificate): User {
                 $user = User::create([
                     'name' => $validated['name'],
                     'email' => $validated['email'],
@@ -55,7 +61,8 @@ class RegisteredUserController extends Controller
                     'role' => $isInstructor ? UserRole::Instructor : UserRole::Learner,
                     'is_active' => ! $isInstructor,
                 ]);
-                $user->forceFill(['email_verified_at' => now()])->save();
+                $photoPath = $photos->store($request->file('photo'), $user->id);
+                $user->forceFill(['email_verified_at' => now(), 'photo_path' => $photoPath])->save();
 
                 $shared = [
                     'id_passport' => $validated['id_passport'],
@@ -78,6 +85,7 @@ class RegisteredUserController extends Controller
                         ...$shared,
                         'academic_id' => AcademicId::next(),
                         'affiliation' => $validated['workplace'],
+                        'photo_path' => $photoPath,
                     ]);
                 }
 
@@ -86,6 +94,7 @@ class RegisteredUserController extends Controller
         } catch (Throwable $exception) {
             EnrolmentDocuments::delete($idDocument);
             EnrolmentDocuments::delete($certificate);
+            $photos->delete($photoPath);
 
             throw $exception;
         }

@@ -3,6 +3,7 @@ import FlashMessage from '@/Components/FlashMessage.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PasswordForm from '@/Components/PasswordForm.vue';
+import TwoFactorSettings from '@/Components/TwoFactorSettings.vue';
 import ProfilePhotoForm from '@/Components/ProfilePhotoForm.vue';
 import PortalLayout from '@/Layouts/PortalLayout.vue';
 import { useLang } from '@/Composables/useLang';
@@ -131,6 +132,8 @@ const submit = () => {
                     </section>
 
                     <PasswordForm />
+
+                    <TwoFactorSettings />
                 </div>
             </div>
         </div>

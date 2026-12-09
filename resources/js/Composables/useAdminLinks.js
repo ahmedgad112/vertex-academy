@@ -102,7 +102,7 @@ export function useAdminLinks() {
                     href: route('admin.instructor-requests.index'),
                     match: 'admin.instructor-requests.*',
                     group: 'users',
-                    icon: 'requests',
+                    icon: 'instructor',
                     badge: page.props.pendingInstructorRequests || null,
                 },
                 {

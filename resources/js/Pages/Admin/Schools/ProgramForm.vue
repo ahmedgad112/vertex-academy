@@ -111,7 +111,7 @@ const submit = () => {
                 </div>
                 <div class="flex items-center justify-between border-t border-navy/8 bg-ivory/50 px-5 py-4 sm:px-6">
                     <AppButton :href="backHref" variant="outline" size="sm">{{ t('admin.site.cancel') }}</AppButton>
-                    <AppButton :disabled="form.processing">{{ isEditing ? t('admin.site.save_item') : t('admin.schools.add_program') }}</AppButton>
+                    <AppButton type="submit" :disabled="form.processing">{{ isEditing ? t('admin.site.save_item') : t('admin.schools.add_program') }}</AppButton>
                 </div>
             </form>
         </div>

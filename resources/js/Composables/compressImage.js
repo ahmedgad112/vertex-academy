@@ -21,20 +21,24 @@ const loadImage = (file) =>
         image.src = url;
     });
 
-export async function compressImage(file) {
-    if (!file || !file.type.startsWith('image/') || file.size < SKIP_BELOW_BYTES) {
+/**
+ * @param {File} file
+ * @param {{ maxSide?: number, quality?: number, skipBelowBytes?: number }} [options]
+ */
+export async function compressImage(file, { maxSide = MAX_SIDE, quality = QUALITY, skipBelowBytes = SKIP_BELOW_BYTES } = {}) {
+    if (!file || !file.type.startsWith('image/') || file.size < skipBelowBytes) {
         return file;
     }
 
     try {
         const image = await loadImage(file);
-        const scale = Math.min(1, MAX_SIDE / Math.max(image.width, image.height));
+        const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
         const canvas = document.createElement('canvas');
         canvas.width = Math.round(image.width * scale);
         canvas.height = Math.round(image.height * scale);
         canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
 
-        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', QUALITY));
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
         if (!blob || blob.size >= file.size) {
             return file;
         }

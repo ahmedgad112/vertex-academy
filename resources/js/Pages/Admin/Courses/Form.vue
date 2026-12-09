@@ -223,7 +223,7 @@ const submit = () => {
 
                 <div class="flex items-center justify-between pt-2">
                     <AppButton :href="route('admin.courses.index')" variant="outline" size="sm">{{ t('admin.courses.cancel') }}</AppButton>
-                    <AppButton :disabled="form.processing">
+                    <AppButton type="submit" :disabled="form.processing">
                         {{ isEditing ? t('admin.courses.save') : t('admin.courses.create') }}
                     </AppButton>
                 </div>

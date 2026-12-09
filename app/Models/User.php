@@ -19,7 +19,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
 
 #[Fillable(['name', 'email', 'password', 'role', 'is_active', 'permission_overrides'])]
-#[Hidden(['password', 'remember_token', 'certificate_token'])]
+#[Hidden(['password', 'remember_token', 'certificate_token', 'two_factor_secret', 'two_factor_recovery_codes', 'google_id'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -35,7 +35,18 @@ class User extends Authenticatable
             'password' => 'hashed',
             'is_active' => 'boolean',
             'permission_overrides' => 'array',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_recovery_codes' => 'encrypted:array',
+            'two_factor_confirmed_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Two-factor sign-in is on once the user has confirmed a code from their authenticator app.
+     */
+    public function hasTwoFactorEnabled(): bool
+    {
+        return $this->two_factor_secret !== null && $this->two_factor_confirmed_at !== null;
     }
 
     protected function role(): Attribute

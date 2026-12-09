@@ -191,7 +191,7 @@ const submit = () => {
                         <AppButton :href="route('admin.users.index')" variant="outline" size="sm">
                             {{ t('admin.learners.cancel') }}
                         </AppButton>
-                        <AppButton :disabled="form.processing">
+                        <AppButton type="submit" :disabled="form.processing">
                             {{ isEditing ? t('admin.users.save_changes') : t('admin.users.create_user') }}
                         </AppButton>
                     </div>

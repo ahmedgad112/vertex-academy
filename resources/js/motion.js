@@ -20,13 +20,22 @@ const REVEAL_TARGETS = [
     'section .vx-btn',
     'section img',
     'section video',
+    'section figure',
+    'section blockquote',
+    '.grid > *',
+    'section .rounded-2xl',
+    'section .rounded-3xl',
+    'table',
 ].join(',');
 
 /** Text targets get the "rise and come into focus" variant. */
 const TEXT_TARGETS = 'h1, h2, h3, p, li, .display-title, .eyebrow, .body-copy';
 
 /** Elements that already run their own animation, or must never move (menus, dialogs). */
-const REVEAL_SKIP = '[data-reveal-own], .vx-wipe, .vx-slide-in, .vx-blur-in, [role="menu"], [role="dialog"], dialog, .fixed, [data-no-reveal]';
+const REVEAL_SKIP = '[data-reveal-own], .vx-wipe, .vx-slide-in, .vx-blur-in, [role="menu"], [role="dialog"], dialog, .fixed, form, nav, aside, [data-no-reveal]';
+
+/** Cards and grid items rise and grow into place. */
+const CARD_TARGETS = '.vx-card, .grid > *, .rounded-2xl, .rounded-3xl, figure, blockquote, table';
 
 const MAX_STAGGER_STEPS = 5;
 const STAGGER_MS = 110;
@@ -36,7 +45,6 @@ const PREFETCH_HOVER_DELAY_MS = 65;
 const PREFETCH_CACHE_FOR = '30s';
 const NO_PREFETCH_PATH = /(logout|export|download|print|\.(pdf|csv|xlsx?|zip|png|jpe?g|webp|svg|mp4)$)/i;
 
-const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 /* ---------------------------------------------------------------- reveal */
 
@@ -48,9 +56,40 @@ const revealNow = (element) => {
     revealObserver.unobserve(element);
     element.classList.add('is-revealed');
     window.setTimeout(() => {
-        element.classList.remove('vx-reveal', 'vx-reveal-text', 'is-revealed');
+        element.classList.remove('vx-reveal', ...REVEAL_VARIANTS, 'is-revealed');
         element.style.removeProperty('--vx-reveal-delay');
     }, REVEAL_CLEANUP_MS);
+};
+
+const REVEAL_VARIANTS = ['vx-reveal-text', 'vx-reveal-card', 'vx-reveal-start', 'vx-reveal-end', 'vx-reveal-plain'];
+
+/** Two blocks side by side (text + photo) slide in from opposite sides. */
+const isSideBySide = (element) => {
+    const parent = element.parentElement;
+    if (!parent || parent.children.length !== 2) {
+        return false;
+    }
+    const style = window.getComputedStyle(parent);
+    const columns = style.gridTemplateColumns?.split(' ').filter(Boolean).length ?? 0;
+
+    return (style.display === 'grid' && columns === 2) || (style.display === 'flex' && style.flexDirection.startsWith('row') && parent.offsetWidth > 700);
+};
+
+const revealVariant = (element, step) => {
+    if (element.matches('img, video')) {
+        return 'vx-reveal-plain';
+    }
+    if (isSideBySide(element)) {
+        return step % 2 === 0 ? 'vx-reveal-start' : 'vx-reveal-end';
+    }
+    if (element.matches(TEXT_TARGETS)) {
+        return 'vx-reveal-text';
+    }
+    if (element.matches(CARD_TARGETS)) {
+        return 'vx-reveal-card';
+    }
+
+    return 'vx-reveal-plain';
 };
 
 const scanForReveal = () => {
@@ -73,10 +112,7 @@ const scanForReveal = () => {
             staggerByParent.set(element.parentElement, step + 1);
 
             element.style.setProperty('--vx-reveal-delay', `${Math.min(step, MAX_STAGGER_STEPS) * STAGGER_MS}ms`);
-            element.classList.add('vx-reveal');
-            if (element.matches(TEXT_TARGETS)) {
-                element.classList.add('vx-reveal-text');
-            }
+            element.classList.add('vx-reveal', revealVariant(element, step));
             pendingReveal.add(element);
             revealObserver.observe(element);
         });
@@ -230,7 +266,8 @@ export function installMotion() {
     startPageTransitions();
     startPrefetch();
 
-    if (!prefersReducedMotion() && 'IntersectionObserver' in window) {
+    // Reduced-motion users still get the reveal, as a plain fade (see app.css).
+    if ('IntersectionObserver' in window) {
         startReveal();
     }
 }

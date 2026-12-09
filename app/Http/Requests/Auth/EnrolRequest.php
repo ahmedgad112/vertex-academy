@@ -18,6 +18,9 @@ use Illuminate\Validation\Rules\Password;
  */
 class EnrolRequest extends FormRequest
 {
+    /** Largest profile photo accepted, in kilobytes. Photos are shrunk in the browser and again on the server. */
+    public const MAX_PHOTO_KILOBYTES = 20480;
+
     public function authorize(): bool
     {
         return true;
@@ -54,6 +57,7 @@ class EnrolRequest extends FormRequest
             'job_title_id' => ['required', 'integer', Rule::exists('job_titles', 'id')->where('is_active', true)],
             'workplace' => ['required', 'string', 'max:255'],
             'certificate' => EnrolmentDocuments::rules(),
+            'photo' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,heic,heif', 'max:'.self::MAX_PHOTO_KILOBYTES],
         ];
     }
 
@@ -69,6 +73,7 @@ class EnrolRequest extends FormRequest
             'job_title_id' => __('auth.enrol.job_title'),
             'workplace' => __('auth.enrol.workplace'),
             'certificate' => __('auth.enrol.certificate'),
+            'photo' => __('auth.enrol.photo'),
         ];
     }
 

@@ -9,7 +9,6 @@ use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -17,6 +16,18 @@ use Illuminate\Validation\ValidationException;
 
 class PortalLoginRequest extends FormRequest
 {
+    /** Wrong passwords allowed per account before it is locked. */
+    public const MAX_ATTEMPTS = 5;
+
+    /** Wrong passwords allowed from one IP address, across all accounts. */
+    public const MAX_ATTEMPTS_PER_IP = 20;
+
+    /** How long a lockout lasts, in seconds (15 minutes). */
+    public const LOCKOUT_SECONDS = 900;
+
+    /** The account whose password was just verified; the controller decides whether to sign in now or ask for a 2FA code. */
+    public ?User $authenticatedUser = null;
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -68,10 +79,15 @@ class PortalLoginRequest extends FormRequest
         $user = $this->resolveUser();
 
         if ($user === null || ! Hash::check($this->string('password')->toString(), $user->password)) {
-            RateLimiter::hit($this->throttleKey());
+            RateLimiter::hit($this->throttleKey(), self::LOCKOUT_SECONDS);
+            RateLimiter::hit($this->ipThrottleKey(), self::LOCKOUT_SECONDS);
+
+            $left = self::MAX_ATTEMPTS - RateLimiter::attempts($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'login' => __('auth.failed'),
+                'login' => $left > 0 && $left < self::MAX_ATTEMPTS
+                    ? __('auth.failed').' '.__('auth.attempts_left', ['count' => $left])
+                    : __('auth.failed'),
             ]);
         }
 
@@ -93,9 +109,9 @@ class PortalLoginRequest extends FormRequest
             ]);
         }
 
-        Auth::login($user, $this->boolean('remember'));
-
         RateLimiter::clear($this->throttleKey());
+
+        $this->authenticatedUser = $user;
     }
 
     /**
@@ -127,13 +143,19 @@ class PortalLoginRequest extends FormRequest
      */
     public function ensureIsNotRateLimited(): void
     {
-        if (! RateLimiter::tooManyAttempts($this->throttleKey(), 5)) {
+        $key = match (true) {
+            RateLimiter::tooManyAttempts($this->throttleKey(), self::MAX_ATTEMPTS) => $this->throttleKey(),
+            RateLimiter::tooManyAttempts($this->ipThrottleKey(), self::MAX_ATTEMPTS_PER_IP) => $this->ipThrottleKey(),
+            default => null,
+        };
+
+        if ($key === null) {
             return;
         }
 
         event(new Lockout($this));
 
-        $seconds = RateLimiter::availableIn($this->throttleKey());
+        $seconds = RateLimiter::availableIn($key);
 
         throw ValidationException::withMessages([
             'login' => __('auth.throttle', [
@@ -141,6 +163,14 @@ class PortalLoginRequest extends FormRequest
                 'minutes' => ceil($seconds / 60),
             ]),
         ]);
+    }
+
+    /**
+     * Failed attempts from this IP address, whichever account they target.
+     */
+    public function ipThrottleKey(): string
+    {
+        return 'login-ip|'.$this->ip();
     }
 
     /**
