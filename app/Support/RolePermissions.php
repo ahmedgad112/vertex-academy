@@ -62,6 +62,46 @@ class RolePermissions
     }
 
     /**
+     * The permissions an admin can pick for a role of this portal. The portal access permission and "update own profile"
+     * are always included, so they are not part of the picker.
+     *
+     * @return list<string>
+     */
+    public static function assignableValuesFor(UserRole|string $role): array
+    {
+        $role = $role instanceof UserRole ? $role : (UserRole::tryFrom($role) ?? UserRole::Learner);
+
+        $groups = match ($role) {
+            UserRole::Admin => ['Users', 'Academy', 'Communication', 'Logs'],
+            UserRole::Instructor => ['Instructor'],
+            UserRole::Learner => ['Learner'],
+        };
+
+        return collect(Permission::cases())
+            ->filter(fn (Permission $permission) => in_array($permission->group(), $groups, true) && $permission !== Permission::UpdateOwnProfile)
+            ->map(fn (Permission $permission) => $permission->value)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function alwaysIncludedValuesFor(UserRole|string $role): array
+    {
+        $role = $role instanceof UserRole ? $role : (UserRole::tryFrom($role) ?? UserRole::Learner);
+
+        return [
+            match ($role) {
+                UserRole::Admin => Permission::AccessAdminPortal->value,
+                UserRole::Instructor => Permission::AccessInstructorPortal->value,
+                UserRole::Learner => Permission::AccessStudentPortal->value,
+            },
+            Permission::UpdateOwnProfile->value,
+        ];
+    }
+
+    /**
      * @return list<string>
      */
     public static function defaultValuesFor(UserRole|string $role): array

@@ -1800,5 +1800,12 @@
     "auth.otp.enter_full_code": "Enter all :count digits of the code.",
     "admin.emails.generate_and_send": "Create new passwords & send (:count)",
     "admin.emails.no_password_banner": ":count active users have no saved password.",
-    "admin.emails.prepare_login_all": "Select them all & prepare login details"
+    "admin.emails.prepare_login_all": "Select them all & prepare login details",
+    "admin.roles.create_hint": "Name a new role and choose exactly what it can see and do.",
+    "admin.roles.choose_permissions": "What can this role do?",
+    "admin.roles.chosen_count": ":count of :total chosen",
+    "admin.roles.select_all": "Select all",
+    "admin.roles.clear_all": "Clear all",
+    "admin.roles.create_with_permissions": "Create role",
+    "portal.section.communication": "Emails & Messages"
 }

@@ -1800,5 +1800,12 @@
     "auth.otp.enter_full_code": "اكتب الكود كاملًا (:count أرقام).",
     "admin.emails.generate_and_send": "إنشاء كلمات مرور جديدة وإرسال (:count)",
     "admin.emails.no_password_banner": ":count مستخدم نشط ليس لهم كلمة مرور محفوظة.",
-    "admin.emails.prepare_login_all": "اختيارهم كلهم وتجهيز بيانات الدخول"
+    "admin.emails.prepare_login_all": "اختيارهم كلهم وتجهيز بيانات الدخول",
+    "admin.roles.create_hint": "سمّي دور جديد واختار بالظبط إيه اللي يشوفه ويعمله.",
+    "admin.roles.choose_permissions": "إيه اللي يقدر الدور ده يعمله؟",
+    "admin.roles.chosen_count": "تم اختيار :count من :total",
+    "admin.roles.select_all": "اختيار الكل",
+    "admin.roles.clear_all": "إلغاء الكل",
+    "admin.roles.create_with_permissions": "إنشاء الدور",
+    "portal.section.communication": "الإيميلات والرسائل"
 }

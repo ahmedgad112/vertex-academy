@@ -84,4 +84,43 @@ class AdminPermissionsTest extends TestCase
 
         $this->assertNotEmpty($role->fresh()->permissions);
     }
+
+    public function test_a_role_is_created_with_exactly_the_chosen_permissions(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)->post(route('admin.roles.store'), [
+            'name' => 'Messages desk',
+            'base_role' => 'admin',
+            'permissions' => ['manage_messages', 'view_mail_log'],
+        ])->assertRedirect();
+
+        $role = Role::query()->where('name', 'Messages desk')->firstOrFail();
+        $this->assertEqualsCanonicalizing(
+            ['access_admin_portal', 'update_own_profile', 'manage_messages', 'view_mail_log'],
+            $role->permissions,
+        );
+    }
+
+    public function test_a_role_cannot_get_permissions_of_another_portal(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)->post(route('admin.roles.store'), [
+            'name' => 'Odd role',
+            'base_role' => 'learner',
+            'permissions' => ['send_emails'],
+        ])->assertSessionHasErrors('permissions.0');
+
+        $this->assertDatabaseMissing('roles', ['name' => 'Odd role']);
+    }
+
+    public function test_the_roles_page_offers_the_permissions_each_portal_can_pick(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)->get(route('admin.roles.index'))->assertInertia(fn (Assert $page) => $page
+            ->where('assignable.admin', fn ($values) => collect($values)->contains('send_emails') && ! collect($values)->contains('access_admin_portal'))
+            ->where('assignable.instructor', fn ($values) => collect($values)->contains('manage_own_courses') && ! collect($values)->contains('send_emails')));
+    }
 }

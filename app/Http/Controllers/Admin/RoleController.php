@@ -45,6 +45,8 @@ class RoleController extends Controller
                 'label' => $role->label(),
             ])->values()->all(),
             'permissions' => RolePermissions::allPermissions(),
+            'assignable' => collect(UserRole::cases())->mapWithKeys(fn (UserRole $role) => [$role->value => RolePermissions::assignableValuesFor($role)])->all(),
+            'defaults' => collect(UserRole::cases())->mapWithKeys(fn (UserRole $role) => [$role->value => array_values(array_intersect(RolePermissions::defaultValuesFor($role), RolePermissions::assignableValuesFor($role)))])->all(),
         ]);
     }
 
@@ -53,6 +55,8 @@ class RoleController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:80'],
             'base_role' => ['required', Rule::in(array_map(fn (UserRole $role) => $role->value, UserRole::cases()))],
+            'permissions' => ['nullable', 'array'],
+            'permissions.*' => ['string', Rule::in(RolePermissions::assignableValuesFor($request->input('base_role', 'learner')))],
         ]);
 
         $key = Str::of($validated['name'])->lower()->slug('_')->substr(0, 32)->toString();
@@ -71,7 +75,10 @@ class RoleController extends Controller
             'key' => $key,
             'name' => $validated['name'],
             'base_role' => $validated['base_role'],
-            'permissions' => RolePermissions::defaultValuesFor($validated['base_role']),
+            'permissions' => array_values(array_unique([
+                ...RolePermissions::alwaysIncludedValuesFor($validated['base_role']),
+                ...($validated['permissions'] ?? RolePermissions::defaultValuesFor($validated['base_role'])),
+            ])),
             'is_system' => false,
         ]);
 

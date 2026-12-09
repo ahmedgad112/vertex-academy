@@ -122,6 +122,7 @@ const groupedLinks = computed(() => {
     const headingKeys = {
         overview: 'portal.section.overview',
         courses: 'portal.section.courses',
+        communication: 'portal.section.communication',
         finances: 'portal.section.finances',
         reports: 'portal.section.reports',
         users: 'portal.section.users',
@@ -137,9 +138,10 @@ const groupedLinks = computed(() => {
     const preferredOrder = [
         'overview',
         'courses',
+        'users',
+        'communication',
         'finances',
         'reports',
-        'users',
         'content',
         'activity',
         'settings',
