@@ -1677,7 +1677,7 @@
     "admin.emails.placeholder.login_url": "صفحة تسجيل الدخول الخاصة به",
     "admin.emails.placeholder.password": "كلمة المرور اللي حددتها له",
     "admin.emails.placeholders_hint": "تتملأ تلقائيًا لكل شخص: {name} اسمه، {email} بريده، {login_url} صفحة دخوله، {password} كلمة المرور اللي حددتها له.",
-    "admin.emails.password_warning": "هذه الرسالة فيها {password}: كل شخص يستلم كلمة المرور المحفوظة له. ومن ليس له كلمة مرور محفوظة سيُعرض عليك إنشاء كلمة جديدة له (وكلمة مروره الحالية تتوقف بمجرد إرسال الإيميل).",
+    "admin.emails.password_warning": "هذه الرسالة فيها {password}: كل شخص يستلم آخر كلمة مرور محفوظة له (سواء حددتها أنت أو غيّرها هو بنفسه). ومن ليس له كلمة محفوظة سيُعرض عليك إنشاء كلمة جديدة له (وكلمة مروره الحالية تتوقف بمجرد إرسال الإيميل).",
     "admin.emails.confirm_passwords": "إرسال هذا الإيميل إلى :count مستلم مع كلمات المرور الخاصة بهم؟",
     "admin.emails.template_name": "اسم القالب",
     "admin.emails.save_template": "حفظ كقالب",

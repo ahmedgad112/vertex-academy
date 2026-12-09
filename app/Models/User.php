@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 #[Fillable(['name', 'email', 'password', 'role', 'is_active', 'permission_overrides'])]
@@ -43,15 +44,16 @@ class User extends Authenticatable
     }
 
     /**
-     * Forget the password an admin set as soon as the password changes any other way (the user changed or reset it).
+     * Every plain password set on the account (by an admin, the user, a reset or registration) is also kept, encrypted,
+     * so an admin can email it with {password}. A password that arrives already hashed can't be kept, so the copy is dropped.
      */
-    protected static function booted(): void
+    public function setAttribute($key, $value)
     {
-        static::saving(function (User $user): void {
-            if ($user->isDirty('password') && ! $user->isDirty('admin_password')) {
-                $user->admin_password = null;
-            }
-        });
+        if ($key === 'password' && is_string($value) && $value !== '') {
+            parent::setAttribute('admin_password', Hash::isHashed($value) ? null : $value);
+        }
+
+        return parent::setAttribute($key, $value);
     }
 
     /**

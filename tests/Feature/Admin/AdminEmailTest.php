@@ -247,15 +247,29 @@ Sign in: {login_url}',
         }
     }
 
-    public function test_the_saved_admin_password_is_forgotten_when_the_user_changes_it(): void
+    public function test_every_password_change_is_kept_so_it_can_be_emailed(): void
     {
         $learner = User::factory()->learner()->create();
-        $learner->rememberAdminPassword('Chosen-Pass-123');
-        $this->assertSame('Chosen-Pass-123', $learner->fresh()->admin_password);
+        $this->assertNull($learner->fresh()->admin_password);
 
         $learner->update(['password' => 'Own-New-Pass-456']);
 
-        $this->assertNull($learner->fresh()->admin_password);
+        $this->assertSame('Own-New-Pass-456', $learner->fresh()->admin_password);
+        $this->assertTrue(Hash::check('Own-New-Pass-456', $learner->fresh()->password));
+    }
+
+    public function test_a_user_changing_their_own_password_from_the_profile_is_kept_too(): void
+    {
+        $user = User::factory()->admin()->create(['password' => 'Old-Pass-123']);
+
+        $this->actingAs($user)->put(route('password.update'), [
+            'current_password' => 'Old-Pass-123',
+            'password' => 'Brand-New-Pass-789',
+            'password_confirmation' => 'Brand-New-Pass-789',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('Brand-New-Pass-789', $user->fresh()->admin_password);
+        $this->assertTrue(Hash::check('Brand-New-Pass-789', $user->fresh()->password));
     }
 
     public function test_admins_saving_a_user_password_keep_it_for_the_login_template(): void
