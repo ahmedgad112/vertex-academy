@@ -181,6 +181,34 @@ Sign in: {login_url}',
         $this->assertDatabaseHas('admin_email_recipients', ['user_id' => $withoutSavedPassword->id, 'status' => AdminEmailRecipient::SKIPPED]);
     }
 
+    public function test_missing_passwords_can_be_generated_saved_and_sent_when_the_admin_agrees(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $learner = User::factory()->learner()->create();
+        $template = collect(EmailTemplates::builtIn())->firstWhere('key', 'login_details')['en'];
+
+        $this->actingAs($admin)->post(route('admin.emails.store'), [
+            'audience' => 'selected',
+            'user_ids' => [$learner->id],
+            'generate_missing' => true,
+            'subject' => $template['subject'],
+            'body' => $template['body'],
+        ])->assertRedirect();
+
+        $sentPassword = null;
+        Notification::assertSentTo($learner, AdminMessage::class, function (AdminMessage $message) use (&$sentPassword): bool {
+            preg_match('/Password: (\S+)/', $message->body, $matches);
+            $sentPassword = $matches[1] ?? null;
+
+            return $sentPassword !== null;
+        });
+
+        $learner->refresh();
+        $this->assertTrue(Hash::check($sentPassword, $learner->password));
+        $this->assertSame($sentPassword, $learner->admin_password);
+        $this->assertSame(1, AdminEmail::query()->firstOrFail()->sent_count);
+    }
+
     public function test_the_saved_admin_password_is_forgotten_when_the_user_changes_it(): void
     {
         $learner = User::factory()->learner()->create();

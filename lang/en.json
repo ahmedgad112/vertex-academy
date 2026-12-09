@@ -1794,8 +1794,9 @@
     "site.contact.sent": "Thank you! Your message reached the academy and we'll reply by email.",
     "site.contact.sending": "Sending…",
     "admin.emails.no_password_title": "No saved password",
-    "admin.emails.no_password_alert": ":count of the people you chose have no saved password, so the login email can't be sent to them. Set a password for them from their user page first:",
+    "admin.emails.no_password_alert": ":count of the people you chose have no password the site can read (passwords created earlier are stored scrambled and can't be recovered). To email them, the site can create a NEW password for each of them and save it. Their current password will stop working once the email is sent:",
     "admin.emails.ok": "OK",
     "admin.emails.send_others": "Send to the other :count only",
-    "auth.otp.enter_full_code": "Enter all :count digits of the code."
+    "auth.otp.enter_full_code": "Enter all :count digits of the code.",
+    "admin.emails.generate_and_send": "Create new passwords & send (:count)"
 }

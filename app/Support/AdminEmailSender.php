@@ -56,7 +56,7 @@ class AdminEmailSender
      *
      * @param  list<int>  $userIds
      */
-    public static function deliver(AdminEmail $email, array $userIds): void
+    public static function deliver(AdminEmail $email, array $userIds, bool $generateMissing = false): void
     {
         if (function_exists('set_time_limit')) {
             @set_time_limit(0);
@@ -65,12 +65,18 @@ class AdminEmailSender
         $sent = 0;
         $failed = 0;
 
-        User::query()->whereKey($userIds)->orderBy('id')->each(function (User $user) use ($email, &$sent, &$failed): void {
+        User::query()->whereKey($userIds)->orderBy('id')->each(function (User $user) use ($email, $generateMissing, &$sent, &$failed): void {
             $recipient = ['admin_email_id' => $email->id, 'user_id' => $user->id, 'name' => $user->name, 'email' => $user->email];
             $password = null;
+            $generated = false;
 
             if ($email->resets_passwords) {
                 $password = $user->admin_password;
+
+                if (blank($password) && $generateMissing) {
+                    $password = Str::password(12, symbols: false);
+                    $generated = true;
+                }
 
                 if (blank($password)) {
                     $failed++;
@@ -85,6 +91,11 @@ class AdminEmailSender
                     EmailTemplates::render($email->subject, $user, $password),
                     EmailTemplates::render($email->body, $user, $password),
                 ));
+
+                // Only once the email went out, so nobody is locked out by a password they never received.
+                if ($generated) {
+                    $user->forceFill(['password' => $password, 'admin_password' => $password, 'remember_token' => Str::random(60)])->save();
+                }
 
                 $sent++;
                 AdminEmailRecipient::query()->create([...$recipient, 'status' => AdminEmailRecipient::SENT]);

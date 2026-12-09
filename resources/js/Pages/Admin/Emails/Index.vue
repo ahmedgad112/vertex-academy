@@ -25,6 +25,7 @@ const { links } = useAdminLinks();
 const ROLE_FILTERS = ["", "learner", "instructor", "admin"];
 
 const form = useForm({
+    generate_missing: false,
     audience: "selected",
     user_ids: [],
     subject: "",
@@ -140,28 +141,27 @@ const send = async () => {
         return;
     }
 
-    let recipients = selectedUsers.value;
+    const recipients = selectedUsers.value;
+    let generateMissing = false;
 
     if (resetsPasswords.value) {
         const missing = recipients.filter((user) => !user.has_password);
 
         if (missing.length) {
-            const names = missing.slice(0, 8).map((user) => user.name).join(", ");
-            const more = missing.length > 8 ? ` ${t("admin.emails.more_selected", { count: missing.length - 8 })}` : "";
-            const others = recipients.length - missing.length;
+            const names = missing.slice(0, 6).map((user) => user.name).join(", ");
+            const more = missing.length > 6 ? ` ${t("admin.emails.more_selected", { count: missing.length - 6 })}` : "";
 
-            await askConfirm(`${t("admin.emails.no_password_alert", { count: missing.length })} ${names}${more}`, {
+            const generate = await askConfirm(`${t("admin.emails.no_password_alert", { count: missing.length })} ${names}${more}`, {
                 title: t("admin.emails.no_password_title"),
                 tone: "warning",
-                hideCancel: others === 0,
-                confirmLabel: others === 0 ? t("admin.emails.ok") : t("admin.emails.send_others", { count: others }),
-            }).then((proceed) => {
-                recipients = proceed && others > 0 ? recipients.filter((user) => user.has_password) : [];
+                confirmLabel: t("admin.emails.generate_and_send", { count: missing.length }),
             });
 
-            if (recipients.length === 0) {
+            if (!generate) {
                 return;
             }
+
+            generateMissing = true;
         }
     }
 
@@ -178,6 +178,7 @@ const send = async () => {
     }
 
     form.user_ids = recipients.map((user) => user.id);
+    form.generate_missing = generateMissing;
     form.post(route("admin.emails.store"), {
         preserveScroll: true,
         onSuccess: () => {

@@ -113,6 +113,7 @@ class EmailController extends Controller
             'audience' => ['required', 'string', Rule::in([...AdminEmailSender::GROUPS, AdminEmailSender::SELECTED])],
             'user_ids' => [Rule::requiredIf($request->input('audience') === AdminEmailSender::SELECTED), 'array', 'max:'.self::MAX_LISTED],
             'user_ids.*' => ['integer', 'distinct'],
+            'generate_missing' => ['sometimes', 'boolean'],
             'subject' => ['required', 'string', 'max:200'],
             'body' => ['required', 'string', 'max:'.self::MAX_BODY],
         ]);
@@ -135,12 +136,15 @@ class EmailController extends Controller
             'recipient_count' => count($recipientIds),
         ]);
 
+        $generateMissing = (bool) ($validated['generate_missing'] ?? false);
+
         ActivityLogger::record(ActivityAction::EmailSent, 'admin_email', (string) $email->id, $email->subject, [
             'recipients' => count($recipientIds),
             'with_password' => $email->resets_passwords,
+            'generated_passwords' => $email->resets_passwords && $generateMissing,
         ]);
 
-        defer(fn () => AdminEmailSender::deliver($email, $recipientIds));
+        defer(fn () => AdminEmailSender::deliver($email, $recipientIds, $generateMissing));
 
         return redirect()
             ->route('admin.emails.index')
