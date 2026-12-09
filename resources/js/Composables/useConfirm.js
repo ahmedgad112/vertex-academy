@@ -10,6 +10,7 @@ export const confirmState = reactive({
     message: '',
     confirmLabel: '',
     tone: 'danger',
+    hideCancel: false,
     resolve: null,
 });
 
@@ -17,7 +18,7 @@ export const confirmState = reactive({
  * Ask the user to confirm. Resolves true when they confirm, false when they cancel.
  *
  * @param {string} message
- * @param {{ title?: string, confirmLabel?: string, tone?: 'danger'|'primary'|'warning' }} [options]
+ * @param {{ title?: string, confirmLabel?: string, tone?: 'danger'|'primary'|'warning', hideCancel?: boolean }} [options]
  * @returns {Promise<boolean>}
  */
 export function askConfirm(message, options = {}) {
@@ -30,6 +31,7 @@ export function askConfirm(message, options = {}) {
             title: options.title ?? '',
             confirmLabel: options.confirmLabel ?? '',
             tone: options.tone ?? 'danger',
+            hideCancel: options.hideCancel ?? false,
             resolve,
         });
     });

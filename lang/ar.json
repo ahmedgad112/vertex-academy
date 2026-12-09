@@ -1792,5 +1792,9 @@
     "admin.messages.flash.replied": "تم إرسال الرد.",
     "admin.messages.flash.deleted": "تم حذف الرسالة.",
     "site.contact.sent": "شكرًا لك! رسالتك وصلت للأكاديمية وهنرد عليك بالإيميل.",
-    "site.contact.sending": "جارٍ الإرسال…"
+    "site.contact.sending": "جارٍ الإرسال…",
+    "admin.emails.no_password_title": "لا توجد كلمة مرور محفوظة",
+    "admin.emails.no_password_alert": ":count من المختارين ليس لهم كلمة مرور محفوظة، فلا يمكن إرسال بيانات الدخول لهم. حدد لهم كلمة مرور من صفحة المستخدم أولًا:",
+    "admin.emails.ok": "حسنًا",
+    "admin.emails.send_others": "إرسال للباقين فقط (:count)"
 }

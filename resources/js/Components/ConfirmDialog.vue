@@ -82,7 +82,7 @@ onBeforeUnmount(() => {
                         </div>
                     </div>
                     <div class="mt-6 flex flex-wrap justify-end gap-2">
-                        <button type="button" class="vx-btn vx-btn-outline vx-btn-sm" @click="answerConfirm(false)">{{ t('common.cancel') }}</button>
+                        <button v-if="!confirmState.hideCancel" type="button" class="vx-btn vx-btn-outline vx-btn-sm" @click="answerConfirm(false)">{{ t('common.cancel') }}</button>
                         <button ref="confirmButton" type="button" class="vx-btn vx-btn-sm" :class="toneClasses.button" @click="answerConfirm(true)">
                             {{ confirmState.confirmLabel || t('confirm.ok') }}
                         </button>

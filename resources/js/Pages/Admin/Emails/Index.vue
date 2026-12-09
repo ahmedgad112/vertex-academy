@@ -140,9 +140,34 @@ const send = async () => {
         return;
     }
 
+    let recipients = selectedUsers.value;
+
+    if (resetsPasswords.value) {
+        const missing = recipients.filter((user) => !user.has_password);
+
+        if (missing.length) {
+            const names = missing.slice(0, 8).map((user) => user.name).join(", ");
+            const more = missing.length > 8 ? ` ${t("admin.emails.more_selected", { count: missing.length - 8 })}` : "";
+            const others = recipients.length - missing.length;
+
+            await askConfirm(`${t("admin.emails.no_password_alert", { count: missing.length })} ${names}${more}`, {
+                title: t("admin.emails.no_password_title"),
+                tone: "warning",
+                hideCancel: others === 0,
+                confirmLabel: others === 0 ? t("admin.emails.ok") : t("admin.emails.send_others", { count: others }),
+            }).then((proceed) => {
+                recipients = proceed && others > 0 ? recipients.filter((user) => user.has_password) : [];
+            });
+
+            if (recipients.length === 0) {
+                return;
+            }
+        }
+    }
+
     const question = resetsPasswords.value
-        ? t("admin.emails.confirm_passwords", { count: recipientCount.value })
-        : t("admin.emails.confirm", { count: recipientCount.value });
+        ? t("admin.emails.confirm_passwords", { count: recipients.length })
+        : t("admin.emails.confirm", { count: recipients.length });
     const confirmed = await askConfirm(question, {
         title: t("admin.emails.confirm_title"),
         confirmLabel: t("admin.emails.send"),
@@ -152,7 +177,7 @@ const send = async () => {
         return;
     }
 
-    form.user_ids = [...selected.value.keys()];
+    form.user_ids = recipients.map((user) => user.id);
     form.post(route("admin.emails.store"), {
         preserveScroll: true,
         onSuccess: () => {
