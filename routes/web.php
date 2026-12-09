@@ -186,65 +186,96 @@ Route::middleware('auth')->group(function () {
         ->group(function () {
             Route::get('/', AdminDashboardController::class)->name('dashboard');
 
+            Route::get('/finances', [AdminFinanceController::class, 'index'])
+                ->middleware('permission:view_finances')
+                ->name('finances.index');
+
             Route::middleware('permission:view_reports')->group(function () {
-                Route::get('/finances', [AdminFinanceController::class, 'index'])->name('finances.index');
                 Route::get('/reports', [AdminReportController::class, 'index'])->name('reports.index');
                 Route::get('/reports/{section}', [AdminReportController::class, 'show'])->name('reports.show')->where('section', '[a-zA-Z0-9\-]+');
             });
 
             Route::post('/enrollments/{enrollment}/mark-paid', [AdminFinanceController::class, 'markPaid'])
+                ->middleware('permission:manage_payments')
                 ->name('enrollments.mark-paid');
             Route::post('/enrollments/{enrollment}/revoke-paid', [AdminFinanceController::class, 'revokePaid'])
+                ->middleware('permission:manage_payments')
                 ->name('enrollments.revoke-paid');
             Route::post('/courses/{course}/enrollments/mark-paid-bulk', [AdminFinanceController::class, 'markPaidBulk'])
+                ->middleware('permission:manage_payments')
                 ->name('enrollments.mark-paid-bulk');
             Route::post('/courses/{course}/enrollments/revoke-paid-bulk', [AdminFinanceController::class, 'revokePaidBulk'])
+                ->middleware('permission:manage_payments')
                 ->name('enrollments.revoke-paid-bulk');
 
             Route::middleware('permission:view_users')->group(function () {
                 Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
+            });
+
+            Route::middleware('permission:view_learners')->group(function () {
                 Route::get('/learners', [AdminLearnerController::class, 'index'])->name('learners.index');
+            });
+
+            Route::middleware('permission:view_applicants')->group(function () {
                 Route::get('/users/applicants', [AdminUserController::class, 'applicants'])->name('users.applicants');
                 Route::get('/users/applicants/courses/{course}', [AdminUserController::class, 'courseApplicants'])->name('users.applicants.course');
-                Route::get('/roles', [AdminRoleController::class, 'index'])->name('roles.index');
-                Route::post('/users/{user}/impersonate', [AdminImpersonationController::class, 'store'])->name('users.impersonate');
             });
+
+            Route::middleware('permission:manage_roles')->group(function () {
+                Route::get('/roles', [AdminRoleController::class, 'index'])->name('roles.index');
+                Route::post('/roles', [AdminRoleController::class, 'store'])->name('roles.store');
+                Route::patch('/roles/{role}/permissions', [AdminRoleController::class, 'updatePermissions'])->name('roles.permissions.update');
+            });
+
+            Route::post('/users/{user}/impersonate', [AdminImpersonationController::class, 'store'])
+                ->middleware('permission:impersonate_users')
+                ->name('users.impersonate');
 
             Route::middleware('permission:create_users')->group(function () {
                 Route::get('/users/create', [AdminUserController::class, 'create'])->name('users.create');
                 Route::post('/users', [AdminUserController::class, 'store'])->name('users.store');
                 Route::get('/learners/create', [AdminLearnerController::class, 'create'])->name('learners.create');
                 Route::post('/learners', [AdminLearnerController::class, 'store'])->name('learners.store');
-                Route::post('/roles', [AdminRoleController::class, 'store'])->name('roles.store');
             });
 
             Route::middleware('permission:update_users')->group(function () {
+                Route::get('/users/{user}/edit', [AdminUserController::class, 'edit'])->name('users.edit');
+                Route::put('/users/{user}', [AdminUserController::class, 'update'])->name('users.update');
+                Route::get('/learners/{user}/edit', [AdminLearnerController::class, 'edit'])->name('learners.edit');
+                Route::put('/learners/{user}', [AdminLearnerController::class, 'update'])->name('learners.update');
+            });
+
+            Route::middleware('permission:manage_job_titles')->group(function () {
                 Route::get('/job-titles', [AdminJobTitleController::class, 'index'])->name('job-titles.index');
                 Route::post('/job-titles', [AdminJobTitleController::class, 'store'])->name('job-titles.store');
                 Route::put('/job-titles/{jobTitle}', [AdminJobTitleController::class, 'update'])->name('job-titles.update');
                 Route::patch('/job-titles/{jobTitle}/visibility', [AdminJobTitleController::class, 'toggle'])->name('job-titles.toggle');
                 Route::patch('/job-titles/{jobTitle}/move', [AdminJobTitleController::class, 'move'])->name('job-titles.move');
                 Route::delete('/job-titles/{jobTitle}', [AdminJobTitleController::class, 'destroy'])->name('job-titles.destroy');
+            });
+
+            Route::middleware('permission:send_emails')->group(function () {
                 Route::get('/emails', [AdminEmailController::class, 'index'])->name('emails.index');
                 Route::get('/emails/recipients', [AdminEmailController::class, 'recipients'])->name('emails.recipients');
                 Route::post('/emails', [AdminEmailController::class, 'store'])->middleware('throttle:10,1')->name('emails.store');
-                Route::get('/messages', [AdminContactMessageController::class, 'index'])->name('messages.index');
-                Route::patch('/messages/{contactMessage}/read', [AdminContactMessageController::class, 'markRead'])->name('messages.read');
-                Route::post('/messages/{contactMessage}/reply', [AdminContactMessageController::class, 'reply'])->middleware('throttle:20,1')->name('messages.reply');
-                Route::delete('/messages/{contactMessage}', [AdminContactMessageController::class, 'destroy'])->name('messages.destroy');
                 Route::get('/emails/{adminEmail}/sent-to', [AdminEmailController::class, 'sentTo'])->name('emails.sent-to');
                 Route::delete('/emails/history', [AdminEmailController::class, 'clear'])->name('emails.clear');
                 Route::delete('/emails/{adminEmail}', [AdminEmailController::class, 'destroy'])->name('emails.destroy');
                 Route::post('/emails/templates', [AdminEmailController::class, 'storeTemplate'])->name('emails.templates.store');
                 Route::delete('/emails/templates/{emailTemplate}', [AdminEmailController::class, 'destroyTemplate'])->name('emails.templates.destroy');
+            });
+
+            Route::middleware('permission:manage_messages')->group(function () {
+                Route::get('/messages', [AdminContactMessageController::class, 'index'])->name('messages.index');
+                Route::patch('/messages/{contactMessage}/read', [AdminContactMessageController::class, 'markRead'])->name('messages.read');
+                Route::post('/messages/{contactMessage}/reply', [AdminContactMessageController::class, 'reply'])->middleware('throttle:20,1')->name('messages.reply');
+                Route::delete('/messages/{contactMessage}', [AdminContactMessageController::class, 'destroy'])->name('messages.destroy');
+            });
+
+            Route::middleware('permission:manage_instructor_requests')->group(function () {
                 Route::get('/instructor-requests', [AdminInstructorRequestController::class, 'index'])->name('instructor-requests.index');
                 Route::patch('/instructor-requests/{instructorProfile}/approve', [AdminInstructorRequestController::class, 'approve'])->name('instructor-requests.approve');
                 Route::patch('/instructor-requests/{instructorProfile}/reject', [AdminInstructorRequestController::class, 'reject'])->name('instructor-requests.reject');
-                Route::get('/users/{user}/edit', [AdminUserController::class, 'edit'])->name('users.edit');
-                Route::put('/users/{user}', [AdminUserController::class, 'update'])->name('users.update');
-                Route::get('/learners/{user}/edit', [AdminLearnerController::class, 'edit'])->name('learners.edit');
-                Route::put('/learners/{user}', [AdminLearnerController::class, 'update'])->name('learners.update');
-                Route::patch('/roles/{role}/permissions', [AdminRoleController::class, 'updatePermissions'])->name('roles.permissions.update');
             });
 
             Route::middleware('permission:delete_users')->group(function () {
@@ -252,8 +283,11 @@ Route::middleware('auth')->group(function () {
                 Route::delete('/learners/{user}', [AdminLearnerController::class, 'destroy'])->name('learners.destroy');
             });
 
+            Route::get('/learners/{user}', [AdminLearnerController::class, 'show'])
+                ->middleware('permission:view_learners')
+                ->name('learners.show');
+
             Route::middleware('permission:view_users')->group(function () {
-                Route::get('/learners/{user}', [AdminLearnerController::class, 'show'])->name('learners.show');
                 Route::get('/users/{user}/documents/{document}', [AdminInstructorRequestController::class, 'document'])
                     ->whereIn('document', ['id', 'certificate'])
                     ->name('users.document');
@@ -270,6 +304,18 @@ Route::middleware('auth')->group(function () {
                 Route::get('/courses/{course}/edit', [AdminCourseController::class, 'edit'])->name('courses.edit');
                 Route::put('/courses/{course}', [AdminCourseController::class, 'update'])->name('courses.update');
                 Route::delete('/courses/{course}', [AdminCourseController::class, 'destroy'])->name('courses.destroy');
+                // Weeks, lectures and files of a course. They reuse the instructor controllers; the policy lets an admin manage every week.
+                Route::post('/courses/{course}/weeks', [InstructorCourseWeekController::class, 'store'])->name('weeks.store');
+                Route::patch('/weeks/{week}', [InstructorCourseWeekController::class, 'update'])->name('weeks.update');
+                Route::delete('/weeks/{week}', [InstructorCourseWeekController::class, 'destroy'])->name('weeks.destroy');
+                Route::post('/weeks/{week}/lectures', [InstructorLectureController::class, 'store'])->name('lectures.store');
+                Route::patch('/lectures/{lecture}', [InstructorLectureController::class, 'update'])->name('lectures.update');
+                Route::delete('/lectures/{lecture}', [InstructorLectureController::class, 'destroy'])->name('lectures.destroy');
+                Route::post('/lectures/{lecture}/materials', [InstructorLectureMaterialController::class, 'store'])->name('materials.store');
+                Route::delete('/materials/{material}', [InstructorLectureMaterialController::class, 'destroy'])->name('materials.destroy');
+            });
+
+            Route::middleware('permission:manage_batches')->group(function () {
                 Route::get('/batches', [AdminBatchController::class, 'index'])->name('batches.index');
                 Route::get('/batches/create', [AdminBatchController::class, 'create'])->name('batches.create');
                 Route::post('/batches', [AdminBatchController::class, 'store'])->name('batches.store');
@@ -281,16 +327,6 @@ Route::middleware('auth')->group(function () {
                 Route::post('/batches/{batch}/students', [AdminBatchController::class, 'addStudent'])->name('batches.students.store');
                 Route::get('/batches/{batch}/attendance', [AdminAttendanceController::class, 'show'])->name('batches.attendance');
                 Route::get('/batches/{batch}/attendance/students/{user}', [AdminAttendanceController::class, 'student'])->name('batches.attendance.student');
-
-                // Weeks, lectures and files of a course. They reuse the instructor controllers; the policy lets an admin manage every week.
-                Route::post('/courses/{course}/weeks', [InstructorCourseWeekController::class, 'store'])->name('weeks.store');
-                Route::patch('/weeks/{week}', [InstructorCourseWeekController::class, 'update'])->name('weeks.update');
-                Route::delete('/weeks/{week}', [InstructorCourseWeekController::class, 'destroy'])->name('weeks.destroy');
-                Route::post('/weeks/{week}/lectures', [InstructorLectureController::class, 'store'])->name('lectures.store');
-                Route::patch('/lectures/{lecture}', [InstructorLectureController::class, 'update'])->name('lectures.update');
-                Route::delete('/lectures/{lecture}', [InstructorLectureController::class, 'destroy'])->name('lectures.destroy');
-                Route::post('/lectures/{lecture}/materials', [InstructorLectureMaterialController::class, 'store'])->name('materials.store');
-                Route::delete('/materials/{material}', [InstructorLectureMaterialController::class, 'destroy'])->name('materials.destroy');
             });
 
             Route::middleware('permission:manage_certificates')->prefix('certificates')->name('certificates.')->group(function () {
@@ -327,15 +363,21 @@ Route::middleware('auth')->group(function () {
                 ->middleware('permission:manage_certificates')
                 ->name('courses.certificates.graduates');
 
-            Route::middleware('permission:manage_site_content')->group(function () {
-                Route::get('/activity-logs', [AdminActivityLogController::class, 'index'])->name('activity-logs.index');
-                Route::get('/mail-log', [AdminMailLogController::class, 'index'])->name('mail-log.index');
-            });
+            Route::get('/activity-logs', [AdminActivityLogController::class, 'index'])
+                ->middleware('permission:view_activity_log')
+                ->name('activity-logs.index');
 
-            Route::middleware('permission:manage_site_content')->group(function () {
+            Route::get('/mail-log', [AdminMailLogController::class, 'index'])
+                ->middleware('permission:view_mail_log')
+                ->name('mail-log.index');
+
+            Route::middleware('permission:manage_schools')->group(function () {
                 Route::resource('schools', AdminSchoolController::class)->except('show');
                 Route::patch('/schools/{school}/visibility', [AdminSchoolController::class, 'toggle'])->name('schools.toggle');
                 Route::patch('/schools/{school}/move', [AdminSchoolController::class, 'move'])->name('schools.move');
+            });
+
+            Route::middleware('permission:manage_programs')->group(function () {
                 Route::get('/schools/{school}/programs/create', [AdminProgramController::class, 'create'])->name('programs.create');
                 Route::post('/schools/{school}/programs', [AdminProgramController::class, 'store'])->name('programs.store');
                 Route::get('/programs/{program}/edit', [AdminProgramController::class, 'edit'])->name('programs.edit');

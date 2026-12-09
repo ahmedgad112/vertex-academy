@@ -10,7 +10,7 @@ class SaveSchoolRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can(Permission::ManageSiteContent->value) ?? false;
+        return $this->user()?->can(Permission::ManageSchools->value) ?? false;
     }
 
     /**

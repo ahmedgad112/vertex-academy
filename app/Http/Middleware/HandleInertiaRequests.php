@@ -80,10 +80,10 @@ class HandleInertiaRequests extends Middleware
                 'recovery_codes' => fn () => $request->session()->get('recovery_codes'),
             ],
             'twoFactor' => fn () => $user ? $this->twoFactorState($user) : null,
-            'pendingInstructorRequests' => fn () => $user?->hasPermission(Permission::UpdateUsers)
+            'pendingInstructorRequests' => fn () => $user?->hasPermission(Permission::ManageInstructorRequests)
                 ? InstructorProfile::query()->where('status', InstructorRequestStatus::Pending)->count()
                 : 0,
-            'unreadContactMessages' => fn () => $user?->hasPermission(Permission::UpdateUsers)
+            'unreadContactMessages' => fn () => $user?->hasPermission(Permission::ManageMessages)
                 ? ContactMessage::query()->whereNull('read_at')->count()
                 : 0,
             'profileReminder' => fn () => StudentProfileReminder::shared($request),

@@ -11,7 +11,7 @@ class AttendanceRecordPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->hasPermission(Permission::ManageCourses)
+        return ($user->hasPermission(Permission::ManageCourses) || $user->hasPermission(Permission::ManageBatches))
             || $user->hasPermission(Permission::ManageOwnSessions)
             || $user->hasPermission(Permission::ViewAssignedStudents)
             || $user->hasPermission(Permission::ViewOwnEnrollments);
@@ -19,7 +19,7 @@ class AttendanceRecordPolicy
 
     public function viewBatch(User $user, Batch $batch): bool
     {
-        if ($user->hasPermission(Permission::ManageCourses)) {
+        if (($user->hasPermission(Permission::ManageCourses) || $user->hasPermission(Permission::ManageBatches))) {
             return true;
         }
 
@@ -32,7 +32,7 @@ class AttendanceRecordPolicy
 
     public function mark(User $user, Batch $batch): bool
     {
-        if ($user->hasPermission(Permission::ManageCourses)) {
+        if (($user->hasPermission(Permission::ManageCourses) || $user->hasPermission(Permission::ManageBatches))) {
             return true;
         }
 

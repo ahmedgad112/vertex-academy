@@ -26,7 +26,7 @@ class FinanceController extends Controller
 {
     public function index(Request $request): Response
     {
-        Gate::authorize(Permission::ViewReports->value);
+        Gate::authorize(Permission::ViewFinances->value);
 
         $validated = $request->validate([
             'course_id' => ['nullable', 'integer', 'min:1'],

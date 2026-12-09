@@ -32,6 +32,20 @@ enum Permission: string
     case AccessLibrary = 'access_library';
     case UpdateOwnProfile = 'update_own_profile';
 
+    case ManageBatches = 'manage_batches';
+    case ViewFinances = 'view_finances';
+    case ManagePayments = 'manage_payments';
+    case ViewLearners = 'view_learners';
+    case ViewApplicants = 'view_applicants';
+    case ManageInstructorRequests = 'manage_instructor_requests';
+    case ManageJobTitles = 'manage_job_titles';
+    case ManageRoles = 'manage_roles';
+    case ImpersonateUsers = 'impersonate_users';
+    case SendEmails = 'send_emails';
+    case ManageMessages = 'manage_messages';
+    case ViewActivityLog = 'view_activity_log';
+    case ViewMailLog = 'view_mail_log';
+
     public function label(): string
     {
         return match ($this) {
@@ -58,6 +72,19 @@ enum Permission: string
             self::EnrollInPrograms => 'Enroll in courses',
             self::AccessLibrary => 'Access course library',
             self::UpdateOwnProfile => 'Update own profile',
+            self::ManageBatches => 'Manage batches and attendance',
+            self::ViewFinances => 'View finances',
+            self::ManagePayments => 'Mark enrolments as paid or unpaid',
+            self::ViewLearners => 'View learners',
+            self::ViewApplicants => 'View course applicants',
+            self::ManageInstructorRequests => 'Review instructor requests',
+            self::ManageJobTitles => 'Manage job titles',
+            self::ManageRoles => 'Manage roles and their permissions',
+            self::ImpersonateUsers => 'Sign in as another user',
+            self::SendEmails => 'Send emails to users',
+            self::ManageMessages => 'Read and reply to contact messages',
+            self::ViewActivityLog => 'View the activity log',
+            self::ViewMailLog => 'View the email log',
         };
     }
 
@@ -70,7 +97,13 @@ enum Permission: string
             self::ViewUsers,
             self::CreateUsers,
             self::UpdateUsers,
-            self::DeleteUsers => 'Users',
+            self::DeleteUsers,
+            self::ViewLearners,
+            self::ViewApplicants,
+            self::ManageInstructorRequests,
+            self::ManageJobTitles,
+            self::ManageRoles,
+            self::ImpersonateUsers => 'Users',
             self::ManagePrograms,
             self::ManageCourses,
             self::ManageEnrollments,
@@ -78,7 +111,10 @@ enum Permission: string
             self::ManageSchools,
             self::ManageSiteContent,
             self::ManageCertificates,
-            self::ViewReports => 'Academy',
+            self::ViewReports,
+            self::ManageBatches,
+            self::ViewFinances,
+            self::ManagePayments => 'Academy',
             self::ViewAssignedPrograms,
             self::ManageOwnCourses,
             self::ManageOwnSessions,
@@ -87,6 +123,10 @@ enum Permission: string
             self::EnrollInPrograms,
             self::AccessLibrary,
             self::UpdateOwnProfile => 'Learner',
+            self::ViewActivityLog,
+            self::ViewMailLog => 'Logs',
+            self::SendEmails,
+            self::ManageMessages => 'Communication',
         };
     }
 }
