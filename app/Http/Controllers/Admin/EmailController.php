@@ -38,6 +38,7 @@ class EmailController extends Controller
     {
         return Inertia::render('Admin/Emails/Index', [
             'groupCounts' => AdminEmailSender::groupCounts(),
+            'noPasswordCount' => User::query()->where('is_active', true)->whereNull('admin_password')->count(),
             'history' => AdminEmail::query()
                 ->with('sender:id,name')
                 ->latest()
@@ -77,6 +78,7 @@ class EmailController extends Controller
             'search' => ['nullable', 'string', 'max:100'],
             'role' => ['nullable', Rule::in(array_column(UserRole::cases(), 'value'))],
             'course_id' => ['nullable', 'integer'],
+            'no_password' => ['nullable', 'boolean'],
         ]);
 
         $search = trim((string) ($filters['search'] ?? ''));
@@ -86,6 +88,7 @@ class EmailController extends Controller
             ->when($search !== '', fn ($query) => $query->where(fn ($inner) => $inner
                 ->where('name', 'like', '%'.$search.'%')
                 ->orWhere('email', 'like', '%'.$search.'%')))
+            ->when($request->boolean('no_password'), fn ($query) => $query->whereNull('admin_password'))
             ->when($filters['role'] ?? null, fn ($query, string $role) => $query->where('role', $role))
             ->when($filters['course_id'] ?? null, fn ($query, int $courseId) => $query->whereHas('enrollments', fn ($enrollments) => $enrollments->where('course_id', $courseId)));
 

@@ -1798,5 +1798,7 @@
     "admin.emails.ok": "حسنًا",
     "admin.emails.send_others": "إرسال للباقين فقط (:count)",
     "auth.otp.enter_full_code": "اكتب الكود كاملًا (:count أرقام).",
-    "admin.emails.generate_and_send": "إنشاء كلمات مرور جديدة وإرسال (:count)"
+    "admin.emails.generate_and_send": "إنشاء كلمات مرور جديدة وإرسال (:count)",
+    "admin.emails.no_password_banner": ":count مستخدم نشط ليس لهم كلمة مرور محفوظة.",
+    "admin.emails.prepare_login_all": "اختيارهم كلهم وتجهيز بيانات الدخول"
 }

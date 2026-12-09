@@ -1798,5 +1798,7 @@
     "admin.emails.ok": "OK",
     "admin.emails.send_others": "Send to the other :count only",
     "auth.otp.enter_full_code": "Enter all :count digits of the code.",
-    "admin.emails.generate_and_send": "Create new passwords & send (:count)"
+    "admin.emails.generate_and_send": "Create new passwords & send (:count)",
+    "admin.emails.no_password_banner": ":count active users have no saved password.",
+    "admin.emails.prepare_login_all": "Select them all & prepare login details"
 }

@@ -13,6 +13,7 @@ const props = defineProps({
     history: { type: Array, default: () => [] },
     maxBody: { type: Number, default: 10000 },
     courses: { type: Array, default: () => [] },
+    noPasswordCount: { type: Number, default: 0 },
     templates: { type: Array, default: () => [] },
     savedTemplates: { type: Array, default: () => [] },
     placeholders: { type: Array, default: () => [] },
@@ -32,7 +33,12 @@ const form = useForm({
     body: "",
 });
 
-const filters = reactive({ search: "", role: "", course_id: "" });
+const filters = reactive({
+    search: "",
+    role: "",
+    course_id: "",
+    no_password: false,
+});
 const listed = ref([]);
 const listedTotal = ref(0);
 const loading = ref(false);
@@ -52,6 +58,7 @@ const loadUsers = async () => {
                     search: filters.search || undefined,
                     role: filters.role || undefined,
                     course_id: filters.course_id || undefined,
+                    no_password: filters.no_password ? 1 : undefined,
                 },
             },
         );
@@ -67,7 +74,7 @@ const loadUsers = async () => {
 };
 
 onMounted(loadUsers);
-watch(() => [filters.role, filters.course_id], loadUsers);
+watch(() => [filters.role, filters.course_id, filters.no_password], loadUsers);
 watch(
     () => filters.search,
     () => {
@@ -116,13 +123,15 @@ const resetFilters = () => {
     filters.search = "";
     filters.role = "";
     filters.course_id = "";
+    filters.no_password = false;
 };
 
 const hasFilters = computed(
     () =>
         filters.search !== "" ||
         filters.role !== "" ||
-        filters.course_id !== "",
+        filters.course_id !== "" ||
+        filters.no_password,
 );
 
 const selectedUsers = computed(() => [...selected.value.values()]);
@@ -148,14 +157,25 @@ const send = async () => {
         const missing = recipients.filter((user) => !user.has_password);
 
         if (missing.length) {
-            const names = missing.slice(0, 6).map((user) => user.name).join(", ");
-            const more = missing.length > 6 ? ` ${t("admin.emails.more_selected", { count: missing.length - 6 })}` : "";
+            const names = missing
+                .slice(0, 6)
+                .map((user) => user.name)
+                .join(", ");
+            const more =
+                missing.length > 6
+                    ? ` ${t("admin.emails.more_selected", { count: missing.length - 6 })}`
+                    : "";
 
-            const generate = await askConfirm(`${t("admin.emails.no_password_alert", { count: missing.length })} ${names}${more}`, {
-                title: t("admin.emails.no_password_title"),
-                tone: "warning",
-                confirmLabel: t("admin.emails.generate_and_send", { count: missing.length }),
-            });
+            const generate = await askConfirm(
+                `${t("admin.emails.no_password_alert", { count: missing.length })} ${names}${more}`,
+                {
+                    title: t("admin.emails.no_password_title"),
+                    tone: "warning",
+                    confirmLabel: t("admin.emails.generate_and_send", {
+                        count: missing.length,
+                    }),
+                },
+            );
 
             if (!generate) {
                 return;
@@ -212,6 +232,28 @@ const applyTemplate = async (key, subject, body) => {
 const useBuiltIn = (template) => {
     const content = template[templateLang.value];
     applyTemplate(`built-${template.key}`, content.subject, content.body);
+};
+
+const prepareLoginForMissing = async () => {
+    Object.assign(filters, {
+        search: "",
+        role: "",
+        course_id: "",
+        no_password: true,
+    });
+    await loadUsers();
+
+    const next = new Map(selected.value);
+    listed.value.forEach((user) => next.set(user.id, user));
+    selected.value = next;
+    form.clearErrors("audience", "user_ids");
+
+    const loginTemplate = props.templates.find(
+        (template) => template.key === "login_details",
+    );
+    if (loginTemplate) {
+        await useBuiltIn(loginTemplate);
+    }
 };
 
 watch(templateLang, () => {
@@ -289,7 +331,11 @@ const deleteTemplate = async (template) => {
 };
 
 const deleteEmail = async (email) => {
-    if (await askConfirm(t("admin.emails.delete_confirm"), { confirmLabel: t("confirm.delete") })) {
+    if (
+        await askConfirm(t("admin.emails.delete_confirm"), {
+            confirmLabel: t("confirm.delete"),
+        })
+    ) {
         router.delete(route("admin.emails.destroy", email.id), {
             preserveScroll: true,
             preserveState: true,
@@ -298,7 +344,11 @@ const deleteEmail = async (email) => {
 };
 
 const clearHistory = async () => {
-    if (await askConfirm(t("admin.emails.clear_confirm"), { confirmLabel: t("admin.emails.clear_history") })) {
+    if (
+        await askConfirm(t("admin.emails.clear_confirm"), {
+            confirmLabel: t("admin.emails.clear_history"),
+        })
+    ) {
         router.delete(route("admin.emails.clear"), {
             preserveScroll: true,
             preserveState: true,
@@ -318,7 +368,9 @@ const toggleEmail = async (email) => {
     }
     sentTo[email.id] = { loading: true, list: [] };
     try {
-        const { data } = await window.axios.get(route("admin.emails.sent-to", email.id));
+        const { data } = await window.axios.get(
+            route("admin.emails.sent-to", email.id),
+        );
         sentTo[email.id] = { loading: false, list: data.recipients };
     } catch {
         sentTo[email.id] = { loading: false, list: [], failed: true };
@@ -327,10 +379,16 @@ const toggleEmail = async (email) => {
 
 const shownRecipients = (emailId) =>
     (sentTo[emailId]?.list ?? []).filter((recipient) =>
-        sentToFilter.value === "all" ? true : sentToFilter.value === "sent" ? recipient.status === "sent" : recipient.status !== "sent",
+        sentToFilter.value === "all"
+            ? true
+            : sentToFilter.value === "sent"
+              ? recipient.status === "sent"
+              : recipient.status !== "sent",
     );
 
-const selectedWithoutPassword = computed(() => selectedUsers.value.filter((user) => !user.has_password).length);
+const selectedWithoutPassword = computed(
+    () => selectedUsers.value.filter((user) => !user.has_password).length,
+);
 
 const formatDate = (value) =>
     value
@@ -406,6 +464,28 @@ const formatDate = (value) =>
                                 >({{ roleCount(role) }})</span
                             >
                         </button>
+                    </div>
+
+                    <div
+                        v-if="noPasswordCount > 0"
+                        class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3"
+                    >
+                        <p
+                            class="text-sm font-medium text-amber-950 dark:text-amber-100"
+                        >
+                            {{
+                                t("admin.emails.no_password_banner", {
+                                    count: noPasswordCount,
+                                })
+                            }}
+                        </p>
+                        <AppButton
+                            type="button"
+                            size="sm"
+                            @click="prepareLoginForMissing"
+                        >
+                            {{ t("admin.emails.prepare_login_all") }}
+                        </AppButton>
                     </div>
 
                     <div class="grid gap-2 sm:grid-cols-[1fr_minmax(0,16rem)]">
@@ -501,9 +581,14 @@ const formatDate = (value) =>
                                         >
                                     </span>
                                     <span
-                                        v-if="resetsPasswords && !user.has_password"
+                                        v-if="
+                                            resetsPasswords &&
+                                            !user.has_password
+                                        "
                                         class="shrink-0 rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-semibold text-amber-900 dark:text-amber-200"
-                                        >{{ t("admin.emails.no_saved_password") }}</span
+                                        >{{
+                                            t("admin.emails.no_saved_password")
+                                        }}</span
                                     >
                                     <span
                                         class="shrink-0 rounded-full bg-navy/[0.05] px-2 py-0.5 text-xs text-navy-muted"
@@ -773,7 +858,15 @@ const formatDate = (value) =>
                     </svg>
                     <span>
                         {{ t("admin.emails.password_warning") }}
-                        <strong v-if="selectedWithoutPassword" class="mt-1 block">{{ t("admin.emails.password_missing", { count: selectedWithoutPassword }) }}</strong>
+                        <strong
+                            v-if="selectedWithoutPassword"
+                            class="mt-1 block"
+                            >{{
+                                t("admin.emails.password_missing", {
+                                    count: selectedWithoutPassword,
+                                })
+                            }}</strong
+                        >
                     </span>
                 </div>
 
@@ -923,45 +1016,115 @@ const formatDate = (value) =>
                                 </svg>
                             </button>
                         </div>
-                        <div v-if="openId === email.id" class="space-y-4 border-t border-navy/8 bg-navy/[0.02] px-4 py-4">
-                            <p class="whitespace-pre-line text-sm leading-relaxed text-navy" dir="auto">{{ email.body }}</p>
+                        <div
+                            v-if="openId === email.id"
+                            class="space-y-4 border-t border-navy/8 bg-navy/[0.02] px-4 py-4"
+                        >
+                            <p
+                                class="whitespace-pre-line text-sm leading-relaxed text-navy"
+                                dir="auto"
+                            >
+                                {{ email.body }}
+                            </p>
                             <div class="space-y-2">
-                                <div class="flex flex-wrap items-center justify-between gap-2">
-                                    <p class="text-sm font-semibold text-navy">{{ t("admin.emails.sent_to") }}</p>
-                                    <div class="inline-flex overflow-hidden rounded-lg border border-navy/15 text-xs font-semibold">
+                                <div
+                                    class="flex flex-wrap items-center justify-between gap-2"
+                                >
+                                    <p class="text-sm font-semibold text-navy">
+                                        {{ t("admin.emails.sent_to") }}
+                                    </p>
+                                    <div
+                                        class="inline-flex overflow-hidden rounded-lg border border-navy/15 text-xs font-semibold"
+                                    >
                                         <button
-                                            v-for="option in ['all', 'sent', 'not_sent']"
+                                            v-for="option in [
+                                                'all',
+                                                'sent',
+                                                'not_sent',
+                                            ]"
                                             :key="option"
                                             type="button"
                                             class="px-3 py-1.5 transition"
-                                            :class="sentToFilter === option ? 'bg-teal text-white' : 'text-navy hover:bg-navy/[0.04]'"
+                                            :class="
+                                                sentToFilter === option
+                                                    ? 'bg-teal text-white'
+                                                    : 'text-navy hover:bg-navy/[0.04]'
+                                            "
                                             @click="sentToFilter = option"
                                         >
-                                            {{ t(`admin.emails.sent_to_filter.${option}`) }}
+                                            {{
+                                                t(
+                                                    `admin.emails.sent_to_filter.${option}`,
+                                                )
+                                            }}
                                         </button>
                                     </div>
                                 </div>
-                                <p v-if="sentTo[email.id]?.loading" class="text-sm text-navy-muted">{{ t("admin.emails.loading") }}</p>
-                                <p v-else-if="!sentTo[email.id]?.list.length" class="text-sm text-navy-muted">{{ t("admin.emails.sent_to_unknown") }}</p>
-                                <ul v-else class="max-h-72 divide-y divide-navy/8 overflow-y-auto rounded-xl border border-navy/10 bg-white dark:bg-navy-deep">
-                                    <li v-for="recipient in shownRecipients(email.id)" :key="recipient.id" class="flex flex-wrap items-center gap-3 px-3 py-2.5">
+                                <p
+                                    v-if="sentTo[email.id]?.loading"
+                                    class="text-sm text-navy-muted"
+                                >
+                                    {{ t("admin.emails.loading") }}
+                                </p>
+                                <p
+                                    v-else-if="!sentTo[email.id]?.list.length"
+                                    class="text-sm text-navy-muted"
+                                >
+                                    {{ t("admin.emails.sent_to_unknown") }}
+                                </p>
+                                <ul
+                                    v-else
+                                    class="max-h-72 divide-y divide-navy/8 overflow-y-auto rounded-xl border border-navy/10 bg-white dark:bg-navy-deep"
+                                >
+                                    <li
+                                        v-for="recipient in shownRecipients(
+                                            email.id,
+                                        )"
+                                        :key="recipient.id"
+                                        class="flex flex-wrap items-center gap-3 px-3 py-2.5"
+                                    >
                                         <span class="min-w-0 flex-1">
-                                            <span class="block truncate text-sm font-medium text-navy">{{ recipient.name }}</span>
-                                            <span class="block truncate text-xs text-navy-muted" dir="ltr">{{ recipient.email }}</span>
+                                            <span
+                                                class="block truncate text-sm font-medium text-navy"
+                                                >{{ recipient.name }}</span
+                                            >
+                                            <span
+                                                class="block truncate text-xs text-navy-muted"
+                                                dir="ltr"
+                                                >{{ recipient.email }}</span
+                                            >
                                         </span>
                                         <span
                                             class="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold"
                                             :class="{
-                                                'bg-teal-mist text-teal-dark': recipient.status === 'sent',
-                                                'bg-rose-500/10 text-rose-600 dark:text-rose-300': recipient.status === 'failed',
-                                                'bg-amber-500/10 text-amber-900 dark:text-amber-200': recipient.status === 'skipped',
+                                                'bg-teal-mist text-teal-dark':
+                                                    recipient.status === 'sent',
+                                                'bg-rose-500/10 text-rose-600 dark:text-rose-300':
+                                                    recipient.status ===
+                                                    'failed',
+                                                'bg-amber-500/10 text-amber-900 dark:text-amber-200':
+                                                    recipient.status ===
+                                                    'skipped',
                                             }"
-                                            :title="recipient.status === 'failed' ? recipient.error : ''"
+                                            :title="
+                                                recipient.status === 'failed'
+                                                    ? recipient.error
+                                                    : ''
+                                            "
                                         >
-                                            {{ t(`admin.emails.recipient_status.${recipient.status}`) }}
+                                            {{
+                                                t(
+                                                    `admin.emails.recipient_status.${recipient.status}`,
+                                                )
+                                            }}
                                         </span>
                                     </li>
-                                    <li v-if="!shownRecipients(email.id).length" class="px-3 py-4 text-center text-sm text-navy-muted">{{ t("admin.emails.no_matches") }}</li>
+                                    <li
+                                        v-if="!shownRecipients(email.id).length"
+                                        class="px-3 py-4 text-center text-sm text-navy-muted"
+                                    >
+                                        {{ t("admin.emails.no_matches") }}
+                                    </li>
                                 </ul>
                             </div>
                         </div>

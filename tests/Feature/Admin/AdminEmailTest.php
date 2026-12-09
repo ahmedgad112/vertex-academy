@@ -247,6 +247,22 @@ Sign in: {login_url}',
         }
     }
 
+    public function test_recipients_can_be_limited_to_people_without_a_saved_password(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $withPassword = User::factory()->learner()->create();
+        $withPassword->rememberAdminPassword('Saved-Pass-123');
+        $without = User::factory()->learner()->create();
+
+        $this->actingAs($admin)->getJson(route('admin.emails.recipients', ['no_password' => 1, 'role' => 'learner']))
+            ->assertOk()
+            ->assertJsonPath('total', 1)
+            ->assertJsonPath('users.0.id', $without->id);
+
+        $this->actingAs($admin)->get(route('admin.emails.index'))
+            ->assertInertia(fn (Assert $page) => $page->where('noPasswordCount', 2));
+    }
+
     public function test_every_password_change_is_kept_so_it_can_be_emailed(): void
     {
         $learner = User::factory()->learner()->create();
