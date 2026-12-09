@@ -48,7 +48,7 @@ class SitePhotos
         'graduates_banner' => ['banners', '/images/site/about.jpg'],
         'faq_banner' => ['banners', '/images/site/consult.jpg'],
         'contact_banner' => ['banners', '/images/site/consult.jpg'],
-        'auth_side' => ['auth', '/images/site/hero.jpg'],
+        'auth_side' => ['auth', '/images/site/auth-side.jpg'],
     ];
 
     /**

@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\EmailVerificationPromptController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordController;
+use App\Http\Controllers\Auth\PasswordResetCodeController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\TwoFactorChallengeController;
@@ -56,10 +57,17 @@ Route::middleware('guest')->group(function () {
         ->middleware('throttle:6,1')
         ->name('password.email');
 
-    Route::get('forgot-password/verify', [NewPasswordController::class, 'create'])
+    Route::get('forgot-password/verify', [PasswordResetCodeController::class, 'create'])
         ->name('password.code');
 
-    Route::post('forgot-password/verify', [NewPasswordController::class, 'store'])
+    Route::post('forgot-password/verify', [PasswordResetCodeController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('password.verify');
+
+    Route::get('forgot-password/new-password', [NewPasswordController::class, 'create'])
+        ->name('password.reset');
+
+    Route::post('forgot-password/new-password', [NewPasswordController::class, 'store'])
         ->middleware('throttle:10,1')
         ->name('password.store');
 });

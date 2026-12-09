@@ -1602,5 +1602,10 @@
     "auth.otp.mail_greeting": "Hello :name,",
     "auth.otp.mail_intro": "Use this code to reset your password:",
     "auth.otp.mail_expires": "The code is valid for :minutes minutes.",
-    "auth.otp.mail_ignore": "If you did not ask to reset your password, you can ignore this email."
+    "auth.otp.mail_ignore": "If you did not ask to reset your password, you can ignore this email.",
+    "auth.otp.verify": "Verify code",
+    "auth.otp.verified": "Code confirmed. Choose your new password.",
+    "auth.otp.new_heading": "Choose a new password",
+    "auth.otp.new_lead": "Set a new password for",
+    "auth.otp.session_expired": "Your reset session has expired. Request a new code to continue."
 }

@@ -1602,5 +1602,10 @@
     "auth.otp.mail_greeting": "مرحبًا :name،",
     "auth.otp.mail_intro": "استخدم هذا الرمز لإعادة تعيين كلمة المرور:",
     "auth.otp.mail_expires": "الرمز صالح لمدة :minutes دقيقة.",
-    "auth.otp.mail_ignore": "إذا لم تطلب إعادة تعيين كلمة المرور، يمكنك تجاهل هذه الرسالة."
+    "auth.otp.mail_ignore": "إذا لم تطلب إعادة تعيين كلمة المرور، يمكنك تجاهل هذه الرسالة.",
+    "auth.otp.verify": "تأكيد الكود",
+    "auth.otp.verified": "تم تأكيد الكود. اختر كلمة المرور الجديدة.",
+    "auth.otp.new_heading": "اختر كلمة مرور جديدة",
+    "auth.otp.new_lead": "عيّن كلمة مرور جديدة للحساب",
+    "auth.otp.session_expired": "انتهت مهلة إعادة التعيين. اطلب كودًا جديدًا للمتابعة."
 }

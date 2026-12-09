@@ -7,6 +7,7 @@ use App\Notifications\PasswordResetCode;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class PasswordResetTest extends TestCase
@@ -65,21 +66,60 @@ class PasswordResetTest extends TestCase
         $this->assertDatabaseCount('password_reset_tokens', 0);
     }
 
-    public function test_password_can_be_reset_with_the_emailed_code(): void
+    public function test_the_right_code_opens_the_new_password_screen_and_resets_the_password(): void
     {
         Notification::fake();
         $user = User::factory()->create();
 
         $code = $this->requestCode($user);
 
+        $this->post(route('password.verify'), ['code' => $code])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('password.reset'));
+
+        $this->assertDatabaseCount('password_reset_tokens', 0);
+
+        $this->get(route('password.reset'))->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('Auth/ResetPassword')
+            ->where('email', $user->email));
+
         $this->post(route('password.store'), [
-            'code' => $code,
             'password' => 'NewPassword!23',
             'password_confirmation' => 'NewPassword!23',
         ])->assertSessionHasNoErrors()->assertRedirect(route('login'));
 
         $this->assertTrue(Hash::check('NewPassword!23', $user->fresh()->password));
-        $this->assertDatabaseCount('password_reset_tokens', 0);
+        $this->get(route('password.reset'))->assertRedirect(route('password.request'));
+    }
+
+    public function test_the_new_password_screen_is_closed_until_the_code_is_confirmed(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create();
+        $this->requestCode($user);
+
+        $this->get(route('password.reset'))->assertRedirect(route('password.request'));
+
+        $this->post(route('password.store'), ['password' => 'NewPassword!23', 'password_confirmation' => 'NewPassword!23'])
+            ->assertRedirect(route('password.request'));
+
+        $this->assertTrue(Hash::check('password', $user->fresh()->password));
+    }
+
+    public function test_a_confirmed_code_only_keeps_the_new_password_screen_open_for_ten_minutes(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create();
+        $code = $this->requestCode($user);
+
+        $this->post(route('password.verify'), ['code' => $code])->assertRedirect(route('password.reset'));
+
+        $this->travel(11)->minutes();
+
+        $this->post(route('password.store'), ['password' => 'NewPassword!23', 'password_confirmation' => 'NewPassword!23'])
+            ->assertRedirect(route('password.request'));
+
+        $this->assertTrue(Hash::check('password', $user->fresh()->password));
     }
 
     public function test_a_wrong_code_is_refused_and_codes_lock_after_five_tries(): void
@@ -90,14 +130,14 @@ class PasswordResetTest extends TestCase
         $wrong = $code === '111111' ? '222222' : '111111';
 
         foreach (range(1, 5) as $attempt) {
-            $this->post(route('password.store'), ['code' => $wrong, 'password' => 'NewPassword!23', 'password_confirmation' => 'NewPassword!23'])
+            $this->post(route('password.verify'), ['code' => $wrong])
                 ->assertSessionHasErrors(['code' => __('auth.otp.invalid')]);
         }
 
-        $this->post(route('password.store'), ['code' => $code, 'password' => 'NewPassword!23', 'password_confirmation' => 'NewPassword!23'])
+        $this->post(route('password.verify'), ['code' => $code])
             ->assertSessionHasErrors(['code' => __('auth.otp.too_many_attempts')]);
 
-        $this->assertTrue(Hash::check('password', $user->fresh()->password));
+        $this->get(route('password.reset'))->assertRedirect(route('password.request'));
     }
 
     public function test_codes_expire_after_ten_minutes(): void
@@ -108,8 +148,7 @@ class PasswordResetTest extends TestCase
 
         $this->travel(11)->minutes();
 
-        $this->post(route('password.store'), ['code' => $code, 'password' => 'NewPassword!23', 'password_confirmation' => 'NewPassword!23'])
-            ->assertSessionHasErrors('code');
+        $this->post(route('password.verify'), ['code' => $code])->assertSessionHasErrors('code');
     }
 
     public function test_the_code_screen_needs_an_email_first(): void
