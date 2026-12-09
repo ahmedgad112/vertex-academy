@@ -13,6 +13,7 @@ const props = defineProps({
     course: Object,
     types: Array,
     statuses: Array,
+    programs: { type: Array, default: () => [] },
     instructors: Array,
 });
 
@@ -33,6 +34,7 @@ const form = useForm({
     starts_at: props.course?.starts_at || '',
     ends_at: props.course?.ends_at || '',
     level: props.course?.level || 'Beginner',
+    program_id: props.course?.program_id ?? '',
     instructor_ids: props.course?.instructor_ids?.length
         ? [...props.course.instructor_ids]
         : props.instructors?.[0]
@@ -183,6 +185,22 @@ const submit = () => {
                         <TextInput id="ends_at" type="date" v-model="form.ends_at" class="mt-1 block w-full" />
                         <InputError class="mt-2" :message="form.errors.ends_at" />
                     </div>
+                </div>
+
+                <div>
+                    <InputLabel for="program_id" :value="t('admin.courses.program')" />
+                    <select id="program_id" v-model="form.program_id" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-navy focus:ring-navy">
+                        <option value="">{{ t('admin.courses.program_none') }}</option>
+                        <optgroup
+                            v-for="group in programs"
+                            :key="group.school || 'none'"
+                            :label="group.school || t('admin.courses.program_no_school')"
+                        >
+                            <option v-for="program in group.programs" :key="program.id" :value="program.id">{{ program.title }}</option>
+                        </optgroup>
+                    </select>
+                    <p class="mt-1 text-xs text-gray-500">{{ t('admin.courses.program_hint') }}</p>
+                    <InputError class="mt-2" :message="form.errors.program_id" />
                 </div>
 
                 <div class="grid gap-4 sm:grid-cols-2">

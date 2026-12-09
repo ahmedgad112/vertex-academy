@@ -77,23 +77,43 @@ export function useAdminLinks() {
                 href: route('admin.learners.index'),
                 match: 'admin.learners.*',
                 group: 'users',
-                icon: 'users',
+                icon: 'learners',
             },
             {
                 label: t('portal.course_applicants'),
                 href: route('admin.users.applicants'),
                 match: 'admin.users.applicants*',
                 group: 'users',
-                icon: 'users',
+                icon: 'requests',
             },
             {
                 label: t('portal.roles'),
                 href: route('admin.roles.index'),
                 match: 'admin.roles.*',
                 group: 'users',
-                icon: 'users',
+                icon: 'roles',
             },
         );
+
+        if (permissions.value.includes('update_users')) {
+            items.push(
+                {
+                    label: t('admin.instructor_requests.nav'),
+                    href: route('admin.instructor-requests.index'),
+                    match: 'admin.instructor-requests.*',
+                    group: 'users',
+                    icon: 'requests',
+                    badge: page.props.pendingInstructorRequests || null,
+                },
+                {
+                    label: t('admin.job_titles.title'),
+                    href: route('admin.job-titles.index'),
+                    match: 'admin.job-titles.*',
+                    group: 'users',
+                    icon: 'jobs',
+                },
+            );
+        }
 
         if (permissions.value.includes('manage_site_content')) {
             items.push({
@@ -102,6 +122,14 @@ export function useAdminLinks() {
                 match: 'admin.site.*',
                 group: 'content',
                 icon: 'site',
+            });
+
+            items.push({
+                label: t('admin.schools.title'),
+                href: route('admin.schools.index'),
+                match: ['admin.schools.*', 'admin.programs.*'],
+                group: 'content',
+                icon: 'schools',
             });
 
             items.push({

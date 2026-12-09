@@ -1,5 +1,7 @@
 <script setup>
 import MarketingLayout from '@/Layouts/MarketingLayout.vue';
+import PageBanner from '@/Components/PageBanner.vue';
+import { photo } from '@/Composables/sitePhotos';
 import { useLang } from '@/Composables/useLang';
 import { Head, Link } from '@inertiajs/vue3';
 
@@ -31,15 +33,15 @@ const initials = (name) => {
 
     <MarketingLayout :can-login="canLogin" :can-register="canRegister">
         <!-- Hero -->
-        <section class="vx-grid-bg border-b border-vx-line/20 py-16 sm:py-20">
-            <div class="section-shell">
+        <PageBanner :image="photo('graduates_banner')">
+            <div>
                 <p class="eyebrow">{{ t('graduates.eyebrow') }}</p>
                 <h1 class="mt-4 max-w-4xl font-display text-4xl font-medium tracking-tight text-vx-ink sm:text-6xl">
                     {{ t('graduates.title') }}
                 </h1>
                 <p class="mt-5 max-w-2xl body-copy">{{ t('graduates.lead') }}</p>
             </div>
-        </section>
+        </PageBanner>
 
         <!-- Graduate groups -->
         <section class="py-16 sm:py-20">

@@ -6,10 +6,13 @@ use App\Enums\CourseStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Instructor\UpdateInstructorProfileRequest;
 use App\Models\Course;
+use App\Support\Countries;
+use App\Support\EnrolmentDocuments;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ProfileController extends Controller
 {
@@ -18,9 +21,20 @@ class ProfileController extends Controller
      */
     public function edit(Request $request): Response
     {
-        $user = $request->user();
+        $user = $request->user()->load('instructorProfile.jobTitle');
+        $profile = $user->instructorProfile;
 
         return Inertia::render('Instructor/Profile/Edit', [
+            'details' => $profile ? [
+                'id_passport' => $profile->id_passport,
+                'phone' => $profile->phone,
+                'nationality' => Countries::label($profile->nationality),
+                'country' => Countries::label($profile->country),
+                'job_title' => $profile->jobTitle?->label(),
+                'workplace' => $profile->workplace,
+                'id_document_url' => $profile->id_document_path ? route('instructor.profile.document', 'id') : null,
+                'certificate_url' => $profile->certificate_path ? route('instructor.profile.document', 'certificate') : null,
+            ] : null,
             'instructor' => [
                 'name' => $user->name,
                 'email' => $user->email,
@@ -35,6 +49,14 @@ class ProfileController extends Controller
                     ->count(),
             ],
         ]);
+    }
+
+    /**
+     * Open one of the instructor's own enrol documents.
+     */
+    public function document(Request $request, string $document): StreamedResponse
+    {
+        return EnrolmentDocuments::respond($request->user()->load('instructorProfile'), $document);
     }
 
     /**

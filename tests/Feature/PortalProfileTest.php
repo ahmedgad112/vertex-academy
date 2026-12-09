@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Certificate;
 use App\Models\Course;
+use App\Models\JobTitle;
 use App\Models\StudentProfile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -74,6 +75,8 @@ class PortalProfileTest extends TestCase
                 'affiliation' => 'New Hospital',
                 'country' => 'Egypt',
                 'certificates_note' => 'BSc',
+                'nationality' => 'Egypt',
+                'job_title_id' => JobTitle::factory()->create()->id,
                 'id_passport' => 'HACKED',
             ])
             ->assertSessionHasNoErrors()

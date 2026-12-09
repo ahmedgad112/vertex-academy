@@ -33,6 +33,7 @@ class StoreCourseRequest extends FormRequest
             'starts_at' => ['nullable', 'date'],
             'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
             'level' => ['nullable', 'string', 'max:50'],
+            'program_id' => ['nullable', 'integer', 'exists:programs,id'],
             'instructor_id' => ['nullable', 'exists:users,id'],
             'instructor_ids' => ['nullable', 'array'],
             'instructor_ids.*' => ['integer', 'distinct', 'exists:users,id'],

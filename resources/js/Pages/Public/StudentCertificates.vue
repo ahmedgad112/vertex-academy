@@ -17,7 +17,7 @@ const { t } = useLang();
         <meta name="robots" content="noindex, nofollow" />
     </Head>
 
-    <GuestLayout>
+    <GuestLayout wide>
         <p class="vx-mono-label">{{ t('public.certificates.title') }}</p>
         <h1 class="mt-3 font-display text-3xl font-semibold text-vx-ink">{{ student.name }}</h1>
 

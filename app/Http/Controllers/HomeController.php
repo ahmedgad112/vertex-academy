@@ -15,7 +15,7 @@ class HomeController extends Controller
     {
         $courses = Course::query()
             ->published()
-            ->with('instructor')
+            ->with(['instructor', 'program.school'])
             ->withCount('enrollments')
             ->latest('published_at')
             ->get()

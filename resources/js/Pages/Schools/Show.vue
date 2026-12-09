@@ -1,5 +1,6 @@
 <script setup>
 import MarketingLayout from '@/Layouts/MarketingLayout.vue';
+import { photo } from '@/Composables/sitePhotos';
 import { useLang } from '@/Composables/useLang';
 import { Head, Link } from '@inertiajs/vue3';
 
@@ -29,8 +30,7 @@ const { t } = useLang();
                     <p class="mt-5 max-w-2xl body-copy">{{ school.body }}</p>
                 </div>
                 <img
-                    v-if="school.image_url"
-                    :src="school.image_url"
+                    :src="school.image_url || photo('school_default')"
                     :alt="school.title"
                     class="h-64 w-full rounded-xl object-cover ring-1 ring-vx-line/30"
                 />

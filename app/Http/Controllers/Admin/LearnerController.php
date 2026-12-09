@@ -13,6 +13,7 @@ use App\Models\Certificate;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\AcademicId;
+use App\Support\Countries;
 use App\Support\Impersonation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -126,7 +127,7 @@ class LearnerController extends Controller
         AcademicId::assignTo($profile);
         $profile->refresh();
 
-        $profile->loadMissing('batch');
+        $profile->loadMissing(['batch', 'jobTitle']);
 
         $enrollments = $user->enrollments()
             ->with('course:id,title,type,price_cents,currency')
@@ -223,6 +224,10 @@ class LearnerController extends Controller
                 'phone' => $profile->phone,
                 'affiliation' => $profile->affiliation,
                 'country' => $profile->country,
+                'nationality' => Countries::label($profile->nationality),
+                'job_title' => $profile->jobTitle?->label(),
+                'id_document_url' => $profile->id_document_path ? route('admin.users.document', [$user->id, 'id']) : null,
+                'certificate_url' => $profile->certificate_path ? route('admin.users.document', [$user->id, 'certificate']) : null,
                 'governorate' => $profile->governorate,
                 'date_of_birth' => $profile->date_of_birth?->toDateString(),
                 'date_of_birth_human' => $profile->date_of_birth?->format('Y-m-d'),

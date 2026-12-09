@@ -4,6 +4,7 @@ import GuestLayout from '@/Layouts/GuestLayout.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PasswordInput from '@/Components/PasswordInput.vue';
+import RolePicker from '@/Components/RolePicker.vue';
 import { useLang } from '@/Composables/useLang';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
@@ -44,24 +45,17 @@ const submit = () => {
     });
 };
 
-const otherPortals = computed(() =>
-    ['student', 'instructor', 'admin']
-        .filter((portal) => portal !== props.portal)
-        .map((portal) => ({
-            portal,
-            label: portalLabel(portal),
-            href: route(`${portal}.login`),
-        })),
-);
 </script>
 
 <template>
     <GuestLayout>
         <Head :title="t(`auth.login.title_${localePortal}`)" />
 
-        <div class="space-y-2">
-            <p class="vx-mono-label">{{ portalLabel(portal) }}</p>
-            <h1 class="font-display text-2xl font-semibold leading-tight text-vx-ink sm:text-3xl">
+        <RolePicker :active="portal" />
+
+        <div class="mt-8 space-y-2">
+            <p class="eyebrow">{{ portalLabel(portal) }}</p>
+            <h1 class="font-display text-3xl font-semibold leading-tight text-vx-ink sm:text-4xl">
                 {{ t(`auth.login.heading_${localePortal}`) }}
             </h1>
             <p class="max-w-md text-sm leading-relaxed text-vx-muted sm:text-base">
@@ -146,28 +140,5 @@ const otherPortals = computed(() =>
             </Link>
         </div>
 
-        <div class="mt-7 border-t border-vx-line/25 pt-5">
-            <p class="text-center text-xs font-medium uppercase tracking-[0.14em] text-vx-muted rtl:tracking-normal">
-                {{ t('auth.login.other_portals') }}
-            </p>
-            <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <Link
-                    v-for="other in otherPortals"
-                    :key="other.portal"
-                    :href="other.href"
-                    class="vx-btn vx-btn-outline w-full"
-                >
-                    {{ other.label }}
-                </Link>
-            </div>
-            <div class="mt-3 text-center">
-                <Link
-                    :href="route('login')"
-                    class="text-sm font-medium text-vx-muted transition hover:text-vx-accent"
-                >
-                    ← {{ t('auth.login.back_to_portals') }}
-                </Link>
-            </div>
-        </div>
     </GuestLayout>
 </template>

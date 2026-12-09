@@ -21,18 +21,23 @@ const mobileOpen = ref(false);
 const moreOpen = ref(false);
 const moreMenuRef = ref(null);
 
+const isOn = (path) => page.url === path || page.url.startsWith(`${path}/`) || page.url.startsWith(`${path}?`);
+
 const primaryLinks = computed(() => [
-    { label: t('nav.about'), href: '/#about', active: false },
-    { label: t('nav.schools'), href: '/schools', active: page.url.startsWith('/schools') },
-    { label: t('nav.courses'), href: '/courses', active: page.url.startsWith('/courses') },
-    { label: t('nav.programs'), href: '/#programs', active: false },
-    { label: t('nav.leadership'), href: '/#leadership', active: false },
+    { label: t('nav.home'), href: '/', active: page.url === '/' || page.url.startsWith('/?') || page.url.startsWith('/#') },
+    { label: t('nav.about'), href: '/about', active: isOn('/about') },
+    { label: t('nav.schools'), href: '/schools', active: isOn('/schools') },
+    { label: t('nav.courses'), href: '/courses', active: isOn('/courses') },
+    { label: t('nav.webinars'), href: '/webinars', active: isOn('/webinars') },
+    { label: t('nav.leadership'), href: '/leadership', active: isOn('/leadership') },
 ]);
 
 const moreLinks = computed(() => [
-    { label: t('nav.graduates'), href: '/graduates', active: page.url.startsWith('/graduates') },
-    { label: t('nav.contact'), href: '/#contact', active: false },
-    { label: t('nav.news'), href: '/#news', active: false },
+    { label: t('nav.graduates'), href: '/graduates', active: isOn('/graduates') },
+    { label: t('nav.contact'), href: '/contact', active: isOn('/contact') },
+    { label: t('nav.experience'), href: '/experience', active: isOn('/experience') },
+    { label: t('nav.news'), href: '/news', active: isOn('/news') },
+    { label: t('nav.faq'), href: '/faq', active: isOn('/faq') },
 ]);
 
 const moreHasActive = computed(() => moreLinks.value.some((link) => link.active));
@@ -69,37 +74,44 @@ onBeforeUnmount(() => {
     <div class="min-h-screen overflow-x-hidden bg-vx-bg text-vx-ink" :dir="direction">
         <ImpersonationBanner />
         <header class="sticky top-0 z-50 border-b border-vx-line/20 bg-vx-bg/95 backdrop-blur-md">
-            <div class="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-                <a href="/#top" class="flex min-w-0 items-center gap-3" @click="closeMenus">
+            <div class="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+                <Link href="/" class="flex shrink-0 items-center gap-3" @click="closeMenus">
                     <span class="h-11 w-11 shrink-0 overflow-hidden rounded-full ring-1 ring-vx-accent/50 sm:h-12 sm:w-12">
                         <ApplicationLogo />
                     </span>
-                    <span
-                        class="truncate font-display text-lg font-medium uppercase tracking-[0.24em] text-vx-ink sm:text-xl rtl:tracking-normal"
-                    >
-                        {{ t('brand.name') }}
+                    <span class="flex min-w-0 flex-col leading-none">
+                        <span
+                            class="truncate font-display text-xl font-semibold uppercase tracking-[0.22em] text-vx-ink sm:text-2xl rtl:tracking-normal"
+                        >
+                            {{ t('brand.name') }}
+                        </span>
+                        <span
+                            class="mt-1 truncate text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-vx-accent sm:text-[0.68rem] rtl:tracking-normal"
+                        >
+                            {{ t('brand.subtitle') }}
+                        </span>
                     </span>
-                </a>
+                </Link>
 
-                <nav class="hidden items-center gap-5 lg:flex">
-                    <a
+                <nav class="hidden items-center gap-3.5 lg:flex xl:gap-5">
+                    <Link
                         v-for="link in primaryLinks"
                         :key="link.href"
                         :href="link.href"
-                        class="relative py-1 text-base font-semibold transition hover:text-vx-ink"
+                        class="relative whitespace-nowrap py-1 text-sm font-semibold transition hover:text-vx-ink xl:text-base"
                         :class="link.active ? 'text-vx-ink' : 'text-vx-muted'"
                     >
                         {{ link.label }}
                         <span
                             v-if="link.active"
-                            class="absolute inset-x-0 -bottom-[0.85rem] h-px bg-vx-accent"
+                            class="absolute inset-x-0 -bottom-[1.3rem] h-px bg-vx-accent"
                         />
-                    </a>
+                    </Link>
 
                     <div ref="moreMenuRef" class="relative">
                         <button
                             type="button"
-                            class="inline-flex items-center gap-1 py-1 text-base font-semibold transition hover:text-vx-ink"
+                            class="inline-flex items-center gap-1 whitespace-nowrap py-1 text-sm font-semibold transition hover:text-vx-ink xl:text-base"
                             :class="moreOpen || moreHasActive ? 'text-vx-ink' : 'text-vx-muted'"
                             :aria-expanded="moreOpen"
                             aria-haspopup="menu"
@@ -123,7 +135,7 @@ onBeforeUnmount(() => {
                             </svg>
                             <span
                                 v-if="moreHasActive"
-                                class="absolute inset-x-0 -bottom-[0.85rem] h-px bg-vx-accent"
+                                class="absolute inset-x-0 -bottom-[1.3rem] h-px bg-vx-accent"
                             />
                         </button>
 
@@ -132,7 +144,7 @@ onBeforeUnmount(() => {
                             role="menu"
                             class="absolute end-0 top-[calc(100%+0.55rem)] z-50 min-w-[12rem] overflow-hidden rounded-md border border-vx-line/25 bg-vx-bg py-1.5 shadow-lg shadow-black/10"
                         >
-                            <a
+                            <Link
                                 v-for="link in moreLinks"
                                 :key="link.href"
                                 :href="link.href"
@@ -142,7 +154,7 @@ onBeforeUnmount(() => {
                                 @click="moreOpen = false"
                             >
                                 {{ link.label }}
-                            </a>
+                            </Link>
                         </div>
                     </div>
                 </nav>
@@ -154,7 +166,7 @@ onBeforeUnmount(() => {
                     <template v-if="page.props.auth.user">
                         <Link
                             :href="route('dashboard')"
-                            class="vx-btn vx-btn-sm vx-btn-primary hidden lg:inline-flex"
+                            class="vx-btn vx-btn-sm vx-btn-primary hidden whitespace-nowrap lg:inline-flex"
                         >
                             {{ t('nav.dashboard') }}
                         </Link>
@@ -162,7 +174,7 @@ onBeforeUnmount(() => {
                     <Link
                         v-else-if="canLogin"
                         :href="route('login')"
-                        class="vx-btn vx-btn-sm vx-btn-primary hidden lg:inline-flex"
+                        class="vx-btn vx-btn-sm vx-btn-primary hidden whitespace-nowrap lg:inline-flex"
                     >
                         {{ t('nav.sign_in') }}
                     </Link>
@@ -195,8 +207,8 @@ onBeforeUnmount(() => {
             </div>
 
             <div v-if="mobileOpen" class="border-t border-vx-line/20 bg-vx-bg lg:hidden">
-                <div class="mx-auto flex max-w-6xl flex-col gap-0.5 px-4 py-3 sm:px-6">
-                    <a
+                <div class="mx-auto flex max-w-7xl flex-col gap-0.5 px-4 py-3 sm:px-6">
+                    <Link
                         v-for="link in primaryLinks"
                         :key="link.href"
                         :href="link.href"
@@ -204,12 +216,12 @@ onBeforeUnmount(() => {
                         @click="closeMenus"
                     >
                         {{ link.label }}
-                    </a>
+                    </Link>
 
                     <p class="px-3 pb-1 pt-3 text-[0.65rem] font-medium uppercase tracking-[0.18em] text-vx-muted rtl:tracking-normal">
                         {{ t('nav.more') }}
                     </p>
-                    <a
+                    <Link
                         v-for="link in moreLinks"
                         :key="link.href"
                         :href="link.href"
@@ -217,7 +229,7 @@ onBeforeUnmount(() => {
                         @click="closeMenus"
                     >
                         {{ link.label }}
-                    </a>
+                    </Link>
 
                     <div class="mt-2 space-y-1 border-t border-vx-line/20 pt-3">
                         <Link
@@ -257,10 +269,15 @@ onBeforeUnmount(() => {
                         <span class="h-11 w-11 overflow-hidden rounded-full ring-1 ring-vx-accent/50">
                             <ApplicationLogo />
                         </span>
-                        <span
-                            class="font-display text-2xl font-medium uppercase tracking-[0.3em] text-vx-ink rtl:tracking-normal"
-                        >
-                            {{ t('brand.name') }}
+                        <span class="flex flex-col leading-none">
+                            <span
+                                class="font-display text-2xl font-semibold uppercase tracking-[0.3em] text-vx-ink rtl:tracking-normal"
+                            >
+                                {{ t('brand.name') }}
+                            </span>
+                            <span class="mt-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.2em] text-vx-accent rtl:tracking-normal">
+                                {{ t('brand.subtitle') }}
+                            </span>
                         </span>
                     </div>
                     <p class="mt-5 max-w-md text-sm leading-relaxed text-vx-muted">
@@ -272,10 +289,13 @@ onBeforeUnmount(() => {
                 <div>
                     <p class="eyebrow">{{ t('footer.explore') }}</p>
                     <ul class="mt-4 space-y-2.5 text-sm text-vx-muted">
-                        <li><a href="/#about" class="transition hover:text-vx-accent">{{ t('footer.about') }}</a></li>
-                        <li><a href="/schools" class="transition hover:text-vx-accent">{{ t('footer.schools') }}</a></li>
-                        <li><a href="/#programs" class="transition hover:text-vx-accent">{{ t('footer.programs') }}</a></li>
-                        <li><a href="/#news" class="transition hover:text-vx-accent">{{ t('footer.news') }}</a></li>
+                        <li><Link href="/about" class="transition hover:text-vx-accent">{{ t('footer.about') }}</Link></li>
+                        <li><Link href="/schools" class="transition hover:text-vx-accent">{{ t('footer.schools') }}</Link></li>
+                        <li><Link href="/experience" class="transition hover:text-vx-accent">{{ t('nav.experience') }}</Link></li>
+                        <li><Link href="/webinars" class="transition hover:text-vx-accent">{{ t('nav.webinars') }}</Link></li>
+                        <li><Link href="/news" class="transition hover:text-vx-accent">{{ t('footer.news') }}</Link></li>
+                        <li><Link href="/faq" class="transition hover:text-vx-accent">{{ t('nav.faq') }}</Link></li>
+                        <li><Link href="/contact" class="transition hover:text-vx-accent">{{ t('nav.contact') }}</Link></li>
                     </ul>
                 </div>
 

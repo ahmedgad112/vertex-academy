@@ -11,6 +11,7 @@ import { Head, useForm } from '@inertiajs/vue3';
 
 
 const props = defineProps({
+    details: { type: Object, default: null },
     instructor: Object,
     stats: Object,
 });
@@ -73,6 +74,24 @@ const submit = () => {
                         <div class="flex justify-between gap-3">
                             <dt class="text-navy-muted">{{ t('instructor.dashboard.published') }}</dt>
                             <dd class="text-navy">{{ stats.published }}</dd>
+                        </div>
+                    </dl>
+
+                    <dl v-if="details" class="mt-4 space-y-3 border-t border-navy/10 pt-4 text-sm">
+                        <div v-for="[label, value] in [
+                            ['auth.enrol.job_title', details.job_title],
+                            ['auth.enrol.workplace', details.workplace],
+                            ['auth.enrol.nationality', details.nationality],
+                            ['auth.enrol.country', details.country],
+                            ['auth.register.phone', details.phone],
+                            ['auth.register.id_passport', details.id_passport],
+                        ]" :key="label" class="flex justify-between gap-3">
+                            <dt class="shrink-0 text-navy-muted">{{ t(label) }}</dt>
+                            <dd class="min-w-0 break-words text-end text-navy">{{ value || '—' }}</dd>
+                        </div>
+                        <div class="flex flex-wrap gap-2 pt-1">
+                            <a v-if="details.id_document_url" :href="details.id_document_url" target="_blank" rel="noopener" class="text-xs font-semibold text-teal hover:underline">{{ t('auth.enrol.id_document') }} ↗</a>
+                            <a v-if="details.certificate_url" :href="details.certificate_url" target="_blank" rel="noopener" class="text-xs font-semibold text-teal hover:underline">{{ t('auth.enrol.certificate') }} ↗</a>
                         </div>
                     </dl>
                 </aside>

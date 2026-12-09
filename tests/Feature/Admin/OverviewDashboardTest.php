@@ -99,13 +99,15 @@ class OverviewDashboardTest extends TestCase
                 ->where('flow.5.key', 'certificates')
                 ->where('flow.5.count', $certificatesCount)
                 ->has('recentActivity', 1)
+                ->has('recentEnrollments', 2)
+                ->has('site', fn ($site) => $site->hasAll(['published', 'hidden', 'faq', 'href']))
                 ->where('recentActivity.0.target_label', 'Overview payment')
-                ->has('quickLinks', 6)
+                ->has('quickLinks', 7)
                 ->where('quickLinks', function ($links) {
                     $items = $links instanceof Collection ? $links->values() : array_values((array) $links);
                     $keys = collect($items)->pluck('key')->all();
 
-                    return $keys === ['finances', 'learners', 'courses', 'certificates', 'reports', 'batches']
+                    return $keys === ['finances', 'learners', 'courses', 'certificates', 'reports', 'batches', 'site']
                         && collect($items)->every(fn ($link) => filled($link['href'] ?? null) && filled($link['label'] ?? null));
                 })
                 ->where('translations', function ($translations) {

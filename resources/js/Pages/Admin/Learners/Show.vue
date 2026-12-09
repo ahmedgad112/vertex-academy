@@ -187,6 +187,22 @@ const statusClass = (status) => {
                         <dd class="mt-2 text-navy"><span dir="ltr">{{ learner.date_of_birth_human || '—' }}</span></dd>
                     </div>
                     <div class="bg-white px-6 py-5">
+                        <dt class="text-xs uppercase tracking-[0.12em] text-navy-muted">{{ t('auth.enrol.nationality') }}</dt>
+                        <dd class="mt-2 text-navy">{{ learner.nationality || '—' }}</dd>
+                    </div>
+                    <div class="bg-white px-6 py-5">
+                        <dt class="text-xs uppercase tracking-[0.12em] text-navy-muted">{{ t('auth.enrol.job_title') }}</dt>
+                        <dd class="mt-2 text-navy">{{ learner.job_title || '—' }}</dd>
+                    </div>
+                    <div class="bg-white px-6 py-5">
+                        <dt class="text-xs uppercase tracking-[0.12em] text-navy-muted">{{ t('auth.enrol.section_documents') }}</dt>
+                        <dd class="mt-2 flex flex-wrap gap-3 text-sm">
+                            <a v-if="learner.id_document_url" :href="learner.id_document_url" target="_blank" rel="noopener" class="font-semibold text-teal hover:underline">{{ t('auth.enrol.id_document') }} ↗</a>
+                            <a v-if="learner.certificate_url" :href="learner.certificate_url" target="_blank" rel="noopener" class="font-semibold text-teal hover:underline">{{ t('auth.enrol.certificate') }} ↗</a>
+                            <span v-if="!learner.id_document_url && !learner.certificate_url" class="text-navy-muted">—</span>
+                        </dd>
+                    </div>
+                    <div class="bg-white px-6 py-5">
                         <dt class="text-xs uppercase tracking-[0.12em] text-navy-muted">{{ t('applicants.affiliation') }}</dt>
                         <dd class="mt-2 text-navy">{{ learner.affiliation || '—' }}</dd>
                     </div>

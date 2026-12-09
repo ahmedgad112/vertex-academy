@@ -43,7 +43,11 @@ class Locale
         /** @var array<string, string>|null $decoded */
         $decoded = json_decode((string) file_get_contents($path), true);
 
-        return is_array($decoded) ? $decoded : [];
+        if (! is_array($decoded)) {
+            return [];
+        }
+
+        return [...$decoded, ...SiteWording::overrides($locale)];
     }
 
     /**

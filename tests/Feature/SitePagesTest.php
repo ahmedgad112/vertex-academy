@@ -45,7 +45,7 @@ class SitePagesTest extends TestCase
         ]);
 
         $this->withSession(['locale' => 'ar'])
-            ->get(route('home'))
+            ->get(route('about'))
             ->assertInertia(fn ($page) => $page->where('site.missionPoints.0.title', 'Only English'));
     }
 

@@ -9,9 +9,13 @@ use App\Http\Controllers\Admin\CourseController as AdminCourseController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\FinanceController as AdminFinanceController;
 use App\Http\Controllers\Admin\ImpersonationController as AdminImpersonationController;
+use App\Http\Controllers\Admin\InstructorRequestController as AdminInstructorRequestController;
+use App\Http\Controllers\Admin\JobTitleController as AdminJobTitleController;
 use App\Http\Controllers\Admin\LearnerController as AdminLearnerController;
+use App\Http\Controllers\Admin\ProgramController as AdminProgramController;
 use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Admin\RoleController as AdminRoleController;
+use App\Http\Controllers\Admin\SchoolController as AdminSchoolController;
 use App\Http\Controllers\Admin\SiteContentController as AdminSiteContentController;
 use App\Http\Controllers\Admin\SiteItemController as AdminSiteItemController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
@@ -32,6 +36,7 @@ use App\Http\Controllers\MaterialFileController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProfilePhotoController;
 use App\Http\Controllers\SchoolController;
+use App\Http\Controllers\SitePageController;
 use App\Http\Controllers\Student\AttendanceController as StudentAttendanceController;
 use App\Http\Controllers\Student\CertificateController as StudentCertificateController;
 use App\Http\Controllers\Student\CourseCatalogController;
@@ -68,6 +73,17 @@ Route::get('/schools/{school}', [SchoolController::class, 'show'])->name('school
 Route::get('/courses', [CourseController::class, 'index'])->name('courses.index');
 Route::get('/courses/{course:slug}', [CourseController::class, 'show'])->name('courses.show');
 
+Route::controller(SitePageController::class)->group(function () {
+    Route::get('/about', 'about')->name('about');
+    Route::get('/webinars', 'webinars')->name('webinars');
+    Route::get('/leadership', 'leadership')->name('leadership');
+    Route::get('/leadership/{person}', 'person')->whereNumber('person')->name('leadership.show');
+    Route::get('/experience', 'experience')->name('experience');
+    Route::get('/news', 'news')->name('news');
+    Route::get('/contact', 'contact')->name('contact');
+    Route::get('/faq', 'faq')->name('faq');
+});
+
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', function () {
         return redirect()->route(Portal::homeRoute(auth()->user()));
@@ -93,6 +109,9 @@ Route::middleware('auth')->group(function () {
             Route::middleware('permission:update_own_profile')->group(function () {
                 Route::get('/profile', [StudentProfileController::class, 'edit'])->name('profile.edit');
                 Route::patch('/profile', [StudentProfileController::class, 'update'])->name('profile.update');
+                Route::get('/profile/documents/{document}', [StudentProfileController::class, 'document'])
+                    ->whereIn('document', ['id', 'certificate'])
+                    ->name('profile.document');
                 Route::post('/profile/photo', [StudentPhotoController::class, 'store'])->name('profile.photo.store');
                 Route::delete('/profile/photo', [StudentPhotoController::class, 'destroy'])->name('profile.photo.destroy');
                 Route::delete('/profile/reminder', [StudentProfileReminderController::class, 'destroy'])->name('profile.reminder.dismiss');
@@ -125,6 +144,9 @@ Route::middleware('auth')->group(function () {
             Route::middleware('permission:update_own_profile')->group(function () {
                 Route::get('/profile', [InstructorProfileController::class, 'edit'])->name('profile.edit');
                 Route::patch('/profile', [InstructorProfileController::class, 'update'])->name('profile.update');
+                Route::get('/profile/documents/{document}', [InstructorProfileController::class, 'document'])
+                    ->whereIn('document', ['id', 'certificate'])
+                    ->name('profile.document');
                 Route::post('/profile/photo', [ProfilePhotoController::class, 'store'])->name('profile.photo.store');
                 Route::delete('/profile/photo', [ProfilePhotoController::class, 'destroy'])->name('profile.photo.destroy');
             });
@@ -192,6 +214,15 @@ Route::middleware('auth')->group(function () {
             });
 
             Route::middleware('permission:update_users')->group(function () {
+                Route::get('/job-titles', [AdminJobTitleController::class, 'index'])->name('job-titles.index');
+                Route::post('/job-titles', [AdminJobTitleController::class, 'store'])->name('job-titles.store');
+                Route::put('/job-titles/{jobTitle}', [AdminJobTitleController::class, 'update'])->name('job-titles.update');
+                Route::patch('/job-titles/{jobTitle}/visibility', [AdminJobTitleController::class, 'toggle'])->name('job-titles.toggle');
+                Route::patch('/job-titles/{jobTitle}/move', [AdminJobTitleController::class, 'move'])->name('job-titles.move');
+                Route::delete('/job-titles/{jobTitle}', [AdminJobTitleController::class, 'destroy'])->name('job-titles.destroy');
+                Route::get('/instructor-requests', [AdminInstructorRequestController::class, 'index'])->name('instructor-requests.index');
+                Route::patch('/instructor-requests/{instructorProfile}/approve', [AdminInstructorRequestController::class, 'approve'])->name('instructor-requests.approve');
+                Route::patch('/instructor-requests/{instructorProfile}/reject', [AdminInstructorRequestController::class, 'reject'])->name('instructor-requests.reject');
                 Route::get('/users/{user}/edit', [AdminUserController::class, 'edit'])->name('users.edit');
                 Route::put('/users/{user}', [AdminUserController::class, 'update'])->name('users.update');
                 Route::get('/learners/{user}/edit', [AdminLearnerController::class, 'edit'])->name('learners.edit');
@@ -206,6 +237,9 @@ Route::middleware('auth')->group(function () {
 
             Route::middleware('permission:view_users')->group(function () {
                 Route::get('/learners/{user}', [AdminLearnerController::class, 'show'])->name('learners.show');
+                Route::get('/users/{user}/documents/{document}', [AdminInstructorRequestController::class, 'document'])
+                    ->whereIn('document', ['id', 'certificate'])
+                    ->name('users.document');
             });
 
             Route::middleware('permission:manage_courses')->group(function () {
@@ -280,10 +314,28 @@ Route::middleware('auth')->group(function () {
                 Route::get('/activity-logs', [AdminActivityLogController::class, 'index'])->name('activity-logs.index');
             });
 
+            Route::middleware('permission:manage_site_content')->group(function () {
+                Route::resource('schools', AdminSchoolController::class)->except('show');
+                Route::patch('/schools/{school}/visibility', [AdminSchoolController::class, 'toggle'])->name('schools.toggle');
+                Route::patch('/schools/{school}/move', [AdminSchoolController::class, 'move'])->name('schools.move');
+                Route::get('/schools/{school}/programs/create', [AdminProgramController::class, 'create'])->name('programs.create');
+                Route::post('/schools/{school}/programs', [AdminProgramController::class, 'store'])->name('programs.store');
+                Route::get('/programs/{program}/edit', [AdminProgramController::class, 'edit'])->name('programs.edit');
+                Route::put('/programs/{program}', [AdminProgramController::class, 'update'])->name('programs.update');
+                Route::delete('/programs/{program}', [AdminProgramController::class, 'destroy'])->name('programs.destroy');
+                Route::patch('/programs/{program}/visibility', [AdminProgramController::class, 'toggle'])->name('programs.toggle');
+                Route::patch('/programs/{program}/move', [AdminProgramController::class, 'move'])->name('programs.move');
+            });
+
             Route::middleware('permission:manage_site_content')->prefix('site')->name('site.')->group(function () {
                 Route::get('/', [AdminSiteContentController::class, 'index'])->name('index');
                 Route::get('/texts', [AdminSiteContentController::class, 'editTexts'])->name('texts.edit');
                 Route::put('/texts', [AdminSiteContentController::class, 'updateTexts'])->name('texts.update');
+                Route::get('/photos', [AdminSiteContentController::class, 'editPhotos'])->name('photos.edit');
+                Route::post('/photos/{slot}', [AdminSiteContentController::class, 'updatePhoto'])->name('photos.update');
+                Route::delete('/photos/{slot}', [AdminSiteContentController::class, 'resetPhoto'])->name('photos.reset');
+                Route::get('/wording', [AdminSiteContentController::class, 'editWording'])->name('wording.edit');
+                Route::put('/wording', [AdminSiteContentController::class, 'updateWording'])->name('wording.update');
                 Route::get('/seating', [AdminSiteContentController::class, 'editSeating'])->name('seating.edit');
                 Route::put('/seating', [AdminSiteContentController::class, 'updateSeating'])->name('seating.update');
                 Route::get('/sections/{section}', [AdminSiteItemController::class, 'index'])->name('items.index');
@@ -292,6 +344,8 @@ Route::middleware('auth')->group(function () {
                 Route::get('/items/{item}/edit', [AdminSiteItemController::class, 'edit'])->name('items.edit');
                 Route::put('/items/{item}', [AdminSiteItemController::class, 'update'])->name('items.update');
                 Route::delete('/items/{item}', [AdminSiteItemController::class, 'destroy'])->name('items.destroy');
+                Route::patch('/items/{item}/visibility', [AdminSiteItemController::class, 'toggle'])->name('items.toggle');
+                Route::patch('/items/{item}/move', [AdminSiteItemController::class, 'move'])->name('items.move');
             });
         });
 });

@@ -18,6 +18,8 @@ class DashboardController extends Controller
             'flow' => $payload['flow'],
             'recentActivity' => $payload['recent_activity'],
             'quickLinks' => $payload['quick_links'],
+            'recentEnrollments' => $payload['recent_enrollments'],
+            'site' => $payload['site'],
         ]);
     }
 }

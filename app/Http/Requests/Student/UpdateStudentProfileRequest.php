@@ -4,6 +4,7 @@ namespace App\Http\Requests\Student;
 
 use App\Models\User;
 use App\Support\Countries;
+use App\Support\EnrolmentDocuments;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -31,6 +32,16 @@ class UpdateStudentProfileRequest extends FormRequest
             'affiliation' => ['required', 'string', 'max:255'],
             'country' => ['required', 'string', 'max:120', Rule::in(Countries::names())],
             'certificates_note' => ['nullable', 'string', 'max:2000'],
+            'nationality' => ['required', 'string', Rule::in(Countries::names())],
+            'job_title_id' => [
+                'required',
+                'integer',
+                Rule::exists('job_titles', 'id')->where(fn ($query) => $query
+                    ->where('is_active', true)
+                    ->orWhere('id', $this->user()->studentProfile?->job_title_id)),
+            ],
+            'id_document' => EnrolmentDocuments::rules(required: false),
+            'certificate' => EnrolmentDocuments::rules(required: false),
         ];
     }
 }

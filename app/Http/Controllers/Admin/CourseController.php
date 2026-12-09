@@ -17,6 +17,8 @@ use App\Models\Certificate;
 use App\Models\Course;
 use App\Models\CourseWeek;
 use App\Models\Enrollment;
+use App\Models\Program;
+use App\Models\School;
 use App\Models\User;
 use App\Support\ActivityLogger;
 use App\Support\CourseContentPresenter;
@@ -64,6 +66,7 @@ class CourseController extends Controller
             'course' => null,
             'types' => $this->typeOptions(),
             'statuses' => $this->statusOptions(),
+            'programs' => $this->programOptions(),
             'instructors' => User::query()
                 ->whereIn('role', [UserRole::Instructor, UserRole::Admin])
                 ->where('is_active', true)
@@ -252,6 +255,7 @@ class CourseController extends Controller
                 ...CoursePresenter::toArray($course->load('instructor')),
                 'price' => $course->price_cents / 100,
                 'instructor_id' => $course->instructor_id,
+                'program_id' => $course->program_id,
                 'instructor_ids' => $course->instructors()
                     ->pluck('users.id')
                     ->sortBy(fn (int $id) => $id === $course->instructor_id ? 0 : 1)
@@ -259,6 +263,7 @@ class CourseController extends Controller
             ],
             'types' => $this->typeOptions(),
             'statuses' => $this->statusOptions(),
+            'programs' => $this->programOptions(),
             'instructors' => User::query()
                 ->whereIn('role', [UserRole::Instructor, UserRole::Admin])
                 ->where('is_active', true)
@@ -342,8 +347,46 @@ class CourseController extends Controller
             'starts_at' => $validated['starts_at'] ?? null,
             'ends_at' => $validated['ends_at'] ?? null,
             'level' => $validated['level'] ?? null,
+            'program_id' => $validated['program_id'] ?? null,
             'published_at' => $status === CourseStatus::Published ? now() : null,
         ];
+    }
+
+    /**
+     * Specialties (programs) grouped by their school, for the course form.
+     *
+     * @return list<array{school: string|null, programs: list<array{id: int, title: string|null}>}>
+     */
+    protected function programOptions(): array
+    {
+        $locale = app()->getLocale();
+
+        $option = fn (Program $program) => [
+            'id' => $program->id,
+            'title' => $program->localized('name', $locale),
+        ];
+
+        $groups = School::query()
+            ->ordered()
+            ->with('programs')
+            ->get()
+            ->filter(fn (School $school) => $school->programs->isNotEmpty())
+            ->map(fn (School $school) => [
+                'school' => $school->localized('name', $locale),
+                'programs' => $school->programs->map($option)->values()->all(),
+            ])
+            ->values();
+
+        $withoutSchool = Program::query()->whereNull('school_id')->ordered()->get();
+
+        if ($withoutSchool->isNotEmpty()) {
+            $groups->push([
+                'school' => null,
+                'programs' => $withoutSchool->map($option)->values()->all(),
+            ]);
+        }
+
+        return $groups->all();
     }
 
     /**

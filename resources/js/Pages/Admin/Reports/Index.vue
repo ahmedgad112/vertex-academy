@@ -10,6 +10,7 @@ import { computed, reactive } from 'vue';
 const props = defineProps({
     summary: { type: Object, required: true },
     learnersPerBatch: { type: Array, default: () => [] },
+    people: { type: Object, default: () => ({ nationalities: [], job_titles: [], unknown_nationality: 0 }) },
     enrollmentsPerCourse: { type: Array, default: () => [] },
     certificates: { type: Object, required: true },
     attendance: { type: Object, required: true },
@@ -58,6 +59,9 @@ const maxEnrollments = computed(() =>
 );
 
 const attendanceTotal = computed(() => Math.max(1, Number(props.attendance.total) || 0));
+
+/** Exact share for stacked bars (no minimum width, so zero stays empty). */
+const stackWidth = (value, rows) => `${(Number(value) / Math.max(1, ...rows.map((row) => row.total))) * 100}%`;
 
 const barWidth = (value, max) => `${Math.max(4, Math.round((Number(value) / max) * 100))}%`;
 
@@ -200,6 +204,41 @@ const detailHref = (section, extra = {}) => {
                         {{ summary.batches_total }}
                     </p>
                 </AppButton>
+            </div>
+
+            <!-- Who our people are: nationality and job title -->
+            <div class="grid gap-5 xl:grid-cols-2">
+                <section v-for="block in [
+                    { key: 'nationalities', title: t('admin.reports.people.nationalities'), rows: people.nationalities },
+                    { key: 'job_titles', title: t('admin.reports.people.job_titles'), rows: people.job_titles },
+                ]" :key="block.key" class="vx-card overflow-hidden">
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-navy/8 px-5 py-4 sm:px-6">
+                        <h3 class="font-display text-xl font-semibold text-navy">{{ block.title }}</h3>
+                        <div class="flex items-center gap-3 text-xs text-navy-muted">
+                            <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-teal" />{{ t('admin.reports.people.learners') }}</span>
+                            <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-gold" />{{ t('admin.reports.people.instructors') }}</span>
+                        </div>
+                    </div>
+                    <p v-if="!block.rows.length" class="px-5 py-10 text-sm text-navy-muted sm:px-6">{{ t('admin.reports.people.empty') }}</p>
+                    <ul v-else class="max-h-[26rem] divide-y divide-navy/8 overflow-y-auto">
+                        <li v-for="row in block.rows" :key="row.key" class="px-5 py-3 sm:px-6">
+                            <div class="flex items-center justify-between gap-3 text-sm">
+                                <span class="truncate font-medium text-navy">{{ row.label }}</span>
+                                <span class="shrink-0 font-mono text-navy" dir="ltr">{{ row.total }}</span>
+                            </div>
+                            <div class="mt-2 flex h-2 overflow-hidden rounded-full bg-navy/[0.06]">
+                                <div class="h-full bg-teal" :style="{ width: stackWidth(row.learners, block.rows) }" />
+                                <div class="h-full bg-gold" :style="{ width: stackWidth(row.instructors, block.rows) }" />
+                            </div>
+                            <p class="mt-1 text-[0.7rem] text-navy-muted">
+                                {{ t('admin.reports.people.split', { learners: row.learners, instructors: row.instructors }) }}
+                            </p>
+                        </li>
+                    </ul>
+                    <p v-if="block.key === 'nationalities' && people.unknown_nationality" class="border-t border-navy/8 px-5 py-3 text-xs text-navy-muted sm:px-6">
+                        {{ t('admin.reports.people.unknown', { count: people.unknown_nationality }) }}
+                    </p>
+                </section>
             </div>
 
             <div class="grid gap-5 xl:grid-cols-2">

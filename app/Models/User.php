@@ -63,6 +63,14 @@ class User extends Authenticatable
     }
 
     /**
+     * @return HasOne<InstructorProfile, $this>
+     */
+    public function instructorProfile(): HasOne
+    {
+        return $this->hasOne(InstructorProfile::class);
+    }
+
+    /**
      * @return BelongsToMany<Course, $this>
      */
     public function instructedCourses(): BelongsToMany

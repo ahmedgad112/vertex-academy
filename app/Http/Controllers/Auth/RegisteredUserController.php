@@ -2,77 +2,99 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Enums\InstructorRequestStatus;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\EnrolRequest;
+use App\Models\JobTitle;
 use App\Models\User;
 use App\Support\AcademicId;
 use App\Support\Countries;
+use App\Support\EnrolmentDocuments;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 class RegisteredUserController extends Controller
 {
     /**
-     * Display the student registration view.
+     * The enrol page: learner account or instructor request.
      */
-    public function create(): Response
+    public function create(Request $request): Response
     {
         return Inertia::render('Auth/Register', [
             'countries' => Countries::options(),
+            'jobTitles' => JobTitle::options(),
+            'initialRole' => $request->query('as') === 'instructor' ? UserRole::Instructor->value : UserRole::Learner->value,
+            'maxUploadKb' => EnrolmentDocuments::MAX_KILOBYTES,
         ]);
     }
 
     /**
-     * Handle an incoming student registration request.
-     *
-     * @throws ValidationException
+     * Learners get an active account and are signed in. Instructors wait for an admin to accept them.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(EnrolRequest $request): RedirectResponse
     {
-        if (is_string($request->input('id_passport'))) {
-            $request->merge(['id_passport' => Str::upper(trim($request->input('id_passport')))]);
+        $validated = $request->validated();
+        $isInstructor = $request->isInstructor();
+
+        $idDocument = EnrolmentDocuments::store($request->file('id_document'), 'id');
+        $certificate = EnrolmentDocuments::store($request->file('certificate'), 'certificate');
+
+        try {
+            $user = DB::transaction(function () use ($validated, $isInstructor, $idDocument, $certificate): User {
+                $user = User::create([
+                    'name' => $validated['name'],
+                    'email' => $validated['email'],
+                    'password' => $validated['password'],
+                    'role' => $isInstructor ? UserRole::Instructor : UserRole::Learner,
+                    'is_active' => ! $isInstructor,
+                ]);
+                $user->forceFill(['email_verified_at' => now()])->save();
+
+                $shared = [
+                    'id_passport' => $validated['id_passport'],
+                    'phone' => $validated['phone'],
+                    'country' => $validated['country'],
+                    'nationality' => $validated['nationality'],
+                    'job_title_id' => $validated['job_title_id'],
+                    'id_document_path' => $idDocument,
+                    'certificate_path' => $certificate,
+                ];
+
+                if ($isInstructor) {
+                    $user->instructorProfile()->create([
+                        ...$shared,
+                        'workplace' => $validated['workplace'],
+                        'status' => InstructorRequestStatus::Pending,
+                    ]);
+                } else {
+                    $user->studentProfile()->create([
+                        ...$shared,
+                        'academic_id' => AcademicId::next(),
+                        'affiliation' => $validated['workplace'],
+                    ]);
+                }
+
+                return $user;
+            });
+        } catch (Throwable $exception) {
+            EnrolmentDocuments::delete($idDocument);
+            EnrolmentDocuments::delete($certificate);
+
+            throw $exception;
         }
 
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
-            'id_passport' => ['required', 'string', 'max:100', Rule::unique('student_profiles', 'id_passport')],
-            'phone' => ['required', 'string', 'max:40'],
-            'affiliation' => ['required', 'string', 'max:255'],
-            'country' => ['required', 'string', 'max:120', Rule::in(Countries::names())],
-            'certificates_note' => ['nullable', 'string', 'max:2000'],
-        ]);
-
-        $user = DB::transaction(function () use ($validated) {
-            $user = User::create([
-                'name' => $validated['name'],
-                'email' => $validated['email'],
-                'password' => $validated['password'],
-                'role' => UserRole::Learner,
-                'email_verified_at' => now(),
-            ]);
-
-            $user->studentProfile()->create([
-                'academic_id' => AcademicId::next(),
-                'id_passport' => $validated['id_passport'],
-                'phone' => $validated['phone'],
-                'affiliation' => $validated['affiliation'],
-                'country' => $validated['country'],
-                'certificates_note' => $validated['certificates_note'] ?? null,
-            ]);
-
-            return $user;
-        });
+        if ($isInstructor) {
+            return redirect()
+                ->route('instructor.login')
+                ->with('status', __('auth.enrol.instructor_submitted'));
+        }
 
         event(new Registered($user));
 

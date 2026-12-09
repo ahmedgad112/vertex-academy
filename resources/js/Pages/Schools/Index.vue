@@ -1,5 +1,7 @@
 <script setup>
 import MarketingLayout from '@/Layouts/MarketingLayout.vue';
+import PageBanner from '@/Components/PageBanner.vue';
+import { fallbackPhoto, photo } from '@/Composables/sitePhotos';
 import { useLang } from '@/Composables/useLang';
 import { Head, Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
@@ -19,15 +21,15 @@ const x = computed(() => props.site.texts);
     <Head :title="x['programs.title']" />
 
     <MarketingLayout :can-login="canLogin" :can-register="canRegister">
-        <section class="vx-grid-bg border-b border-vx-line/20 py-16 sm:py-20">
-            <div class="section-shell">
+        <PageBanner :image="photo('schools_banner')">
+            <div>
                 <p class="eyebrow">{{ x['programs.eyebrow'] }}</p>
                 <h1 class="mt-4 max-w-4xl font-display text-4xl font-medium tracking-tight text-vx-ink sm:text-6xl">
                     {{ x['programs.title'] }}
                 </h1>
                 <p class="mt-5 max-w-2xl body-copy">{{ x['programs.lead'] }}</p>
             </div>
-        </section>
+        </PageBanner>
 
         <section class="py-16 sm:py-20">
             <div class="section-shell">
@@ -40,7 +42,7 @@ const x = computed(() => props.site.texts);
                         :href="route('schools.show', school.slug)"
                         class="vx-card vx-card-hover block overflow-hidden"
                     >
-                        <img v-if="school.image_url" :src="school.image_url" :alt="school.title" class="h-44 w-full object-cover" />
+                        <img :src="school.image_url || fallbackPhoto(index)" :alt="school.title" loading="lazy" class="h-44 w-full object-cover" />
                         <div class="p-6 sm:p-8">
                             <p class="vx-mono-label">0{{ index + 1 }}</p>
                             <h3 class="mt-4 font-display text-2xl font-medium leading-snug text-vx-ink sm:text-3xl">
@@ -79,33 +81,6 @@ const x = computed(() => props.site.texts);
                         </div>
                     </article>
                 </div>
-            </div>
-        </section>
-
-        <section class="py-16 sm:py-20">
-            <div class="section-shell">
-                <h2 class="display-title">{{ x['programs.webinars_title'] }}</h2>
-
-                <div v-if="site.webinars.length" class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    <article v-for="webinar in site.webinars" :key="webinar.id" class="vx-card vx-card-hover overflow-hidden">
-                        <img v-if="webinar.image_url" :src="webinar.image_url" :alt="webinar.title" class="h-40 w-full object-cover" />
-                        <div class="p-5">
-                            <h3 class="font-display text-lg font-medium leading-snug text-vx-ink">{{ webinar.title }}</h3>
-                            <p v-if="webinar.subtitle" class="mt-1 text-xs font-medium text-vx-accent">{{ webinar.subtitle }}</p>
-                            <p v-if="webinar.body" class="mt-2 text-xs leading-relaxed text-vx-muted">{{ webinar.body }}</p>
-                            <a
-                                v-if="webinar.link_url"
-                                :href="webinar.link_url"
-                                target="_blank"
-                                rel="noopener"
-                                class="vx-btn vx-btn-sm vx-btn-outline mt-4"
-                            >
-                                {{ t('schools.register') }}
-                            </a>
-                        </div>
-                    </article>
-                </div>
-                <p v-else class="vx-card mt-8 p-6 text-sm text-vx-muted">{{ x['programs.webinars_empty'] }}</p>
             </div>
         </section>
     </MarketingLayout>

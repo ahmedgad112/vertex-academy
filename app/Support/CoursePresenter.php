@@ -38,6 +38,8 @@ class CoursePresenter
                     'name' => $course->instructor->name,
                 ]
                 : null,
+            'program' => self::program($course),
+            'school' => self::school($course),
             'students_count' => $course->enrollments_count
                 ?? ($course->relationLoaded('enrollments') ? $course->enrollments->count() : null),
             'weeks_count' => $course->weeks_count,
@@ -53,6 +55,42 @@ class CoursePresenter
                     ? strtoupper((string) $enrollment->currency).' '.number_format($enrollment->amount_paid_cents / 100, 2)
                     : null,
             ] : null,
+        ];
+    }
+
+    /**
+     * The specialty (program) the course belongs to, when it was loaded.
+     *
+     * @return array{id: int, title: string|null}|null
+     */
+    protected static function program(Course $course): ?array
+    {
+        if (! $course->relationLoaded('program') || ! $course->program) {
+            return null;
+        }
+
+        return [
+            'id' => $course->program->id,
+            'title' => $course->program->localized('name', app()->getLocale()),
+        ];
+    }
+
+    /**
+     * The school of the course's specialty, when it was loaded.
+     *
+     * @return array{slug: string, title: string|null}|null
+     */
+    protected static function school(Course $course): ?array
+    {
+        $school = $course->relationLoaded('program') ? $course->program?->school : null;
+
+        if (! $school) {
+            return null;
+        }
+
+        return [
+            'slug' => $school->slug,
+            'title' => $school->localized('name', app()->getLocale()),
         ];
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Enums\InstructorRequestStatus;
 use App\Enums\UserRole;
 use App\Models\StudentProfile;
 use App\Models\User;
@@ -75,8 +76,14 @@ class PortalLoginRequest extends FormRequest
         }
 
         if (! $user->is_active) {
+            $requestStatus = $user->instructorProfile?->status;
+
             throw ValidationException::withMessages([
-                'login' => __('auth.deactivated'),
+                'login' => match ($requestStatus) {
+                    InstructorRequestStatus::Pending => __('auth.enrol.instructor_pending'),
+                    InstructorRequestStatus::Rejected => __('auth.enrol.instructor_rejected'),
+                    default => __('auth.deactivated'),
+                },
             ]);
         }
 

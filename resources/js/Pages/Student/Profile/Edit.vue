@@ -1,5 +1,6 @@
 <script setup>
 import FlashMessage from '@/Components/FlashMessage.vue';
+import DocumentUpload from '@/Components/DocumentUpload.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PasswordForm from '@/Components/PasswordForm.vue';
@@ -15,6 +16,8 @@ const props = defineProps({
     certificates: { type: Array, default: () => [] },
     stats: Object,
     countries: Array,
+    jobTitles: { type: Array, default: () => [] },
+    maxUploadKb: { type: Number, default: 5120 },
 });
 
 const { t } = useLang();
@@ -27,10 +30,18 @@ const form = useForm({
     affiliation: props.student.affiliation || '',
     country: props.student.country || '',
     certificates_note: props.student.certificates_note || '',
+    nationality: props.student.nationality || '',
+    job_title_id: props.student.job_title_id || '',
+    id_document: null,
+    certificate: null,
 });
 
 const submit = () => {
-    form.patch(route('student.profile.update'), { preserveScroll: true });
+    form.transform((data) => ({ ...data, _method: 'patch' })).post(route('student.profile.update'), {
+        preserveScroll: true,
+        forceFormData: true,
+        onSuccess: () => form.reset('id_document', 'certificate'),
+    });
 };
 </script>
 
@@ -71,6 +82,10 @@ const submit = () => {
                         <div class="flex justify-between gap-3">
                             <dt class="text-navy-muted">{{ t('portal.profile.id_passport') }}</dt>
                             <dd class="font-mono text-navy">{{ student.id_passport || '—' }}</dd>
+                        </div>
+                        <div class="flex justify-between gap-3">
+                            <dt class="text-navy-muted">{{ t('auth.enrol.job_title') }}</dt>
+                            <dd class="text-end text-navy">{{ student.job_title || '—' }}</dd>
                         </div>
                         <div class="flex justify-between gap-3">
                             <dt class="text-navy-muted">{{ t('portal.profile.member_since') }}</dt>
@@ -125,8 +140,34 @@ const submit = () => {
                                 <InputError class="mt-2" :message="form.errors.country" />
                             </div>
 
+                            <div>
+                                <InputLabel for="nationality" :value="t('auth.enrol.nationality')" />
+                                <select id="nationality" v-model="form.nationality" class="vx-input mt-1" required>
+                                    <option disabled value="">{{ t('auth.enrol.choose') }}</option>
+                                    <option v-for="country in countries" :key="country.code" :value="country.name">
+                                        {{ country.label }}
+                                    </option>
+                                </select>
+                                <InputError class="mt-2" :message="form.errors.nationality" />
+                            </div>
+
+                            <div>
+                                <InputLabel for="job_title_id" :value="t('auth.enrol.job_title')" />
+                                <select id="job_title_id" v-model="form.job_title_id" class="vx-input mt-1" required>
+                                    <option disabled value="">{{ t('auth.enrol.choose') }}</option>
+                                    <option
+                                        v-if="student.job_title_id && !jobTitles.some((title) => title.id === student.job_title_id)"
+                                        :value="student.job_title_id"
+                                    >
+                                        {{ student.job_title }}
+                                    </option>
+                                    <option v-for="title in jobTitles" :key="title.id" :value="title.id">{{ title.label }}</option>
+                                </select>
+                                <InputError class="mt-2" :message="form.errors.job_title_id" />
+                            </div>
+
                             <div class="sm:col-span-2">
-                                <InputLabel for="affiliation" :value="t('auth.register.affiliation')" />
+                                <InputLabel for="affiliation" :value="t('auth.enrol.workplace')" />
                                 <input id="affiliation" v-model="form.affiliation" type="text" class="vx-input mt-1" required />
                                 <InputError class="mt-2" :message="form.errors.affiliation" />
                             </div>
@@ -135,6 +176,28 @@ const submit = () => {
                                 <InputLabel for="certificates_note" :value="t('auth.register.certificates')" />
                                 <textarea id="certificates_note" v-model="form.certificates_note" rows="4" class="vx-input mt-1" />
                                 <InputError class="mt-2" :message="form.errors.certificates_note" />
+                            </div>
+
+                            <div class="space-y-4 border-t border-navy/10 pt-5 sm:col-span-2">
+                                <p class="text-sm font-semibold text-navy">{{ t('auth.enrol.section_documents') }}</p>
+                                <div v-for="doc in [
+                                    { key: 'id_document', label: t('auth.enrol.id_document'), url: student.id_document_url },
+                                    { key: 'certificate', label: t('auth.enrol.certificate'), url: student.certificate_url },
+                                ]" :key="doc.key">
+                                    <DocumentUpload
+                                        :id="doc.key"
+                                        v-model="form[doc.key]"
+                                        :label="doc.label"
+                                        :required="!doc.url"
+                                        :max-kb="maxUploadKb"
+                                        :hint="doc.url ? t('portal.profile.document_replace_hint') : ''"
+                                        :error="form.errors[doc.key]"
+                                    />
+                                    <a v-if="doc.url" :href="doc.url" target="_blank" rel="noopener" class="mt-1.5 inline-flex text-xs font-semibold text-teal hover:underline">
+                                        {{ t('portal.profile.document_view') }} ↗
+                                    </a>
+                                    <p v-else class="mt-1.5 text-xs font-semibold text-rose-600">{{ t('portal.profile.document_missing') }}</p>
+                                </div>
                             </div>
 
                             <div class="flex items-center gap-4 sm:col-span-2">

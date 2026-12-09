@@ -18,6 +18,7 @@ enum SiteSection: string
     case Divisions = 'school_divisions';
     case ShortCourses = 'short_courses';
     case Webinars = 'webinars';
+    case Faq = 'faq';
 
     public function label(): string
     {
@@ -36,6 +37,7 @@ enum SiteSection: string
             self::Divisions => 'School divisions',
             self::ShortCourses => 'Short courses',
             self::Webinars => 'Experts free webinars',
+            self::Faq => 'Frequently asked questions',
         };
     }
 
@@ -56,6 +58,7 @@ enum SiteSection: string
             self::Divisions => 'Divisions inside each school, with their diplomas.',
             self::ShortCourses => 'Focused short courses.',
             self::Webinars => 'Free expert webinars.',
+            self::Faq => 'Questions and answers on the FAQ page, grouped by category.',
         };
     }
 
@@ -71,6 +74,21 @@ enum SiteSection: string
             self::TrainingPrograms,
             self::ShortCourses => true,
             default => false,
+        };
+    }
+
+    /**
+     * Name of the public route that shows this section, or null when the website no longer reads it.
+     */
+    public function pageRoute(): ?string
+    {
+        return match ($this) {
+            self::News => 'news',
+            self::MissionPoints, self::CoreObjectives, self::Recognitions, self::Partners => 'about',
+            self::Leadership, self::AdvisoryBoard => 'leadership',
+            self::Webinars => 'webinars',
+            self::Faq => 'faq',
+            default => null,
         };
     }
 
@@ -172,6 +190,11 @@ enum SiteSection: string
                 'body' => 'Description',
                 'image' => 'Picture',
                 'link' => 'Registration link',
+            ],
+            self::Faq => [
+                'title' => 'Question',
+                'subtitle' => 'Category (optional, groups questions together)',
+                'body' => 'Answer',
             ],
         };
     }

@@ -16,10 +16,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'phone',
     'affiliation',
     'country',
+    'nationality',
+    'job_title_id',
     'governorate',
     'date_of_birth',
     'certificates_note',
     'photo_path',
+    'id_document_path',
+    'certificate_path',
 ])]
 class StudentProfile extends Model
 {
@@ -52,6 +56,14 @@ class StudentProfile extends Model
     public function batch(): BelongsTo
     {
         return $this->belongsTo(Batch::class);
+    }
+
+    /**
+     * @return BelongsTo<JobTitle, $this>
+     */
+    public function jobTitle(): BelongsTo
+    {
+        return $this->belongsTo(JobTitle::class);
     }
 
     public function photoUrl(): ?string

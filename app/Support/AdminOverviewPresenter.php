@@ -3,7 +3,10 @@
 namespace App\Support;
 
 use App\Enums\AttendanceStatus;
+use App\Enums\CourseStatus;
 use App\Enums\CourseType;
+use App\Enums\EnrollmentStatus;
+use App\Enums\SiteSection;
 use App\Enums\UserRole;
 use App\Models\ActivityLog;
 use App\Models\AttendanceRecord;
@@ -11,6 +14,7 @@ use App\Models\Batch;
 use App\Models\Certificate;
 use App\Models\Course;
 use App\Models\Enrollment;
+use App\Models\SiteItem;
 use App\Models\User;
 
 class AdminOverviewPresenter
@@ -64,6 +68,8 @@ class AdminOverviewPresenter
             'free_courses' => Course::query()->where('type', CourseType::Free)->count(),
             'short_courses' => Course::query()->where('type', CourseType::Short)->count(),
             'paid_courses' => Course::query()->where('type', CourseType::Paid)->count(),
+            'published_courses' => Course::query()->where('status', CourseStatus::Published)->count(),
+            'pending_payments' => Enrollment::query()->where('status', EnrollmentStatus::PendingPayment)->count(),
         ];
 
         return [
@@ -71,7 +77,60 @@ class AdminOverviewPresenter
             'flow' => self::flow($stats),
             'recent_activity' => self::recentActivity(),
             'quick_links' => self::quickLinks(),
+            'recent_enrollments' => self::recentEnrollments(),
+            'site' => self::siteSummary(),
         ];
+    }
+
+    /**
+     * @return list<array{id: int, learner: string, course: string, status: string, status_value: string, amount_label: ?string, created_at_human: ?string}>
+     */
+    protected static function recentEnrollments(): array
+    {
+        return Enrollment::query()
+            ->with(['user:id,name', 'course:id,title'])
+            ->latest('id')
+            ->limit(6)
+            ->get()
+            ->map(fn (Enrollment $enrollment) => [
+                'id' => $enrollment->id,
+                'learner' => (string) ($enrollment->user?->name ?? '—'),
+                'course' => (string) ($enrollment->course?->title ?? '—'),
+                'status' => $enrollment->status?->label() ?? '',
+                'status_value' => $enrollment->status?->value ?? '',
+                'amount_label' => $enrollment->amount_paid_cents > 0 ? self::moneyLabel((int) $enrollment->amount_paid_cents) : null,
+                'created_at_human' => $enrollment->created_at?->diffForHumans(),
+            ])
+            ->all();
+    }
+
+    /**
+     * Public website content at a glance, for the "Website" card.
+     *
+     * @return array{published: int, hidden: int, faq: int, href: string}
+     */
+    protected static function siteSummary(): array
+    {
+        $live = SiteItem::query()->whereNotIn('section', self::archivedSections());
+
+        return [
+            'published' => (clone $live)->where('is_published', true)->count(),
+            'hidden' => (clone $live)->where('is_published', false)->count(),
+            'faq' => SiteItem::query()->where('section', SiteSection::Faq->value)->where('is_published', true)->count(),
+            'href' => route('admin.site.index'),
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    protected static function archivedSections(): array
+    {
+        return collect(SiteSection::cases())
+            ->filter(fn (SiteSection $section) => $section->pageRoute() === null)
+            ->map(fn (SiteSection $section) => $section->value)
+            ->values()
+            ->all();
     }
 
     /**
@@ -169,6 +228,11 @@ class AdminOverviewPresenter
                 'key' => 'batches',
                 'label' => __('portal.batches'),
                 'href' => route('admin.batches.index'),
+            ],
+            [
+                'key' => 'site',
+                'label' => __('portal.site'),
+                'href' => route('admin.site.index'),
             ],
         ];
     }

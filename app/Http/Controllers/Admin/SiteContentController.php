@@ -12,8 +12,11 @@ use App\Models\SiteContent;
 use App\Models\SiteItem;
 use App\Support\ActivityLogger;
 use App\Support\SeatingNumber;
+use App\Support\SitePhotos;
 use App\Support\SiteTexts;
+use App\Support\SiteWording;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -23,17 +26,21 @@ class SiteContentController extends Controller
     public function index(): Response
     {
         $counts = SiteItem::query()
-            ->selectRaw('section, count(*) as total')
+            ->selectRaw('section, count(*) as total, sum(case when is_published then 1 else 0 end) as published')
             ->groupBy('section')
-            ->pluck('total', 'section');
+            ->get()
+            ->keyBy(fn (SiteItem $row) => $row->getRawOriginal('section'));
 
         return Inertia::render('Admin/Site/Index', [
             'sections' => collect(SiteSection::cases())->map(fn (SiteSection $section) => [
                 'value' => $section->value,
                 'label' => $section->label(),
                 'description' => $section->description(),
-                'count' => (int) ($counts[$section->value] ?? 0),
-                'retired' => $section->isRetired(),
+                'count' => (int) ($counts[$section->value]->total ?? 0),
+                'published' => (int) ($counts[$section->value]->published ?? 0),
+                'retired' => $section->isRetired() || $section->pageRoute() === null,
+                'page' => $section->pageRoute(),
+                'page_url' => $section->pageRoute() ? route($section->pageRoute()) : null,
             ])->all(),
         ]);
     }
@@ -67,6 +74,62 @@ class SiteContentController extends Controller
         return redirect()
             ->route('admin.site.texts.edit')
             ->with('success', __('admin.site.flash.texts_saved'));
+    }
+
+    public function editPhotos(): Response
+    {
+        return Inertia::render('Admin/Site/Photos', [
+            'photos' => SitePhotos::forAdmin(),
+        ]);
+    }
+
+    public function updatePhoto(Request $request, string $slot): RedirectResponse
+    {
+        abort_unless(array_key_exists($slot, SitePhotos::SLOTS), 404);
+
+        $request->validate(['image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240']]);
+
+        SitePhotos::replace($slot, $request->file('image'));
+
+        return back()->with('success', __('admin.photos.flash.saved'));
+    }
+
+    public function resetPhoto(string $slot): RedirectResponse
+    {
+        abort_unless(array_key_exists($slot, SitePhotos::SLOTS), 404);
+
+        SitePhotos::reset($slot);
+
+        return back()->with('success', __('admin.photos.flash.reset'));
+    }
+
+    public function editWording(): Response
+    {
+        return Inertia::render('Admin/Site/Wording', [
+            'entries' => SiteWording::forAdmin(),
+        ]);
+    }
+
+    public function updateWording(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'entries' => ['required', 'array', 'max:500'],
+            'entries.*.key' => ['required', 'string', 'max:191'],
+            'entries.*.en' => ['nullable', 'string', 'max:5000'],
+            'entries.*.ar' => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        SiteWording::save($validated['entries']);
+
+        ActivityLogger::record(
+            ActivityAction::SiteTextsUpdated,
+            'texts',
+            'site_wording',
+            __('admin.wording.title'),
+            ['keys' => collect($validated['entries'])->pluck('key')->all()],
+        );
+
+        return back()->with('success', __('admin.wording.flash.saved'));
     }
 
     public function editSeating(): Response

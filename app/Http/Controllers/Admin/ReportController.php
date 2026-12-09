@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Support\AdminReportsPresenter;
+use App\Support\PeopleBreakdown;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -40,6 +41,7 @@ class ReportController extends Controller
             'batchOptions' => $payload['batch_options'],
             'courseOptions' => $payload['course_options'],
             'filters' => $payload['filters'],
+            'people' => PeopleBreakdown::toArray(),
         ]);
     }
 

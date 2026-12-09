@@ -2,8 +2,12 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\InstructorRequestStatus;
+use App\Enums\Permission;
+use App\Models\InstructorProfile;
 use App\Support\Impersonation;
 use App\Support\Locale;
+use App\Support\SitePhotos;
 use App\Support\StudentProfileReminder;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -40,6 +44,7 @@ class HandleInertiaRequests extends Middleware
             'direction' => Locale::direction(),
             'locales' => Locale::options(),
             'translations' => Locale::translations(),
+            'sitePhotos' => fn () => SitePhotos::resolved(),
             'auth' => [
                 'user' => $user ? [
                     'id' => $user->id,
@@ -70,6 +75,9 @@ class HandleInertiaRequests extends Middleware
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
             ],
+            'pendingInstructorRequests' => fn () => $user?->hasPermission(Permission::UpdateUsers)
+                ? InstructorProfile::query()->where('status', InstructorRequestStatus::Pending)->count()
+                : 0,
             'profileReminder' => fn () => StudentProfileReminder::shared($request),
         ];
     }

@@ -12,7 +12,7 @@ use Illuminate\Support\Collection;
 class SitePresenter
 {
     /**
-     * Everything the home page needs.
+     * Everything the home page needs: the news bar and a preview of the schools.
      *
      * @return array<string, mixed>
      */
@@ -21,15 +21,89 @@ class SitePresenter
         return [
             'texts' => SiteTexts::forLocale($locale),
             'news' => self::items(SiteSection::News, $locale),
+            'schools' => self::schools($locale),
+        ];
+    }
+
+    /**
+     * The about page: who we are, objectives, mission, vision, recognition and partners.
+     *
+     * @return array<string, mixed>
+     */
+    public static function about(string $locale): array
+    {
+        return [
+            'texts' => SiteTexts::forLocale($locale),
             'objectives' => self::items(SiteSection::CoreObjectives, $locale),
             'missionPoints' => self::items(SiteSection::MissionPoints, $locale),
-            'leaders' => self::items(SiteSection::Leadership, $locale),
-            'advisors' => self::items(SiteSection::AdvisoryBoard, $locale),
-            'certifications' => self::certifications($locale),
-            'trainings' => self::programsOfKind(ProgramKind::Training, $locale),
             'recognitions' => self::items(SiteSection::Recognitions, $locale),
             'partners' => self::items(SiteSection::Partners, $locale),
-            'schools' => self::schools($locale),
+        ];
+    }
+
+    /**
+     * The leadership page: leaders' messages and the advisory board.
+     *
+     * @return array<string, mixed>
+     */
+    public static function leadership(string $locale): array
+    {
+        return [
+            'texts' => SiteTexts::forLocale($locale),
+            'leaders' => self::items(SiteSection::Leadership, $locale),
+            'advisors' => self::items(SiteSection::AdvisoryBoard, $locale),
+        ];
+    }
+
+    /**
+     * The previous experiences page: certification and training programs.
+     *
+     * @return array<string, mixed>
+     */
+    public static function experience(string $locale): array
+    {
+        return [
+            'texts' => SiteTexts::forLocale($locale),
+            'certifications' => self::certifications($locale),
+            'trainings' => self::programsOfKind(ProgramKind::Training, $locale),
+        ];
+    }
+
+    /**
+     * The latest news page.
+     *
+     * @return array<string, mixed>
+     */
+    public static function news(string $locale): array
+    {
+        return [
+            'texts' => SiteTexts::forLocale($locale),
+            'news' => self::items(SiteSection::News, $locale),
+        ];
+    }
+
+    /**
+     * The free webinars page.
+     *
+     * @return array<string, mixed>
+     */
+    public static function webinars(string $locale): array
+    {
+        return [
+            'texts' => SiteTexts::forLocale($locale),
+            'webinars' => self::items(SiteSection::Webinars, $locale),
+        ];
+    }
+
+    /**
+     * The contact page.
+     *
+     * @return array<string, mixed>
+     */
+    public static function contact(string $locale): array
+    {
+        return [
+            'texts' => SiteTexts::forLocale($locale),
         ];
     }
 
@@ -44,13 +118,54 @@ class SitePresenter
             'texts' => SiteTexts::forLocale($locale),
             'schools' => self::schools($locale),
             'shortCourses' => self::programsOfKind(ProgramKind::ShortCourse, $locale),
-            'webinars' => self::items(SiteSection::Webinars, $locale),
         ];
     }
 
     /**
      * @return list<array<string, mixed>>
      */
+    /**
+     * One leadership or advisory member with the rest of their group for "more people" links.
+     *
+     * @return array{texts: array<string, string>, person: array<string, mixed>, others: list<array<string, mixed>>}
+     */
+    public static function person(SiteItem $person, string $locale): array
+    {
+        return [
+            'texts' => SiteTexts::forLocale($locale),
+            'person' => [...$person->toPublicArray($locale), 'section' => $person->section->value],
+            'others' => SiteItem::query()
+                ->inSection($person->section)
+                ->published()
+                ->whereKeyNot($person->getKey())
+                ->get()
+                ->map(fn (SiteItem $item) => $item->toPublicArray($locale))
+                ->all(),
+        ];
+    }
+
+    /**
+     * Published FAQ entries grouped by their (optional) category, in admin order.
+     *
+     * @return array{texts: array<string, string>, groups: list<array{category: ?string, questions: list<array<string, mixed>>}>}
+     */
+    public static function faq(string $locale): array
+    {
+        $groups = collect(self::items(SiteSection::Faq, $locale))
+            ->groupBy(fn (array $item) => trim((string) $item['subtitle']))
+            ->map(fn ($questions, string $category) => [
+                'category' => $category !== '' ? $category : null,
+                'questions' => $questions->values()->all(),
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'texts' => SiteTexts::forLocale($locale),
+            'groups' => $groups,
+        ];
+    }
+
     public static function items(SiteSection $section, string $locale): array
     {
         return SiteItem::query()

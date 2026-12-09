@@ -139,15 +139,18 @@ class SchoolsAndProgramsTest extends TestCase
         // Rows that only exist in the old table are no longer shown.
         SiteItem::factory()->inSection(SiteSection::TrainingPrograms)->create(['title_en' => 'Old row']);
 
-        $this->get(route('home'))
+        $this->get(route('experience'))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->has('site.trainings', 1)
                 ->where('site.trainings.0.title', 'Visible training')
                 ->has('site.certifications', 1)
                 ->where('site.certifications.0.title', 'Visible diploma')
-                ->where('site.certifications.0.waves.0.title', 'Wave 1')
-                ->has('site.schools', 1));
+                ->where('site.certifications.0.waves.0.title', 'Wave 1'));
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->has('site.schools', 1));
 
         $this->get(route('schools.index'))
             ->assertInertia(fn ($page) => $page

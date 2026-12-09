@@ -11,6 +11,8 @@ use App\Models\SiteItem;
 use App\Support\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -220,6 +222,65 @@ class SiteItemController extends Controller
     }
 
     /**
+     * Show or hide one item on the website without opening its form.
+     */
+    public function toggle(SiteItem $item): RedirectResponse
+    {
+        $this->abortIfRetired($item->section);
+
+        $item->update(['is_published' => ! $item->is_published]);
+
+        ActivityLogger::record(
+            ActivityAction::SiteItemUpdated,
+            'section',
+            $item->section->value,
+            $item->section->label(),
+            [
+                'item_id' => $item->id,
+                'item_title' => $item->title_en ?: (string) $item->title_ar,
+                'is_published' => $item->is_published,
+            ],
+        );
+
+        return back()->with('success', __($item->is_published ? 'admin.site.flash.item_shown' : 'admin.site.flash.item_hidden'));
+    }
+
+    /**
+     * Swap an item with its neighbour so admins can reorder without typing numbers.
+     */
+    public function move(Request $request, SiteItem $item): RedirectResponse
+    {
+        $this->abortIfRetired($item->section);
+
+        $direction = $request->validate(['direction' => ['required', 'in:up,down']])['direction'];
+
+        DB::transaction(function () use ($item, $direction): void {
+            $siblings = SiteItem::query()->inSection($item->section)->lockForUpdate()->get()->values();
+
+            // Renumber first so items that share a sort_order still move predictably.
+            $siblings->each(function (SiteItem $sibling, int $index): void {
+                if ($sibling->sort_order !== $index + 1) {
+                    $sibling->update(['sort_order' => $index + 1]);
+                }
+            });
+
+            $position = $siblings->search(fn (SiteItem $sibling) => $sibling->is($item));
+            $neighbour = $siblings->get($direction === 'up' ? $position - 1 : $position + 1);
+
+            if ($position === false || $neighbour === null) {
+                return;
+            }
+
+            $current = $siblings->get($position);
+            [$currentOrder, $neighbourOrder] = [$current->sort_order, $neighbour->sort_order];
+            $current->update(['sort_order' => $neighbourOrder]);
+            $neighbour->update(['sort_order' => $currentOrder]);
+        });
+
+        return back(303);
+    }
+
+    /**
      * Only keep the fields the section actually uses.
      *
      * @return array<string, mixed>
@@ -256,6 +317,7 @@ class SiteItemController extends Controller
             'parent' => $section->parent()?->value,
             'parent_label' => $section->parent()?->label(),
             'retired' => $section->isRetired(),
+            'page_url' => $section->pageRoute() ? route($section->pageRoute()) : null,
         ];
     }
 
@@ -299,6 +361,7 @@ class SiteItemController extends Controller
             'title' => $item->title_en ?: (string) $item->title_ar,
             'title_ar' => $item->title_ar,
             'subtitle' => $item->subtitle_en ?: $item->subtitle_ar,
+            'body_excerpt' => Str::limit(strip_tags((string) ($item->body_en ?: $item->body_ar)), 140),
             'image_url' => $item->imageUrl(),
             'is_published' => $item->is_published,
             'sort_order' => $item->sort_order,
