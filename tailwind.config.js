@@ -5,6 +5,8 @@ const themeColor = (name) => `rgb(var(--vx-${name}) / <alpha-value>)`;
 
 /** @type {import('tailwindcss').Config} */
 export default {
+    // `dark:` follows the site's own light/dark switch (data-theme on <html>), not the device setting.
+    darkMode: ['selector', 'html[data-theme="dark"]'],
     content: [
         './vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php',
         './storage/framework/views/*.php',
