@@ -1796,5 +1796,6 @@
     "admin.emails.no_password_title": "No saved password",
     "admin.emails.no_password_alert": ":count of the people you chose have no saved password, so the login email can't be sent to them. Set a password for them from their user page first:",
     "admin.emails.ok": "OK",
-    "admin.emails.send_others": "Send to the other :count only"
+    "admin.emails.send_others": "Send to the other :count only",
+    "auth.otp.enter_full_code": "Enter all :count digits of the code."
 }

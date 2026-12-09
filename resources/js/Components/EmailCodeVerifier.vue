@@ -55,7 +55,13 @@ const sendCode = async () => {
 };
 
 const checkCode = async () => {
-    if (checking.value || code.value.length < props.codeLength) {
+    if (checking.value) {
+        return;
+    }
+
+    if (code.value.length < props.codeLength) {
+        codeError.value = t('auth.otp.enter_full_code', { count: props.codeLength });
+
         return;
     }
 
@@ -116,7 +122,7 @@ const changeEmail = () => {
             <p class="text-sm text-vx-ink">{{ message }}</p>
             <CodeInput v-model="code" :length="codeLength" :invalid="!!codeError" @complete="checkCode" />
             <InputError class="text-center" :message="codeError" />
-            <button type="button" class="vx-btn vx-btn-primary w-full" :class="{ 'opacity-50': checking }" :disabled="checking || code.length < codeLength" @click="checkCode">
+            <button type="button" class="vx-btn vx-btn-primary w-full" :class="{ 'opacity-50': checking }" :disabled="checking" @click="checkCode">
                 {{ checking ? t('auth.enrol.code.checking') : t('auth.otp.verify') }}
             </button>
         </div>

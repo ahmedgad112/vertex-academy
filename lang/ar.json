@@ -1796,5 +1796,6 @@
     "admin.emails.no_password_title": "لا توجد كلمة مرور محفوظة",
     "admin.emails.no_password_alert": ":count من المختارين ليس لهم كلمة مرور محفوظة، فلا يمكن إرسال بيانات الدخول لهم. حدد لهم كلمة مرور من صفحة المستخدم أولًا:",
     "admin.emails.ok": "حسنًا",
-    "admin.emails.send_others": "إرسال للباقين فقط (:count)"
+    "admin.emails.send_others": "إرسال للباقين فقط (:count)",
+    "auth.otp.enter_full_code": "اكتب الكود كاملًا (:count أرقام)."
 }

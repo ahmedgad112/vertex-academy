@@ -5,7 +5,6 @@ import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import { useLang } from '@/Composables/useLang';
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { watch } from 'vue';
 
 const props = defineProps({
     email: { type: String, required: true },
@@ -19,9 +18,17 @@ const form = useForm({ code: '' });
 const resend = useForm({ email: props.email });
 
 const submit = () => {
-    if (form.processing || form.code.length < props.codeLength) {
+    if (form.processing) {
         return;
     }
+
+    if (form.code.length < props.codeLength) {
+        form.setError('code', t('auth.otp.enter_full_code', { count: props.codeLength }));
+
+        return;
+    }
+
+    form.clearErrors('code');
 
     form.post(route('password.verify'), {
         onError: (errors) => {
@@ -31,12 +38,6 @@ const submit = () => {
         },
     });
 };
-
-watch(() => form.code, (code) => {
-    if (code.length === props.codeLength) {
-        submit();
-    }
-});
 
 const sendAgain = () => resend.post(route('password.email'), { preserveScroll: true });
 </script>
@@ -64,7 +65,7 @@ const sendAgain = () => resend.post(route('password.email'), { preserveScroll: t
                 <InputError class="text-center" :message="form.errors.code" />
             </div>
 
-            <button type="submit" class="vx-btn vx-btn-primary w-full" :class="{ 'opacity-50': form.processing }" :disabled="form.processing || form.code.length < codeLength">
+            <button type="submit" class="vx-btn vx-btn-primary w-full" :class="{ 'opacity-50': form.processing }" :disabled="form.processing">
                 {{ t('auth.otp.verify') }}
             </button>
 
