@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Notifications\AdminMessage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -62,11 +63,21 @@ class AdminEmailSender
 
         $sent = 0;
         $failed = 0;
-        $message = new AdminMessage($email->subject, $email->body);
 
-        User::query()->whereKey($userIds)->orderBy('id')->each(function (User $user) use ($message, &$sent, &$failed): void {
+        User::query()->whereKey($userIds)->orderBy('id')->each(function (User $user) use ($email, &$sent, &$failed): void {
+            $password = $email->resets_passwords ? Str::password(12, symbols: false) : null;
+
             try {
-                $user->notify($message);
+                $user->notify(new AdminMessage(
+                    EmailTemplates::render($email->subject, $user, $password),
+                    EmailTemplates::render($email->body, $user, $password),
+                ));
+
+                // Only once the email went out, so nobody is locked out by a password they never received.
+                if ($password !== null) {
+                    $user->forceFill(['password' => $password, 'remember_token' => Str::random(60)])->save();
+                }
+
                 $sent++;
             } catch (Throwable $exception) {
                 $failed++;

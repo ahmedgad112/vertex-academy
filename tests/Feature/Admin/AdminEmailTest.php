@@ -4,10 +4,13 @@ namespace Tests\Feature\Admin;
 
 use App\Models\AdminEmail;
 use App\Models\Course;
+use App\Models\EmailTemplate;
 use App\Models\Enrollment;
 use App\Models\User;
 use App\Notifications\AdminMessage;
+use App\Support\EmailTemplates;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -127,5 +130,102 @@ class AdminEmailTest extends TestCase
 
         $this->assertDatabaseCount('admin_emails', 0);
         Notification::assertNothingSent();
+    }
+
+    public function test_placeholders_are_filled_in_for_each_recipient(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $learner = User::factory()->learner()->create(['name' => 'Mona Salem', 'email' => 'mona@example.com']);
+
+        $this->actingAs($admin)->post(route('admin.emails.store'), [
+            'audience' => 'selected',
+            'user_ids' => [$learner->id],
+            'subject' => 'Hi {name}',
+            'body' => 'Your email is {email}.
+
+Sign in: {login_url}',
+        ])->assertRedirect();
+
+        Notification::assertSentTo($learner, AdminMessage::class, fn (AdminMessage $message) => $message->subject === 'Hi Mona Salem'
+            && str_contains($message->body, 'Your email is mona@example.com.')
+            && str_contains($message->body, route('student.login')));
+
+        $this->assertDatabaseHas('admin_emails', ['subject' => 'Hi {name}', 'resets_passwords' => false]);
+    }
+
+    public function test_the_login_details_template_gives_each_recipient_a_new_password(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $learner = User::factory()->learner()->create();
+        $template = collect(EmailTemplates::builtIn())->firstWhere('key', 'login_details')['en'];
+
+        $this->actingAs($admin)->post(route('admin.emails.store'), [
+            'audience' => 'selected',
+            'user_ids' => [$learner->id],
+            'subject' => $template['subject'],
+            'body' => $template['body'],
+        ])->assertRedirect();
+
+        $sentPassword = null;
+        Notification::assertSentTo($learner, AdminMessage::class, function (AdminMessage $message) use (&$sentPassword): bool {
+            preg_match('/Password: (\S+)/', $message->body, $matches);
+            $sentPassword = $matches[1] ?? null;
+
+            return $sentPassword !== null && ! str_contains($message->body, '{password}');
+        });
+
+        $this->assertTrue(Hash::check($sentPassword, $learner->fresh()->password));
+        $this->assertDatabaseHas('admin_emails', ['resets_passwords' => true]);
+        $this->assertStringContainsString('{password}', AdminEmail::query()->first()->body);
+    }
+
+    public function test_emails_without_the_password_placeholder_keep_passwords(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $learner = User::factory()->learner()->create();
+
+        $this->actingAs($admin)->post(route('admin.emails.store'), [
+            'audience' => 'selected',
+            'user_ids' => [$learner->id],
+            'subject' => 'News',
+            'body' => 'Hello there.',
+        ]);
+
+        $this->assertTrue(Hash::check('password', $learner->fresh()->password));
+    }
+
+    public function test_sent_emails_can_be_deleted_one_by_one_or_all_at_once(): void
+    {
+        $admin = User::factory()->admin()->create();
+        [$first, $second] = AdminEmail::factory()->count(2)->create(['sender_id' => $admin->id]);
+        AdminEmail::factory()->create(['sender_id' => $admin->id]);
+
+        $this->actingAs($admin)->delete(route('admin.emails.destroy', $first))->assertRedirect();
+        $this->assertModelMissing($first);
+        $this->assertDatabaseCount('admin_emails', 2);
+
+        $this->actingAs($admin)->delete(route('admin.emails.clear'))->assertRedirect();
+        $this->assertDatabaseCount('admin_emails', 0);
+    }
+
+    public function test_admins_can_save_and_delete_their_own_templates(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)->post(route('admin.emails.templates.store'), [
+            'name' => 'Exam reminder',
+            'subject' => 'Exam on Sunday',
+            'body' => 'Dear {name}, the exam is on Sunday.',
+        ])->assertRedirect();
+
+        $template = EmailTemplate::query()->firstOrFail();
+        $this->assertSame($admin->id, $template->created_by);
+
+        $this->actingAs($admin)->get(route('admin.emails.index'))->assertInertia(fn (Assert $page) => $page
+            ->where('savedTemplates.0.name', 'Exam reminder')
+            ->has('templates', count(EmailTemplates::builtIn())));
+
+        $this->actingAs($admin)->delete(route('admin.emails.templates.destroy', $template))->assertRedirect();
+        $this->assertModelMissing($template);
     }
 }

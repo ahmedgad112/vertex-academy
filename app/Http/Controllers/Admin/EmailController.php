@@ -6,8 +6,10 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\AdminEmail;
 use App\Models\Course;
+use App\Models\EmailTemplate;
 use App\Models\User;
 use App\Support\AdminEmailSender;
+use App\Support\EmailTemplates;
 use BackedEnum;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -43,6 +45,7 @@ class EmailController extends Controller
                     'subject' => $email->subject,
                     'body' => $email->body,
                     'audience' => $email->audience,
+                    'resets_passwords' => $email->resets_passwords,
                     'recipient_count' => $email->recipient_count,
                     'sent_count' => $email->sent_count,
                     'failed_count' => $email->failed_count,
@@ -51,6 +54,9 @@ class EmailController extends Controller
                     'sent_at' => $email->created_at?->toIso8601String(),
                 ]),
             'maxBody' => self::MAX_BODY,
+            'templates' => EmailTemplates::builtIn(),
+            'savedTemplates' => EmailTemplates::saved(),
+            'placeholders' => EmailTemplates::PLACEHOLDERS,
             'courses' => Course::query()
                 ->whereHas('enrollments')
                 ->orderBy('title')
@@ -119,6 +125,7 @@ class EmailController extends Controller
             'subject' => $validated['subject'],
             'body' => $validated['body'],
             'audience' => $validated['audience'],
+            'resets_passwords' => EmailTemplates::needsPassword($validated['subject'], $validated['body']),
             'recipient_count' => count($recipientIds),
         ]);
 
@@ -127,5 +134,42 @@ class EmailController extends Controller
         return redirect()
             ->route('admin.emails.index')
             ->with('success', trans_choice('admin.emails.flash.queued', count($recipientIds), ['count' => count($recipientIds)]));
+    }
+
+    public function destroy(AdminEmail $adminEmail): RedirectResponse
+    {
+        $adminEmail->delete();
+
+        return back()->with('success', __('admin.emails.flash.deleted'));
+    }
+
+    /**
+     * Remove the whole sent-emails history.
+     */
+    public function clear(): RedirectResponse
+    {
+        AdminEmail::query()->delete();
+
+        return back()->with('success', __('admin.emails.flash.cleared'));
+    }
+
+    public function storeTemplate(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'subject' => ['required', 'string', 'max:200'],
+            'body' => ['required', 'string', 'max:'.self::MAX_BODY],
+        ]);
+
+        EmailTemplate::query()->create([...$validated, 'created_by' => $request->user()->id]);
+
+        return back()->with('success', __('admin.emails.flash.template_saved'));
+    }
+
+    public function destroyTemplate(EmailTemplate $emailTemplate): RedirectResponse
+    {
+        $emailTemplate->delete();
+
+        return back()->with('success', __('admin.emails.flash.template_deleted'));
     }
 }

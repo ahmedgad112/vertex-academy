@@ -224,6 +224,10 @@ Route::middleware('auth')->group(function () {
                 Route::get('/emails', [AdminEmailController::class, 'index'])->name('emails.index');
                 Route::get('/emails/recipients', [AdminEmailController::class, 'recipients'])->name('emails.recipients');
                 Route::post('/emails', [AdminEmailController::class, 'store'])->middleware('throttle:10,1')->name('emails.store');
+                Route::delete('/emails/history', [AdminEmailController::class, 'clear'])->name('emails.clear');
+                Route::delete('/emails/{adminEmail}', [AdminEmailController::class, 'destroy'])->name('emails.destroy');
+                Route::post('/emails/templates', [AdminEmailController::class, 'storeTemplate'])->name('emails.templates.store');
+                Route::delete('/emails/templates/{emailTemplate}', [AdminEmailController::class, 'destroyTemplate'])->name('emails.templates.destroy');
                 Route::get('/instructor-requests', [AdminInstructorRequestController::class, 'index'])->name('instructor-requests.index');
                 Route::patch('/instructor-requests/{instructorProfile}/approve', [AdminInstructorRequestController::class, 'approve'])->name('instructor-requests.approve');
                 Route::patch('/instructor-requests/{instructorProfile}/reject', [AdminInstructorRequestController::class, 'reject'])->name('instructor-requests.reject');
