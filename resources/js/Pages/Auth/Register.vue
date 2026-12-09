@@ -1,12 +1,13 @@
 <script setup>
 import DocumentUpload from '@/Components/DocumentUpload.vue';
+import EmailCodeVerifier from '@/Components/EmailCodeVerifier.vue';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
 import InputError from '@/Components/InputError.vue';
 import PasswordInput from '@/Components/PasswordInput.vue';
 import PhotoPicker from '@/Components/PhotoPicker.vue';
 import { useLang } from '@/Composables/useLang';
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { computed, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 const props = defineProps({
     countries: { type: Array, default: () => [] },
@@ -15,6 +16,8 @@ const props = defineProps({
     maxUploadKb: { type: Number, default: 5120 },
     maxPhotoKb: { type: Number, default: 20480 },
     prefillEmail: { type: String, default: null },
+    verifiedEmail: { type: String, default: null },
+    codeLength: { type: Number, default: 6 },
     status: { type: String, default: null },
 });
 
@@ -44,6 +47,9 @@ const form = useForm({
 
 const isInstructor = computed(() => form.role === 'instructor');
 
+const emailVerified = ref(!!props.verifiedEmail && props.verifiedEmail === form.email);
+const emailNeedsCode = ref(false);
+
 const sortedCountries = computed(() => [...props.countries].sort((a, b) => (a.code === 'OTHER' ? 1 : b.code === 'OTHER' ? -1 : a.label.localeCompare(b.label))));
 
 const dialCode = computed(() => props.countries.find((country) => country.name === form.country)?.dial_code || '');
@@ -60,6 +66,14 @@ watch(
 );
 
 const submit = () => {
+    if (!emailVerified.value) {
+        emailNeedsCode.value = true;
+        document.getElementById('email')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+        return;
+    }
+
+    emailNeedsCode.value = false;
     form.post(route('register'), {
         forceFormData: true,
         preserveScroll: true,
@@ -133,16 +147,24 @@ const fieldLabel = 'block text-sm font-medium text-vx-ink';
                     <InputError class="mt-1.5" :message="form.errors.name" />
                 </div>
 
+                <EmailCodeVerifier
+                    v-model="form.email"
+                    v-model:verified="emailVerified"
+                    :label="t('auth.register.email')"
+                    :code-length="codeLength"
+                    :error="form.errors.email || (emailNeedsCode ? t('auth.enrol.code.required') : null)"
+                />
+
                 <div class="grid gap-4 sm:grid-cols-2">
-                    <div>
-                        <label for="email" :class="fieldLabel">{{ t('auth.register.email') }} <span class="text-vx-accent">*</span></label>
-                        <input id="email" v-model="form.email" type="email" dir="ltr" class="vx-input mt-1.5" required autocomplete="email" />
-                        <InputError class="mt-1.5" :message="form.errors.email" />
-                    </div>
                     <div>
                         <label for="id_passport" :class="fieldLabel">{{ t('auth.register.id_passport') }} <span class="text-vx-accent">*</span></label>
                         <input id="id_passport" v-model="form.id_passport" type="text" dir="ltr" class="vx-input mt-1.5" required />
                         <InputError class="mt-1.5" :message="form.errors.id_passport" />
+                    </div>
+                    <div>
+                        <label for="phone" :class="fieldLabel">{{ t('auth.register.phone') }} <span class="text-vx-accent">*</span></label>
+                        <input id="phone" v-model="form.phone" type="tel" dir="ltr" class="vx-input mt-1.5" required autocomplete="tel" :placeholder="`${dialCode}1XXXXXXXXX`" />
+                        <InputError class="mt-1.5" :message="form.errors.phone" />
                     </div>
                 </div>
 
@@ -163,12 +185,6 @@ const fieldLabel = 'block text-sm font-medium text-vx-ink';
                         </select>
                         <InputError class="mt-1.5" :message="form.errors.country" />
                     </div>
-                </div>
-
-                <div>
-                    <label for="phone" :class="fieldLabel">{{ t('auth.register.phone') }} <span class="text-vx-accent">*</span></label>
-                    <input id="phone" v-model="form.phone" type="tel" dir="ltr" class="vx-input mt-1.5" required autocomplete="tel" :placeholder="`${dialCode}1XXXXXXXXX`" />
-                    <InputError class="mt-1.5" :message="form.errors.phone" />
                 </div>
             </fieldset>
 

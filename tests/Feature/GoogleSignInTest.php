@@ -84,7 +84,9 @@ class GoogleSignInTest extends TestCase
 
         $this->googleCallback()->assertRedirect(route('register'));
         $this->assertGuest();
-        $this->get(route('register'))->assertInertia(fn ($page) => $page->where('prefillEmail', 'new@example.com'));
+        $this->get(route('register'))->assertInertia(fn ($page) => $page
+            ->where('prefillEmail', 'new@example.com')
+            ->where('verifiedEmail', 'new@example.com'));
     }
 
     public function test_unverified_google_emails_are_refused(): void

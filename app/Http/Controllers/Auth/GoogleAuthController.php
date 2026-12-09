@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Enums\InstructorRequestStatus;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\EnrolmentEmailCodes;
 use App\Support\GoogleOAuth;
 use App\Support\LoginFlow;
 use Illuminate\Http\RedirectResponse;
@@ -62,6 +63,7 @@ class GoogleAuthController extends Controller
 
         if ($user === null) {
             $request->session()->put('enrol_email', $google['email']);
+            EnrolmentEmailCodes::markVerified($request->session(), $google['email']);
 
             return redirect()->route('register')->with('status', __('auth.google.no_account', ['email' => $google['email']]));
         }

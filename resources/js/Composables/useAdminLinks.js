@@ -112,6 +112,13 @@ export function useAdminLinks() {
                     group: 'users',
                     icon: 'jobs',
                 },
+                {
+                    label: t('admin.emails.nav'),
+                    href: route('admin.emails.index'),
+                    match: 'admin.emails.*',
+                    group: 'users',
+                    icon: 'mail',
+                },
             );
         }
 

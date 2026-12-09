@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Support\AcademicId;
 use App\Support\Countries;
 use App\Support\EnrolmentDocuments;
+use App\Support\EnrolmentEmailCodes;
 use App\Support\ProfilePhotoProcessor;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
@@ -34,7 +35,9 @@ class RegisteredUserController extends Controller
             'initialRole' => $request->query('as') === 'instructor' ? UserRole::Instructor->value : UserRole::Learner->value,
             'maxUploadKb' => EnrolmentDocuments::MAX_KILOBYTES,
             'maxPhotoKb' => EnrolRequest::MAX_PHOTO_KILOBYTES,
-            'prefillEmail' => $request->session()->get('enrol_email'),
+            'prefillEmail' => EnrolmentEmailCodes::verifiedEmail($request->session()) ?? $request->session()->get('enrol_email'),
+            'verifiedEmail' => EnrolmentEmailCodes::verifiedEmail($request->session()),
+            'codeLength' => 6,
             'status' => $request->session()->get('status'),
         ]);
     }
@@ -98,6 +101,9 @@ class RegisteredUserController extends Controller
 
             throw $exception;
         }
+
+        EnrolmentEmailCodes::forget($request->session());
+        $request->session()->forget('enrol_email');
 
         if ($isInstructor) {
             return redirect()

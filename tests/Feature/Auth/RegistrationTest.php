@@ -6,6 +6,7 @@ use App\Enums\InstructorRequestStatus;
 use App\Enums\UserRole;
 use App\Models\JobTitle;
 use App\Models\User;
+use App\Support\EnrolmentEmailCodes;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -28,6 +29,11 @@ class RegistrationTest extends TestCase
      */
     private function enrolData(array $overrides = []): array
     {
+        $this->withSession([EnrolmentEmailCodes::SESSION_KEY => [
+            'email' => $overrides['email'] ?? 'student@example.com',
+            'expires_at' => now()->addHour()->getTimestamp(),
+        ]]);
+
         return [
             'role' => 'learner',
             'name' => 'Test Student',
@@ -160,5 +166,23 @@ class RegistrationTest extends TestCase
     {
         $this->post('/register', $this->enrolData(['nationality' => 'Atlantis']))
             ->assertSessionHasErrors('nationality');
+    }
+
+    public function test_the_email_must_be_confirmed_with_a_code_before_enrolling(): void
+    {
+        $data = $this->enrolData();
+        $this->flushSession();
+
+        $this->post('/register', $data)->assertSessionHasErrors(['email' => __('auth.enrol.code.required')]);
+
+        $this->assertDatabaseMissing('users', ['email' => 'student@example.com']);
+    }
+
+    public function test_a_confirmed_email_only_counts_for_that_address(): void
+    {
+        $data = $this->enrolData();
+        $data['email'] = 'someone-else@example.com';
+
+        $this->post('/register', $data)->assertSessionHasErrors(['email' => __('auth.enrol.code.required')]);
     }
 }

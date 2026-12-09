@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
+use App\Http\Controllers\Auth\EnrolmentEmailCodeController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordController;
@@ -21,6 +22,14 @@ Route::middleware('guest')->group(function () {
 
     Route::post('register', [RegisteredUserController::class, 'store'])
         ->middleware('throttle:10,10');
+
+    Route::post('register/email-code', [EnrolmentEmailCodeController::class, 'send'])
+        ->middleware('throttle:6,1')
+        ->name('register.email-code.send');
+
+    Route::post('register/email-code/verify', [EnrolmentEmailCodeController::class, 'verify'])
+        ->middleware('throttle:10,1')
+        ->name('register.email-code.verify');
 
     Route::get('login', [AuthenticatedSessionController::class, 'chooser'])
         ->name('login');

@@ -6,6 +6,8 @@ use App\Enums\UserRole;
 use App\Models\User;
 use App\Support\Countries;
 use App\Support\EnrolmentDocuments;
+use App\Support\EnrolmentEmailCodes;
+use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
@@ -47,7 +49,14 @@ class EnrolRequest extends FormRequest
         return [
             'role' => ['required', Rule::in([UserRole::Learner->value, UserRole::Instructor->value])],
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', Rule::unique(User::class)],
+            'email' => [
+                'required', 'string', 'email', 'max:255', Rule::unique(User::class),
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    if (is_string($value) && ! EnrolmentEmailCodes::isVerified($this->session(), $value)) {
+                        $fail(__('auth.enrol.code.required'));
+                    }
+                },
+            ],
             'password' => ['required', 'confirmed', Password::defaults()],
             'id_passport' => ['required', 'string', 'max:100', Rule::unique($profileTable, 'id_passport')],
             'id_document' => EnrolmentDocuments::rules(),

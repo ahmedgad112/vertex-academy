@@ -1,0 +1,79 @@
+<?php
+
+namespace App\Support;
+
+use App\Enums\UserRole;
+use App\Models\AdminEmail;
+use App\Models\User;
+use App\Notifications\AdminMessage;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Log;
+use Throwable;
+
+/**
+ * Works out who an admin email goes to and sends it, one person at a time, keeping count of what got through.
+ */
+class AdminEmailSender
+{
+    /** Audiences an admin can pick, besides hand-picked users. */
+    public const GROUPS = ['learners', 'instructors', 'admins', 'everyone'];
+
+    public const SELECTED = 'selected';
+
+    /**
+     * Active users in an audience, or the hand-picked ones (only active ones still get it).
+     *
+     * @param  list<int>  $userIds
+     * @return Builder<User>
+     */
+    public static function recipients(string $audience, array $userIds = []): Builder
+    {
+        $query = User::query()->where('is_active', true)->whereNotNull('email');
+
+        return match ($audience) {
+            'learners' => $query->where('role', UserRole::Learner->value),
+            'instructors' => $query->where('role', UserRole::Instructor->value),
+            'admins' => $query->where('role', UserRole::Admin->value),
+            'everyone' => $query,
+            default => $query->whereKey($userIds),
+        };
+    }
+
+    /**
+     * Active users per audience, shown next to each choice.
+     *
+     * @return array<string, int>
+     */
+    public static function groupCounts(): array
+    {
+        return collect(self::GROUPS)->mapWithKeys(fn (string $group) => [$group => self::recipients($group)->count()])->all();
+    }
+
+    /**
+     * Send the email to everyone on the list and record how many went out and how many failed.
+     *
+     * @param  list<int>  $userIds
+     */
+    public static function deliver(AdminEmail $email, array $userIds): void
+    {
+        if (function_exists('set_time_limit')) {
+            @set_time_limit(0);
+        }
+
+        $sent = 0;
+        $failed = 0;
+        $message = new AdminMessage($email->subject, $email->body);
+
+        User::query()->whereKey($userIds)->orderBy('id')->each(function (User $user) use ($message, &$sent, &$failed): void {
+            try {
+                $user->notify($message);
+                $sent++;
+            } catch (Throwable $exception) {
+                $failed++;
+                Log::warning('Admin email failed', ['user_id' => $user->id, 'message' => $exception->getMessage()]);
+            }
+        });
+
+        $email->update(['sent_count' => $sent, 'failed_count' => $failed, 'finished_at' => now()]);
+    }
+}

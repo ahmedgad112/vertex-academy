@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\CertificateController as AdminCertificateControll
 use App\Http\Controllers\Admin\CertificateDesignController as AdminCertificateDesignController;
 use App\Http\Controllers\Admin\CourseController as AdminCourseController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\EmailController as AdminEmailController;
 use App\Http\Controllers\Admin\FinanceController as AdminFinanceController;
 use App\Http\Controllers\Admin\ImpersonationController as AdminImpersonationController;
 use App\Http\Controllers\Admin\InstructorRequestController as AdminInstructorRequestController;
@@ -220,6 +221,9 @@ Route::middleware('auth')->group(function () {
                 Route::patch('/job-titles/{jobTitle}/visibility', [AdminJobTitleController::class, 'toggle'])->name('job-titles.toggle');
                 Route::patch('/job-titles/{jobTitle}/move', [AdminJobTitleController::class, 'move'])->name('job-titles.move');
                 Route::delete('/job-titles/{jobTitle}', [AdminJobTitleController::class, 'destroy'])->name('job-titles.destroy');
+                Route::get('/emails', [AdminEmailController::class, 'index'])->name('emails.index');
+                Route::get('/emails/recipients', [AdminEmailController::class, 'recipients'])->name('emails.recipients');
+                Route::post('/emails', [AdminEmailController::class, 'store'])->middleware('throttle:10,1')->name('emails.store');
                 Route::get('/instructor-requests', [AdminInstructorRequestController::class, 'index'])->name('instructor-requests.index');
                 Route::patch('/instructor-requests/{instructorProfile}/approve', [AdminInstructorRequestController::class, 'approve'])->name('instructor-requests.approve');
                 Route::patch('/instructor-requests/{instructorProfile}/reject', [AdminInstructorRequestController::class, 'reject'])->name('instructor-requests.reject');
