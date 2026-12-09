@@ -502,7 +502,7 @@ const formatDate = (value) =>
                                     </span>
                                     <span
                                         v-if="resetsPasswords && !user.has_password"
-                                        class="shrink-0 rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300"
+                                        class="shrink-0 rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-semibold text-amber-900 dark:text-amber-200"
                                         >{{ t("admin.emails.no_saved_password") }}</span
                                     >
                                     <span
@@ -755,7 +755,7 @@ const formatDate = (value) =>
 
                 <div
                     v-if="resetsPasswords"
-                    class="flex gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-200"
+                    class="flex gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-950 dark:text-amber-100"
                 >
                     <svg
                         class="mt-0.5 h-5 w-5 shrink-0"
@@ -855,7 +855,7 @@ const formatDate = (value) =>
                                         {{ email.subject }}
                                         <span
                                             v-if="email.resets_passwords"
-                                            class="ms-1 rounded-full bg-amber-500/10 px-2 py-0.5 align-middle text-[11px] font-semibold text-amber-700 dark:text-amber-300"
+                                            class="ms-1 rounded-full bg-amber-500/10 px-2 py-0.5 align-middle text-[11px] font-semibold text-amber-900 dark:text-amber-200"
                                             >{{
                                                 t("admin.emails.new_passwords")
                                             }}</span
@@ -875,7 +875,7 @@ const formatDate = (value) =>
                                 </div>
                                 <span
                                     v-if="!email.finished"
-                                    class="rounded-full bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:text-amber-300"
+                                    class="rounded-full bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-900 dark:text-amber-200"
                                     >{{
                                         t("admin.emails.status_sending")
                                     }}</span
@@ -954,7 +954,7 @@ const formatDate = (value) =>
                                             :class="{
                                                 'bg-teal-mist text-teal-dark': recipient.status === 'sent',
                                                 'bg-rose-500/10 text-rose-600 dark:text-rose-300': recipient.status === 'failed',
-                                                'bg-amber-500/10 text-amber-700 dark:text-amber-300': recipient.status === 'skipped',
+                                                'bg-amber-500/10 text-amber-900 dark:text-amber-200': recipient.status === 'skipped',
                                             }"
                                             :title="recipient.status === 'failed' ? recipient.error : ''"
                                         >
