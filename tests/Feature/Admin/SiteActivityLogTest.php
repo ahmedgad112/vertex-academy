@@ -94,13 +94,13 @@ class SiteActivityLogTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('Admin/ActivityLogs/Index')
-                ->has('logs', 6)
-                ->where('logs.0.actor', 'Site Editor')
-                ->where('logs.0.action', ActivityAction::SiteItemDeleted->value)
-                ->where('logs.0.action_label', 'حذف عنصر من قسم')
-                ->where('logs.0.target_key', SiteSection::News->value)
-                ->where('logs.0.ip_address', '127.0.0.1')
-                ->has('logs.0.created_at_human'));
+                ->has('logs.data', 6)
+                ->where('logs.data.0.actor', 'Site Editor')
+                ->where('logs.data.0.action', ActivityAction::SiteItemDeleted->value)
+                ->where('logs.data.0.action_label', 'حذف عنصر من قسم')
+                ->where('logs.data.0.target_key', SiteSection::News->value)
+                ->where('logs.data.0.ip_address', '127.0.0.1')
+                ->has('logs.data.0.created_at_human'));
 
         $this->actingAs($admin)
             ->get(route('admin.site.index'))

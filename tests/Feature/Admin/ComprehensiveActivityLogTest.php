@@ -84,8 +84,8 @@ class ComprehensiveActivityLogTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->component('Admin/ActivityLogs/Index')
                 ->has('logs')
-                ->where('logs.0.action', ActivityAction::CertificateGraduatesVisibilityUpdated->value)
-                ->where('logs.0.actor', 'Ops Admin'));
+                ->where('logs.data.0.action', ActivityAction::CertificateGraduatesVisibilityUpdated->value)
+                ->where('logs.data.0.actor', 'Ops Admin'));
     }
 
     public function test_user_create_is_logged_for_authenticated_admins(): void

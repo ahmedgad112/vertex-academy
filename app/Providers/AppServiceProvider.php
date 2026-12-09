@@ -7,6 +7,7 @@ use App\Models\Batch;
 use App\Models\CertificateDesign;
 use App\Models\Course;
 use App\Models\CourseWeek;
+use App\Models\JobTitle;
 use App\Models\Lecture;
 use App\Models\LectureMaterial;
 use App\Models\Program;
@@ -14,6 +15,8 @@ use App\Models\Role;
 use App\Models\School;
 use App\Models\User;
 use App\Observers\AuditingObserver;
+use App\Support\ActivityEvents;
+use App\Support\MailLogger;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
@@ -55,8 +58,12 @@ class AppServiceProvider extends ServiceProvider
             LectureMaterial::class,
             School::class,
             Program::class,
+            JobTitle::class,
         ] as $model) {
             $model::observe($observer);
         }
+
+        ActivityEvents::register();
+        MailLogger::register();
     }
 }

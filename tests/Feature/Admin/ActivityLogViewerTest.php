@@ -36,12 +36,12 @@ class ActivityLogViewerTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('Admin/ActivityLogs/Index')
-                ->has('logs', 1)
-                ->where('logs.0.actor', 'Admin Viewer')
-                ->where('logs.0.action', ActivityAction::SiteTextsUpdated->value)
-                ->where('logs.0.action_label', ActivityAction::SiteTextsUpdated->label())
-                ->where('logs.0.created_at_human', $expectedTime)
-                ->where('logs.0.ip_address', '203.0.113.10'));
+                ->has('logs.data', 1)
+                ->where('logs.data.0.actor', 'Admin Viewer')
+                ->where('logs.data.0.action', ActivityAction::SiteTextsUpdated->value)
+                ->where('logs.data.0.action_label', ActivityAction::SiteTextsUpdated->label())
+                ->where('logs.data.0.created_at_human', $expectedTime)
+                ->where('logs.data.0.ip_address', '203.0.113.10'));
     }
 
     public function test_activity_logs_show_unknown_ip_when_missing(): void
@@ -60,8 +60,8 @@ class ActivityLogViewerTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('Admin/ActivityLogs/Index')
-                ->where('logs.0.actor', 'No IP Admin')
-                ->where('logs.0.ip_address', 'Unknown'));
+                ->where('logs.data.0.actor', 'No IP Admin')
+                ->where('logs.data.0.ip_address', 'Unknown'));
     }
 
     public function test_guests_cannot_open_activity_logs(): void

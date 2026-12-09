@@ -11,7 +11,7 @@ use App\Models\User;
  */
 class EmailTemplates
 {
-    /** Placeholder that gives each recipient a new password (and sets it on their account). */
+    /** Placeholder for the password an admin set for the recipient (see User::rememberAdminPassword). */
     public const PASSWORD = '{password}';
 
     /** @var list<string> */
@@ -28,12 +28,12 @@ class EmailTemplates
             [
                 'key' => 'login_details',
                 'en' => [
-                    'name' => 'Login details (new password)',
+                    'name' => 'Login details',
                     'subject' => 'Your Vertex Academy login details',
                     'body' => "Your account on Vertex International Academy is ready.\n\nEmail: {email}\nPassword: {password}\n\nSign in here: {login_url}\n\nFor your safety, please change this password from your profile after you sign in.",
                 ],
                 'ar' => [
-                    'name' => 'بيانات الدخول (كلمة مرور جديدة)',
+                    'name' => 'بيانات الدخول',
                     'subject' => 'بيانات الدخول إلى أكاديمية فيرتكس',
                     'body' => "حسابك على أكاديمية فيرتكس الدولية جاهز.\n\nالبريد الإلكتروني: {email}\nكلمة المرور: {password}\n\nسجّل الدخول من هنا: {login_url}\n\nحفاظًا على أمان حسابك، غيّر كلمة المرور من صفحتك الشخصية بعد تسجيل الدخول.",
                 ],

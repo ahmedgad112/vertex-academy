@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Enums\InstructorRequestStatus;
 use App\Enums\Permission;
+use App\Models\ContactMessage;
 use App\Models\InstructorProfile;
 use App\Models\User;
 use App\Support\Impersonation;
@@ -81,6 +82,9 @@ class HandleInertiaRequests extends Middleware
             'twoFactor' => fn () => $user ? $this->twoFactorState($user) : null,
             'pendingInstructorRequests' => fn () => $user?->hasPermission(Permission::UpdateUsers)
                 ? InstructorProfile::query()->where('status', InstructorRequestStatus::Pending)->count()
+                : 0,
+            'unreadContactMessages' => fn () => $user?->hasPermission(Permission::UpdateUsers)
+                ? ContactMessage::query()->whereNull('read_at')->count()
                 : 0,
             'profileReminder' => fn () => StudentProfileReminder::shared($request),
         ];

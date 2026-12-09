@@ -99,6 +99,8 @@ class LearnerController extends Controller
                 'email_verified_at' => now(),
             ]);
 
+            $user->rememberAdminPassword($validated['password']);
+
             $user->studentProfile()->create([
                 'academic_id' => filled($validated['academic_id'] ?? null)
                     ? $validated['academic_id']
@@ -291,6 +293,10 @@ class LearnerController extends Controller
             }
 
             $user->update($payload);
+
+            if (! empty($validated['password'])) {
+                $user->rememberAdminPassword($validated['password']);
+            }
 
             $user->studentProfile()->updateOrCreate(
                 ['user_id' => $user->id],

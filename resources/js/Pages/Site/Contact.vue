@@ -2,8 +2,9 @@
 import MarketingLayout from '@/Layouts/MarketingLayout.vue';
 import { useLang } from '@/Composables/useLang';
 import { photo } from '@/Composables/sitePhotos';
-import { Head, Link } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import InputError from '@/Components/InputError.vue';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
 
 const props = defineProps({
     canLogin: Boolean,
@@ -14,6 +15,24 @@ const props = defineProps({
 const { t } = useLang();
 
 const x = computed(() => props.site.texts);
+
+const authUser = usePage().props.auth?.user;
+const form = useForm({
+    name: authUser?.name ?? '',
+    email: authUser?.email ?? '',
+    message: '',
+    website: '',
+});
+const sent = ref(false);
+
+const submit = () =>
+    form.post(route('contact.store'), {
+        preserveScroll: true,
+        onSuccess: () => {
+            sent.value = true;
+            form.reset('message');
+        },
+    });
 </script>
 
 <template>
@@ -38,22 +57,32 @@ const x = computed(() => props.site.texts);
                     </Link>
                 </div>
 
-                <form class="vx-card grid gap-4 p-6 sm:grid-cols-2 sm:p-8" @submit.prevent>
+                <form class="vx-card grid gap-4 p-6 sm:grid-cols-2 sm:p-8" @submit.prevent="submit">
+                    <div v-if="sent" class="rounded-xl border border-teal/40 bg-teal-mist px-4 py-3 text-sm font-medium text-teal-dark sm:col-span-2" role="status">
+                        {{ t('site.contact.sent') }}
+                    </div>
+                    <label class="hidden" aria-hidden="true">
+                        Website
+                        <input v-model="form.website" type="text" tabindex="-1" autocomplete="off" />
+                    </label>
                     <label class="block">
                         <span class="vx-mono-label !text-vx-muted">{{ t('home.contact.name') }}</span>
-                        <input type="text" class="vx-input mt-2" :placeholder="t('home.contact.name_ph')" />
+                        <input v-model="form.name" type="text" class="vx-input mt-2" maxlength="120" required autocomplete="name" :placeholder="t('home.contact.name_ph')" />
+                        <InputError class="mt-1.5" :message="form.errors.name" />
                     </label>
                     <label class="block">
                         <span class="vx-mono-label !text-vx-muted">{{ t('home.contact.email') }}</span>
-                        <input type="email" class="vx-input mt-2" :placeholder="t('home.contact.email_ph')" />
+                        <input v-model="form.email" type="email" class="vx-input mt-2" maxlength="255" required autocomplete="email" dir="ltr" :placeholder="t('home.contact.email_ph')" />
+                        <InputError class="mt-1.5" :message="form.errors.email" />
                     </label>
                     <label class="block sm:col-span-2">
                         <span class="vx-mono-label !text-vx-muted">{{ t('home.contact.message') }}</span>
-                        <textarea rows="4" class="vx-input mt-2" :placeholder="t('home.contact.message_ph')" />
+                        <textarea v-model="form.message" rows="4" class="vx-input mt-2" maxlength="5000" required dir="auto" :placeholder="t('home.contact.message_ph')" />
+                        <InputError class="mt-1.5" :message="form.errors.message" />
                     </label>
                     <div class="sm:col-span-2">
-                        <button type="submit" class="vx-btn vx-btn-primary">
-                            {{ t('home.contact.send') }}
+                        <button type="submit" class="vx-btn vx-btn-primary" :disabled="form.processing">
+                            {{ form.processing ? t('site.contact.sending') : t('home.contact.send') }}
                         </button>
                     </div>
                 </form>

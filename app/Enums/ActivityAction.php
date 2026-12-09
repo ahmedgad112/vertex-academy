@@ -65,6 +65,44 @@ enum ActivityAction: string
     case ProgramUpdated = 'program_updated';
     case ProgramDeleted = 'program_deleted';
 
+    case JobTitleCreated = 'job_title_created';
+    case JobTitleUpdated = 'job_title_updated';
+    case JobTitleDeleted = 'job_title_deleted';
+
+    case SignedIn = 'signed_in';
+    case SignInFailed = 'sign_in_failed';
+    case SignedOut = 'signed_out';
+    case AccountLocked = 'account_locked';
+    case AccountRegistered = 'account_registered';
+    case PasswordReset = 'password_reset';
+    case PasswordChanged = 'password_changed';
+    case ProfileUpdated = 'profile_updated';
+
+    case EmailSent = 'email_sent';
+    case SentEmailDeleted = 'sent_email_deleted';
+    case SentEmailsCleared = 'sent_emails_cleared';
+    case EmailTemplateSaved = 'email_template_saved';
+    case EmailTemplateDeleted = 'email_template_deleted';
+
+    case ContactMessageReceived = 'contact_message_received';
+    case ContactMessageReplied = 'contact_message_replied';
+    case ContactMessageDeleted = 'contact_message_deleted';
+
+    /**
+     * The group an action belongs to, for filtering the activity log.
+     */
+    public function group(): string
+    {
+        return match (true) {
+            in_array($this, [self::SignedIn, self::SignInFailed, self::SignedOut, self::AccountLocked, self::AccountRegistered, self::PasswordReset, self::PasswordChanged, self::ImpersonationStarted], true) => 'security',
+            in_array($this, [self::EmailSent, self::SentEmailDeleted, self::SentEmailsCleared, self::EmailTemplateSaved, self::EmailTemplateDeleted, self::ContactMessageReceived, self::ContactMessageReplied, self::ContactMessageDeleted], true) => 'messages',
+            in_array($this, [self::UserCreated, self::UserUpdated, self::UserDeleted, self::RoleCreated, self::RolePermissionsUpdated, self::ProfileUpdated], true) => 'users',
+            str_starts_with($this->value, 'enrollment') || str_starts_with($this->value, 'batch') || $this === self::AttendanceSaved => 'learning',
+            str_starts_with($this->value, 'certificate') => 'certificates',
+            default => 'content',
+        };
+    }
+
     public function label(): string
     {
         return __('admin.activity.action.'.$this->value);

@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\ActivityAction;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\AdminEmail;
+use App\Models\AdminEmailRecipient;
 use App\Models\Course;
 use App\Models\EmailTemplate;
 use App\Models\User;
+use App\Support\ActivityLogger;
 use App\Support\AdminEmailSender;
 use App\Support\EmailTemplates;
 use BackedEnum;
@@ -90,6 +93,8 @@ class EmailController extends Controller
 
         $users = $query->orderBy('name')->limit(self::MAX_LISTED)->get(['id', 'name', 'email', 'role']);
 
+        $withPassword = User::query()->whereKey($users->modelKeys())->whereNotNull('admin_password')->pluck('id')->flip();
+
         return response()->json([
             'total' => $total,
             'users' => $users->map(fn (User $user) => [
@@ -97,6 +102,7 @@ class EmailController extends Controller
                 'name' => $user->name,
                 'email' => $user->email,
                 'role' => $user->role instanceof BackedEnum ? $user->role->value : $user->role,
+                'has_password' => $withPassword->has($user->id),
             ]),
         ]);
     }
@@ -129,6 +135,11 @@ class EmailController extends Controller
             'recipient_count' => count($recipientIds),
         ]);
 
+        ActivityLogger::record(ActivityAction::EmailSent, 'admin_email', (string) $email->id, $email->subject, [
+            'recipients' => count($recipientIds),
+            'with_password' => $email->resets_passwords,
+        ]);
+
         defer(fn () => AdminEmailSender::deliver($email, $recipientIds));
 
         return redirect()
@@ -140,6 +151,8 @@ class EmailController extends Controller
     {
         $adminEmail->delete();
 
+        ActivityLogger::record(ActivityAction::SentEmailDeleted, 'admin_email', (string) $adminEmail->id, $adminEmail->subject);
+
         return back()->with('success', __('admin.emails.flash.deleted'));
     }
 
@@ -148,7 +161,10 @@ class EmailController extends Controller
      */
     public function clear(): RedirectResponse
     {
+        $count = AdminEmail::query()->count();
         AdminEmail::query()->delete();
+
+        ActivityLogger::record(ActivityAction::SentEmailsCleared, properties: ['count' => $count]);
 
         return back()->with('success', __('admin.emails.flash.cleared'));
     }
@@ -161,7 +177,9 @@ class EmailController extends Controller
             'body' => ['required', 'string', 'max:'.self::MAX_BODY],
         ]);
 
-        EmailTemplate::query()->create([...$validated, 'created_by' => $request->user()->id]);
+        $template = EmailTemplate::query()->create([...$validated, 'created_by' => $request->user()->id]);
+
+        ActivityLogger::record(ActivityAction::EmailTemplateSaved, 'email_template', (string) $template->id, $template->name);
 
         return back()->with('success', __('admin.emails.flash.template_saved'));
     }
@@ -170,6 +188,29 @@ class EmailController extends Controller
     {
         $emailTemplate->delete();
 
+        ActivityLogger::record(ActivityAction::EmailTemplateDeleted, 'email_template', (string) $emailTemplate->id, $emailTemplate->name);
+
         return back()->with('success', __('admin.emails.flash.template_deleted'));
+    }
+
+    /**
+     * Who one sent email went to, and whether it reached each of them.
+     */
+    public function sentTo(AdminEmail $adminEmail): JsonResponse
+    {
+        return response()->json([
+            'recipients' => $adminEmail->recipients()
+                ->orderByRaw("case status when 'sent' then 1 else 0 end")
+                ->orderBy('name')
+                ->get(['id', 'user_id', 'name', 'email', 'status', 'error'])
+                ->map(fn (AdminEmailRecipient $recipient) => [
+                    'id' => $recipient->id,
+                    'user_id' => $recipient->user_id,
+                    'name' => $recipient->name,
+                    'email' => $recipient->email,
+                    'status' => $recipient->status,
+                    'error' => $recipient->error,
+                ]),
+        ]);
     }
 }

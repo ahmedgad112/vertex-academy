@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Enums\UserRole;
 use App\Models\AdminEmail;
+use App\Models\AdminEmailRecipient;
 use App\Models\User;
 use App\Notifications\AdminMessage;
 use Illuminate\Database\Eloquent\Builder;
@@ -65,7 +66,19 @@ class AdminEmailSender
         $failed = 0;
 
         User::query()->whereKey($userIds)->orderBy('id')->each(function (User $user) use ($email, &$sent, &$failed): void {
-            $password = $email->resets_passwords ? Str::password(12, symbols: false) : null;
+            $recipient = ['admin_email_id' => $email->id, 'user_id' => $user->id, 'name' => $user->name, 'email' => $user->email];
+            $password = null;
+
+            if ($email->resets_passwords) {
+                $password = $user->admin_password;
+
+                if (blank($password)) {
+                    $failed++;
+                    AdminEmailRecipient::query()->create([...$recipient, 'status' => AdminEmailRecipient::SKIPPED, 'error' => 'no_saved_password']);
+
+                    return;
+                }
+            }
 
             try {
                 $user->notify(new AdminMessage(
@@ -73,14 +86,11 @@ class AdminEmailSender
                     EmailTemplates::render($email->body, $user, $password),
                 ));
 
-                // Only once the email went out, so nobody is locked out by a password they never received.
-                if ($password !== null) {
-                    $user->forceFill(['password' => $password, 'remember_token' => Str::random(60)])->save();
-                }
-
                 $sent++;
+                AdminEmailRecipient::query()->create([...$recipient, 'status' => AdminEmailRecipient::SENT]);
             } catch (Throwable $exception) {
                 $failed++;
+                AdminEmailRecipient::query()->create([...$recipient, 'status' => AdminEmailRecipient::FAILED, 'error' => Str::limit($exception->getMessage(), 250)]);
                 Log::warning('Admin email failed', ['user_id' => $user->id, 'message' => $exception->getMessage()]);
             }
         });

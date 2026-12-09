@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\AttendanceController as AdminAttendanceController
 use App\Http\Controllers\Admin\BatchController as AdminBatchController;
 use App\Http\Controllers\Admin\CertificateController as AdminCertificateController;
 use App\Http\Controllers\Admin\CertificateDesignController as AdminCertificateDesignController;
+use App\Http\Controllers\Admin\ContactMessageController as AdminContactMessageController;
 use App\Http\Controllers\Admin\CourseController as AdminCourseController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\EmailController as AdminEmailController;
@@ -13,6 +14,7 @@ use App\Http\Controllers\Admin\ImpersonationController as AdminImpersonationCont
 use App\Http\Controllers\Admin\InstructorRequestController as AdminInstructorRequestController;
 use App\Http\Controllers\Admin\JobTitleController as AdminJobTitleController;
 use App\Http\Controllers\Admin\LearnerController as AdminLearnerController;
+use App\Http\Controllers\Admin\MailLogController as AdminMailLogController;
 use App\Http\Controllers\Admin\ProgramController as AdminProgramController;
 use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Admin\RoleController as AdminRoleController;
@@ -21,6 +23,7 @@ use App\Http\Controllers\Admin\SiteContentController as AdminSiteContentControll
 use App\Http\Controllers\Admin\SiteItemController as AdminSiteItemController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\CertificateDesignFileController;
+use App\Http\Controllers\ContactMessageSubmitController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\GraduateController;
 use App\Http\Controllers\HomeController;
@@ -82,6 +85,7 @@ Route::controller(SitePageController::class)->group(function () {
     Route::get('/experience', 'experience')->name('experience');
     Route::get('/news', 'news')->name('news');
     Route::get('/contact', 'contact')->name('contact');
+    Route::post('/contact', [ContactMessageSubmitController::class, 'store'])->middleware('throttle:5,10')->name('contact.store');
     Route::get('/faq', 'faq')->name('faq');
 });
 
@@ -224,6 +228,11 @@ Route::middleware('auth')->group(function () {
                 Route::get('/emails', [AdminEmailController::class, 'index'])->name('emails.index');
                 Route::get('/emails/recipients', [AdminEmailController::class, 'recipients'])->name('emails.recipients');
                 Route::post('/emails', [AdminEmailController::class, 'store'])->middleware('throttle:10,1')->name('emails.store');
+                Route::get('/messages', [AdminContactMessageController::class, 'index'])->name('messages.index');
+                Route::patch('/messages/{contactMessage}/read', [AdminContactMessageController::class, 'markRead'])->name('messages.read');
+                Route::post('/messages/{contactMessage}/reply', [AdminContactMessageController::class, 'reply'])->middleware('throttle:20,1')->name('messages.reply');
+                Route::delete('/messages/{contactMessage}', [AdminContactMessageController::class, 'destroy'])->name('messages.destroy');
+                Route::get('/emails/{adminEmail}/sent-to', [AdminEmailController::class, 'sentTo'])->name('emails.sent-to');
                 Route::delete('/emails/history', [AdminEmailController::class, 'clear'])->name('emails.clear');
                 Route::delete('/emails/{adminEmail}', [AdminEmailController::class, 'destroy'])->name('emails.destroy');
                 Route::post('/emails/templates', [AdminEmailController::class, 'storeTemplate'])->name('emails.templates.store');
@@ -320,6 +329,7 @@ Route::middleware('auth')->group(function () {
 
             Route::middleware('permission:manage_site_content')->group(function () {
                 Route::get('/activity-logs', [AdminActivityLogController::class, 'index'])->name('activity-logs.index');
+                Route::get('/mail-log', [AdminMailLogController::class, 'index'])->name('mail-log.index');
             });
 
             Route::middleware('permission:manage_site_content')->group(function () {

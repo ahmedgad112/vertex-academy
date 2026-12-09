@@ -281,6 +281,30 @@ const clearHistory = async () => {
 };
 
 const openId = ref(null);
+const sentTo = reactive({});
+const sentToFilter = ref("all");
+
+const toggleEmail = async (email) => {
+    openId.value = openId.value === email.id ? null : email.id;
+    sentToFilter.value = "all";
+    if (openId.value === null || sentTo[email.id]) {
+        return;
+    }
+    sentTo[email.id] = { loading: true, list: [] };
+    try {
+        const { data } = await window.axios.get(route("admin.emails.sent-to", email.id));
+        sentTo[email.id] = { loading: false, list: data.recipients };
+    } catch {
+        sentTo[email.id] = { loading: false, list: [], failed: true };
+    }
+};
+
+const shownRecipients = (emailId) =>
+    (sentTo[emailId]?.list ?? []).filter((recipient) =>
+        sentToFilter.value === "all" ? true : sentToFilter.value === "sent" ? recipient.status === "sent" : recipient.status !== "sent",
+    );
+
+const selectedWithoutPassword = computed(() => selectedUsers.value.filter((user) => !user.has_password).length);
 
 const formatDate = (value) =>
     value
@@ -450,6 +474,11 @@ const formatDate = (value) =>
                                             >{{ user.email }}</span
                                         >
                                     </span>
+                                    <span
+                                        v-if="resetsPasswords && !user.has_password"
+                                        class="shrink-0 rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300"
+                                        >{{ t("admin.emails.no_saved_password") }}</span
+                                    >
                                     <span
                                         class="shrink-0 rounded-full bg-navy/[0.05] px-2 py-0.5 text-xs text-navy-muted"
                                         >{{ t(`roles.${user.role}`) }}</span
@@ -716,7 +745,10 @@ const formatDate = (value) =>
                             d="M12 9v3.75m-9.3 3.38c-.87 1.5.22 3.37 1.95 3.37h14.7c1.73 0 2.82-1.87 1.95-3.37L13.95 3.38c-.87-1.5-3.03-1.5-3.9 0L2.7 16.13zM12 15.75h.01"
                         />
                     </svg>
-                    <span>{{ t("admin.emails.password_warning") }}</span>
+                    <span>
+                        {{ t("admin.emails.password_warning") }}
+                        <strong v-if="selectedWithoutPassword" class="mt-1 block">{{ t("admin.emails.password_missing", { count: selectedWithoutPassword }) }}</strong>
+                    </span>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
@@ -790,10 +822,7 @@ const formatDate = (value) =>
                                 type="button"
                                 class="flex min-w-0 flex-1 flex-wrap items-center gap-3 p-4 text-start transition hover:bg-navy/[0.02]"
                                 :aria-expanded="openId === email.id"
-                                @click="
-                                    openId =
-                                        openId === email.id ? null : email.id
-                                "
+                                @click="toggleEmail(email)"
                             >
                                 <div class="min-w-0 flex-1">
                                     <p class="truncate font-semibold text-navy">
@@ -868,12 +897,48 @@ const formatDate = (value) =>
                                 </svg>
                             </button>
                         </div>
-                        <p
-                            v-if="openId === email.id"
-                            class="whitespace-pre-line border-t border-navy/8 bg-navy/[0.02] px-4 py-3 text-sm leading-relaxed text-navy"
-                        >
-                            {{ email.body }}
-                        </p>
+                        <div v-if="openId === email.id" class="space-y-4 border-t border-navy/8 bg-navy/[0.02] px-4 py-4">
+                            <p class="whitespace-pre-line text-sm leading-relaxed text-navy" dir="auto">{{ email.body }}</p>
+                            <div class="space-y-2">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <p class="text-sm font-semibold text-navy">{{ t("admin.emails.sent_to") }}</p>
+                                    <div class="inline-flex overflow-hidden rounded-lg border border-navy/15 text-xs font-semibold">
+                                        <button
+                                            v-for="option in ['all', 'sent', 'not_sent']"
+                                            :key="option"
+                                            type="button"
+                                            class="px-3 py-1.5 transition"
+                                            :class="sentToFilter === option ? 'bg-teal text-white' : 'text-navy hover:bg-navy/[0.04]'"
+                                            @click="sentToFilter = option"
+                                        >
+                                            {{ t(`admin.emails.sent_to_filter.${option}`) }}
+                                        </button>
+                                    </div>
+                                </div>
+                                <p v-if="sentTo[email.id]?.loading" class="text-sm text-navy-muted">{{ t("admin.emails.loading") }}</p>
+                                <p v-else-if="!sentTo[email.id]?.list.length" class="text-sm text-navy-muted">{{ t("admin.emails.sent_to_unknown") }}</p>
+                                <ul v-else class="max-h-72 divide-y divide-navy/8 overflow-y-auto rounded-xl border border-navy/10 bg-white dark:bg-navy-deep">
+                                    <li v-for="recipient in shownRecipients(email.id)" :key="recipient.id" class="flex flex-wrap items-center gap-3 px-3 py-2.5">
+                                        <span class="min-w-0 flex-1">
+                                            <span class="block truncate text-sm font-medium text-navy">{{ recipient.name }}</span>
+                                            <span class="block truncate text-xs text-navy-muted" dir="ltr">{{ recipient.email }}</span>
+                                        </span>
+                                        <span
+                                            class="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                                            :class="{
+                                                'bg-teal-mist text-teal-dark': recipient.status === 'sent',
+                                                'bg-rose-500/10 text-rose-600 dark:text-rose-300': recipient.status === 'failed',
+                                                'bg-amber-500/10 text-amber-700 dark:text-amber-300': recipient.status === 'skipped',
+                                            }"
+                                            :title="recipient.status === 'failed' ? recipient.error : ''"
+                                        >
+                                            {{ t(`admin.emails.recipient_status.${recipient.status}`) }}
+                                        </span>
+                                    </li>
+                                    <li v-if="!shownRecipients(email.id).length" class="px-3 py-4 text-center text-sm text-navy-muted">{{ t("admin.emails.no_matches") }}</li>
+                                </ul>
+                            </div>
+                        </div>
                     </li>
                 </ul>
             </section>

@@ -9,6 +9,7 @@ use App\Models\CertificateDesign;
 use App\Models\Course;
 use App\Models\CourseWeek;
 use App\Models\Enrollment;
+use App\Models\JobTitle;
 use App\Models\Lecture;
 use App\Models\LectureMaterial;
 use App\Models\Program;
@@ -80,7 +81,17 @@ class ActivityLogger
             return null;
         }
 
+        $fields = $event === 'updated' ? self::changedFields($model) : [];
+
+        if ($event === 'updated' && $fields === []) {
+            return null;
+        }
+
         $action = self::actionFor($model, $event);
+
+        if ($model instanceof User && $event === 'updated' && Auth::id() === $model->getKey()) {
+            $action = $fields === ['password'] ? ActivityAction::PasswordChanged : ActivityAction::ProfileUpdated;
+        }
 
         if ($action === null) {
             return null;
@@ -91,11 +102,24 @@ class ActivityLogger
             self::typeFor($model),
             (string) $model->getKey(),
             self::labelFor($model),
-            [
+            array_filter([
                 'model' => $model::class,
                 'event' => $event,
-            ],
+                'fields' => $fields,
+            ]),
         );
+    }
+
+    /**
+     * Names of the columns that changed in the last save, without bookkeeping and secret columns.
+     *
+     * @return list<string>
+     */
+    private static function changedFields(Model $model): array
+    {
+        $ignored = ['updated_at', 'created_at', 'remember_token', 'admin_password', 'two_factor_secret', 'two_factor_recovery_codes', 'certificate_token'];
+
+        return array_values(array_diff(array_keys($model->getChanges()), $ignored));
     }
 
     private static function actionFor(Model $model, string $event): ?ActivityAction
@@ -152,6 +176,11 @@ class ActivityLogger
                 'updated' => ActivityAction::SchoolUpdated,
                 'deleted' => ActivityAction::SchoolDeleted,
             ],
+            $model instanceof JobTitle => [
+                'created' => ActivityAction::JobTitleCreated,
+                'updated' => ActivityAction::JobTitleUpdated,
+                'deleted' => ActivityAction::JobTitleDeleted,
+            ],
             $model instanceof Program => [
                 'created' => ActivityAction::ProgramCreated,
                 'updated' => ActivityAction::ProgramUpdated,
@@ -178,6 +207,7 @@ class ActivityLogger
             $model instanceof LectureMaterial => 'material',
             $model instanceof School => 'school',
             $model instanceof Program => 'program',
+            $model instanceof JobTitle => 'job_title',
             default => strtolower(class_basename($model)),
         };
     }
@@ -201,6 +231,7 @@ class ActivityLogger
             $model instanceof LectureMaterial => (string) ($model->original_name ?? $model->title ?? ('#'.$model->getKey())),
             $model instanceof School => (string) ($model->title_en ?: $model->title_ar ?: ('#'.$model->getKey())),
             $model instanceof Program => (string) ($model->title_en ?: $model->title_ar ?: ('#'.$model->getKey())),
+            $model instanceof JobTitle => (string) ($model->name_en ?: $model->name_ar),
             default => class_basename($model).' #'.$model->getKey(),
         };
     }

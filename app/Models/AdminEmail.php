@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * An email an admin sent from the portal to one or more users, kept as a history entry.
@@ -37,5 +38,13 @@ class AdminEmail extends Model
     public function sender(): BelongsTo
     {
         return $this->belongsTo(User::class, 'sender_id');
+    }
+
+    /**
+     * @return HasMany<AdminEmailRecipient, $this>
+     */
+    public function recipients(): HasMany
+    {
+        return $this->hasMany(AdminEmailRecipient::class);
     }
 }

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Models\AdminEmail;
+use App\Models\AdminEmailRecipient;
 use App\Models\Course;
 use App\Models\EmailTemplate;
 use App\Models\Enrollment;
@@ -153,30 +154,80 @@ Sign in: {login_url}',
         $this->assertDatabaseHas('admin_emails', ['subject' => 'Hi {name}', 'resets_passwords' => false]);
     }
 
-    public function test_the_login_details_template_gives_each_recipient_a_new_password(): void
+    public function test_the_login_details_template_sends_the_password_the_admin_set(): void
     {
         $admin = User::factory()->admin()->create();
         $learner = User::factory()->learner()->create();
+        $learner->forceFill(['password' => 'Chosen-Pass-123'])->save();
+        $learner->rememberAdminPassword('Chosen-Pass-123');
+        $withoutSavedPassword = User::factory()->learner()->create();
         $template = collect(EmailTemplates::builtIn())->firstWhere('key', 'login_details')['en'];
 
         $this->actingAs($admin)->post(route('admin.emails.store'), [
             'audience' => 'selected',
-            'user_ids' => [$learner->id],
+            'user_ids' => [$learner->id, $withoutSavedPassword->id],
             'subject' => $template['subject'],
             'body' => $template['body'],
         ])->assertRedirect();
 
-        $sentPassword = null;
-        Notification::assertSentTo($learner, AdminMessage::class, function (AdminMessage $message) use (&$sentPassword): bool {
-            preg_match('/Password: (\S+)/', $message->body, $matches);
-            $sentPassword = $matches[1] ?? null;
+        Notification::assertSentTo($learner, AdminMessage::class, fn (AdminMessage $message) => str_contains($message->body, 'Password: Chosen-Pass-123'));
+        Notification::assertNotSentTo($withoutSavedPassword, AdminMessage::class);
 
-            return $sentPassword !== null && ! str_contains($message->body, '{password}');
-        });
+        $this->assertTrue(Hash::check('Chosen-Pass-123', $learner->fresh()->password));
+        $email = AdminEmail::query()->firstOrFail();
+        $this->assertSame(1, $email->sent_count);
+        $this->assertSame(1, $email->failed_count);
+        $this->assertStringContainsString('{password}', $email->body);
+        $this->assertDatabaseHas('admin_email_recipients', ['user_id' => $withoutSavedPassword->id, 'status' => AdminEmailRecipient::SKIPPED]);
+    }
 
-        $this->assertTrue(Hash::check($sentPassword, $learner->fresh()->password));
-        $this->assertDatabaseHas('admin_emails', ['resets_passwords' => true]);
-        $this->assertStringContainsString('{password}', AdminEmail::query()->first()->body);
+    public function test_the_saved_admin_password_is_forgotten_when_the_user_changes_it(): void
+    {
+        $learner = User::factory()->learner()->create();
+        $learner->rememberAdminPassword('Chosen-Pass-123');
+        $this->assertSame('Chosen-Pass-123', $learner->fresh()->admin_password);
+
+        $learner->update(['password' => 'Own-New-Pass-456']);
+
+        $this->assertNull($learner->fresh()->admin_password);
+    }
+
+    public function test_admins_saving_a_user_password_keep_it_for_the_login_template(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $learner = User::factory()->learner()->create();
+
+        $this->actingAs($admin)->getJson(route('admin.emails.recipients', ['search' => $learner->email]))
+            ->assertJsonPath('users.0.has_password', false);
+
+        $learner->rememberAdminPassword('Chosen-Pass-123');
+
+        $this->actingAs($admin)->getJson(route('admin.emails.recipients', ['search' => $learner->email]))
+            ->assertJsonPath('users.0.has_password', true);
+    }
+
+    public function test_each_sent_email_lists_who_it_went_to(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $first = User::factory()->learner()->create(['name' => 'Aya']);
+        $second = User::factory()->learner()->create(['name' => 'Badr']);
+
+        $this->actingAs($admin)->post(route('admin.emails.store'), [
+            'audience' => 'selected',
+            'user_ids' => [$first->id, $second->id],
+            'subject' => 'News',
+            'body' => 'Hello.',
+        ]);
+
+        $email = AdminEmail::query()->firstOrFail();
+
+        $this->actingAs($admin)->getJson(route('admin.emails.sent-to', $email))
+            ->assertOk()
+            ->assertJsonCount(2, 'recipients')
+            ->assertJsonPath('recipients.0.name', 'Aya')
+            ->assertJsonPath('recipients.0.status', 'sent');
+
+        $this->assertDatabaseHas('activity_logs', ['action' => 'email_sent', 'target_key' => (string) $email->id]);
     }
 
     public function test_emails_without_the_password_placeholder_keep_passwords(): void

@@ -119,6 +119,14 @@ export function useAdminLinks() {
                     group: 'users',
                     icon: 'mail',
                 },
+                {
+                    label: t('admin.messages.nav'),
+                    href: route('admin.messages.index'),
+                    match: 'admin.messages.*',
+                    group: 'users',
+                    icon: 'inbox',
+                    badge: page.props.unreadContactMessages || null,
+                },
             );
         }
 
@@ -145,6 +153,14 @@ export function useAdminLinks() {
                 match: 'admin.activity-logs.*',
                 group: 'activity',
                 icon: 'activity',
+            });
+
+            items.push({
+                label: t('admin.mail_log.nav'),
+                href: route('admin.mail-log.index'),
+                match: 'admin.mail-log.*',
+                group: 'activity',
+                icon: 'mail',
             });
         }
 

@@ -6,6 +6,7 @@ use App\Enums\InstructorRequestStatus;
 use App\Enums\UserRole;
 use App\Models\StudentProfile;
 use App\Models\User;
+use App\Support\ActivityEvents;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -79,6 +80,8 @@ class PortalLoginRequest extends FormRequest
         $user = $this->resolveUser();
 
         if ($user === null || ! Hash::check($this->string('password')->toString(), $user->password)) {
+            ActivityEvents::signInFailed($this->string('login')->toString(), $user);
+
             RateLimiter::hit($this->throttleKey(), self::LOCKOUT_SECONDS);
             RateLimiter::hit($this->ipThrottleKey(), self::LOCKOUT_SECONDS);
 

@@ -19,7 +19,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
 
 #[Fillable(['name', 'email', 'password', 'role', 'is_active', 'permission_overrides'])]
-#[Hidden(['password', 'remember_token', 'certificate_token', 'two_factor_secret', 'two_factor_recovery_codes', 'google_id'])]
+#[Hidden(['password', 'admin_password', 'remember_token', 'certificate_token', 'two_factor_secret', 'two_factor_recovery_codes', 'google_id'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -33,12 +33,33 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'admin_password' => 'encrypted',
             'is_active' => 'boolean',
             'permission_overrides' => 'array',
             'two_factor_secret' => 'encrypted',
             'two_factor_recovery_codes' => 'encrypted:array',
             'two_factor_confirmed_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Forget the password an admin set as soon as the password changes any other way (the user changed or reset it).
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (User $user): void {
+            if ($user->isDirty('password') && ! $user->isDirty('admin_password')) {
+                $user->admin_password = null;
+            }
+        });
+    }
+
+    /**
+     * Keep (encrypted) the password an admin set for this account, so it can be sent to the user with {password}.
+     */
+    public function rememberAdminPassword(string $password): void
+    {
+        $this->forceFill(['admin_password' => $password])->saveQuietly();
     }
 
     /**

@@ -44,7 +44,7 @@ class ActivityLogBackfillTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->component('Admin/ActivityLogs/Index')
                 ->has('logs')
-                ->where('logs', fn ($logs) => count($logs) >= 3));
+                ->where('logs.data', fn ($logs) => count($logs) >= 3));
 
         $this->assertTrue(
             ActivityLog::query()->where('action', ActivityAction::CourseCreated->value)->exists(),
@@ -69,6 +69,6 @@ class ActivityLogBackfillTest extends TestCase
             ->get(route('admin.activity-logs.index'))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->where('logs.0.ip_address', 'Unknown'));
+                ->where('logs.data.0.ip_address', 'Unknown'));
     }
 }

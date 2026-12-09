@@ -240,7 +240,7 @@ class UserController extends Controller
         abort_unless(in_array($validated['role'], $this->staffRoleKeys(), true), 422);
 
         DB::transaction(function () use ($validated) {
-            User::create([
+            $user = User::create([
                 'name' => $validated['name'],
                 'email' => $validated['email'],
                 'password' => $validated['password'],
@@ -248,6 +248,8 @@ class UserController extends Controller
                 'is_active' => $validated['is_active'] ?? true,
                 'email_verified_at' => now(),
             ]);
+
+            $user->rememberAdminPassword($validated['password']);
         });
 
         return redirect()
@@ -311,6 +313,10 @@ class UserController extends Controller
             }
 
             $user->update($payload);
+
+            if (! empty($validated['password'])) {
+                $user->rememberAdminPassword($validated['password']);
+            }
             $user->studentProfile()?->delete();
         });
 
