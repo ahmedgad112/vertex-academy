@@ -9,6 +9,7 @@ use App\Models\EmailTemplate;
 use App\Models\Enrollment;
 use App\Models\User;
 use App\Notifications\AdminMessage;
+use App\Support\AdminEmailSender;
 use App\Support\EmailTemplates;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -207,6 +208,43 @@ Sign in: {login_url}',
         $this->assertTrue(Hash::check($sentPassword, $learner->password));
         $this->assertSame($sentPassword, $learner->admin_password);
         $this->assertSame(1, AdminEmail::query()->firstOrFail()->sent_count);
+    }
+
+    public function test_the_password_in_the_email_really_signs_the_user_in(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $target = User::factory()->admin()->create(['email' => 'target.admin@example.com']);
+        $template = collect(EmailTemplates::builtIn())->firstWhere('key', 'login_details')['en'];
+
+        $this->actingAs($admin)->post(route('admin.emails.store'), [
+            'audience' => 'selected',
+            'user_ids' => [$target->id],
+            'generate_missing' => true,
+            'subject' => $template['subject'],
+            'body' => $template['body'],
+        ])->assertRedirect();
+
+        $emailed = null;
+        Notification::assertSentTo($target, AdminMessage::class, function (AdminMessage $message) use (&$emailed): bool {
+            preg_match('/Password: (\S+)/', $message->body, $matches);
+            $emailed = $matches[1] ?? null;
+
+            return true;
+        });
+
+        auth()->logout();
+
+        $this->post('/admin/login', ['login' => 'target.admin@example.com', 'password' => $emailed])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+        $this->assertAuthenticatedAs($target->fresh());
+    }
+
+    public function test_generated_passwords_are_free_of_look_alike_characters(): void
+    {
+        for ($index = 0; $index < 200; $index++) {
+            $this->assertMatchesRegularExpression('/^[A-HJ-NP-Za-km-z2-9]{12}$/', AdminEmailSender::makePassword());
+        }
     }
 
     public function test_the_saved_admin_password_is_forgotten_when_the_user_changes_it(): void

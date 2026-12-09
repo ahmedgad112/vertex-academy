@@ -74,6 +74,26 @@ class UserManagementTest extends TestCase
         $this->assertSame('Changed-Pass-456', $learner->fresh()->admin_password);
     }
 
+    public function test_the_password_an_admin_types_for_a_user_really_signs_them_in(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)->post(route('admin.users.store'), [
+            'name' => 'Login Check',
+            'email' => 'login.check@example.com',
+            'password' => 'Typed-Pass-789',
+            'password_confirmation' => 'Typed-Pass-789',
+            'role' => UserRole::Admin->value,
+            'is_active' => true,
+        ])->assertRedirect(route('admin.users.index'));
+
+        auth()->logout();
+
+        $this->post('/admin/login', ['login' => 'login.check@example.com', 'password' => 'Typed-Pass-789'])
+            ->assertSessionHasNoErrors();
+        $this->assertAuthenticated();
+    }
+
     public function test_admin_can_update_user_role_and_status(): void
     {
         $admin = User::factory()->admin()->create();

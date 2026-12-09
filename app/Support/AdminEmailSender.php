@@ -56,6 +56,21 @@ class AdminEmailSender
      *
      * @param  list<int>  $userIds
      */
+    /**
+     * A readable random password: letters and digits only, without the ones that look alike (I l 1 O 0 o), so it is easy to copy by eye.
+     */
+    public static function makePassword(int $length = 12): string
+    {
+        $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+        $password = '';
+
+        for ($index = 0; $index < $length; $index++) {
+            $password .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+        }
+
+        return $password;
+    }
+
     public static function deliver(AdminEmail $email, array $userIds, bool $generateMissing = false): void
     {
         if (function_exists('set_time_limit')) {
@@ -74,7 +89,7 @@ class AdminEmailSender
                 $password = $user->admin_password;
 
                 if (blank($password) && $generateMissing) {
-                    $password = Str::password(12, symbols: false);
+                    $password = self::makePassword();
                     $generated = true;
                 }
 
