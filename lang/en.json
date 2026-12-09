@@ -1807,5 +1807,7 @@
     "admin.roles.select_all": "Select all",
     "admin.roles.clear_all": "Clear all",
     "admin.roles.create_with_permissions": "Create role",
-    "portal.section.communication": "Emails & Messages"
+    "portal.section.communication": "Emails & Messages",
+    "portal.section.people": "People",
+    "portal.section.administration": "Administration"
 }

@@ -23,7 +23,6 @@ export function useAdminLinks() {
             { permission: 'manage_certificates', label: t('portal.certificates'), route: 'admin.certificates.index', match: 'admin.certificates.*', group: 'courses', icon: 'certificates' },
 
             // 3. People
-            { permission: 'view_users', label: t('portal.users_list'), route: 'admin.users.index', match: 'admin.users.index', group: 'users', icon: 'users' },
             { permission: 'view_learners', label: t('portal.learners'), route: 'admin.learners.index', match: 'admin.learners.*', group: 'users', icon: 'learners' },
             { permission: 'view_applicants', label: t('portal.course_applicants'), route: 'admin.users.applicants', match: 'admin.users.applicants*', group: 'users', icon: 'requests' },
             {
@@ -36,7 +35,6 @@ export function useAdminLinks() {
                 badge: page.props.pendingInstructorRequests || null,
             },
             { permission: 'manage_job_titles', label: t('admin.job_titles.title'), route: 'admin.job-titles.index', match: 'admin.job-titles.*', group: 'users', icon: 'jobs' },
-            { permission: 'manage_roles', label: t('portal.roles'), route: 'admin.roles.index', match: 'admin.roles.*', group: 'users', icon: 'roles' },
 
             // 4. Emails & messages
             { permission: 'send_emails', label: t('admin.emails.nav'), route: 'admin.emails.index', match: 'admin.emails.*', group: 'communication', icon: 'mail' },
@@ -59,8 +57,11 @@ export function useAdminLinks() {
             { permission: 'manage_site_content', label: t('portal.site'), route: 'admin.site.index', match: 'admin.site.*', group: 'content', icon: 'site' },
             { permission: 'manage_schools', label: t('admin.schools.title'), route: 'admin.schools.index', match: ['admin.schools.*', 'admin.programs.*'], group: 'content', icon: 'schools' },
 
-            // 7. History
-            { permission: 'view_activity_log', label: t('portal.activity_logs'), route: 'admin.activity-logs.index', match: 'admin.activity-logs.*', group: 'activity', icon: 'activity' },
+            
+            // 7. Administration, always last
+            { permission: 'view_users', label: t('portal.users_list'), route: 'admin.users.index', match: 'admin.users.index', group: 'administration', icon: 'users' },
+            { permission: 'manage_roles', label: t('portal.roles'), route: 'admin.roles.index', match: 'admin.roles.*', group: 'administration', icon: 'roles' },
+            { permission: 'view_activity_log', label: t('portal.activity_logs'), route: 'admin.activity-logs.index', match: 'admin.activity-logs.*', group: 'administration', icon: 'activity' },
         ];
 
         return catalogue
