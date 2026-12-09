@@ -1,4 +1,5 @@
 <script setup>
+import { askConfirm } from '@/Composables/useConfirm';
 import InputError from '@/Components/InputError.vue';
 import { useLang } from '@/Composables/useLang';
 import { useForm } from '@inertiajs/vue3';
@@ -37,8 +38,8 @@ const saveLecture = () => {
     });
 };
 
-const removeLecture = () => {
-    if (window.confirm(t('instructor.content.confirm_lecture'))) {
+const removeLecture = async () => {
+    if (await askConfirm(t('instructor.content.confirm_lecture'))) {
         useForm({}).delete(contentRoute('lectures.destroy', props.lecture.id), { preserveScroll: true });
     }
 };
@@ -57,8 +58,8 @@ const uploadMaterial = () => {
     });
 };
 
-const removeMaterial = (material) => {
-    if (window.confirm(t('instructor.content.confirm_material'))) {
+const removeMaterial = async (material) => {
+    if (await askConfirm(t('instructor.content.confirm_material'))) {
         useForm({}).delete(contentRoute('materials.destroy', material.id), { preserveScroll: true });
     }
 };

@@ -1692,5 +1692,10 @@
     "admin.emails.flash.deleted": "Email removed from the history.",
     "admin.emails.flash.cleared": "Sent emails history deleted.",
     "admin.emails.flash.template_saved": "Template saved.",
-    "admin.emails.flash.template_deleted": "Template deleted."
+    "admin.emails.flash.template_deleted": "Template deleted.",
+    "confirm.title": "Are you sure?",
+    "confirm.ok": "Yes, continue",
+    "confirm.delete": "Delete",
+    "admin.emails.confirm_title": "Send this email?",
+    "admin.emails.replace": "Replace"
 }

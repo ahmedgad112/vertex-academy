@@ -1,4 +1,5 @@
 <script setup>
+import { askConfirm } from '@/Composables/useConfirm';
 import InputError from '@/Components/InputError.vue';
 import { useLang } from '@/Composables/useLang';
 import { useForm } from '@inertiajs/vue3';
@@ -38,8 +39,8 @@ const saveWeek = () => {
     });
 };
 
-const removeWeek = () => {
-    if (window.confirm(t('instructor.content.confirm_week'))) {
+const removeWeek = async () => {
+    if (await askConfirm(t('instructor.content.confirm_week'))) {
         useForm({}).delete(contentRoute('weeks.destroy', props.week.id), { preserveScroll: true });
     }
 };

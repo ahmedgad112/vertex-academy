@@ -1,4 +1,5 @@
 <script setup>
+import { askConfirm } from '@/Composables/useConfirm';
 import AppButton from '@/Components/AppButton.vue';
 import ViewModeToggle from '@/Components/ViewModeToggle.vue';
 import PortalLayout from '@/Layouts/PortalLayout.vue';
@@ -22,8 +23,8 @@ const filterType = (type) => {
     router.get(route('admin.courses.index'), { type: type || undefined }, { preserveState: true, replace: true });
 };
 
-const destroyCourse = (course) => {
-    if (! confirm(t('admin.courses.delete_confirm', { title: course.title }))) return;
+const destroyCourse = async (course) => {
+    if (! await askConfirm(t('admin.courses.delete_confirm', { title: course.title }))) return;
     router.delete(route('admin.courses.destroy', course.id));
 };
 </script>

@@ -1,4 +1,5 @@
 <script setup>
+import { askConfirm } from '@/Composables/useConfirm';
 import PortalLayout from '@/Layouts/PortalLayout.vue';
 import { useAdminLinks } from '@/Composables/useAdminLinks';
 import { useLang } from '@/Composables/useLang';
@@ -36,8 +37,8 @@ const upload = (slot, event) => {
     });
 };
 
-const reset = (slot) => {
-    if (confirm(t('admin.photos.reset_confirm'))) {
+const reset = async (slot) => {
+    if (await askConfirm(t('admin.photos.reset_confirm'), { tone: 'warning' })) {
         router.delete(route('admin.site.photos.reset', slot), { preserveScroll: true });
     }
 };

@@ -1,4 +1,5 @@
 <script setup>
+import { askConfirm } from '@/Composables/useConfirm';
 import AppButton from '@/Components/AppButton.vue';
 import ViewModeToggle from '@/Components/ViewModeToggle.vue';
 import PortalLayout from '@/Layouts/PortalLayout.vue';
@@ -46,8 +47,8 @@ const clearSearch = () => {
     search.value = '';
 };
 
-const destroyLearner = (learner) => {
-    if (!confirm(t('admin.learners.delete_confirm', { name: learner.name }))) {
+const destroyLearner = async (learner) => {
+    if (!await askConfirm(t('admin.learners.delete_confirm', { name: learner.name }))) {
         return;
     }
 

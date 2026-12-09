@@ -1,4 +1,5 @@
 <script setup>
+import { askConfirm } from '@/Composables/useConfirm';
 import AppButton from '@/Components/AppButton.vue';
 import PortalLayout from '@/Layouts/PortalLayout.vue';
 import { useAdminLinks } from '@/Composables/useAdminLinks';
@@ -17,8 +18,8 @@ const { links } = useAdminLinks();
 
 const TABS = ['pending', 'approved', 'rejected'];
 
-const approve = (request) => {
-    if (confirm(t('admin.instructor_requests.approve_confirm', { name: request.name }))) {
+const approve = async (request) => {
+    if (await askConfirm(t('admin.instructor_requests.approve_confirm', { name: request.name }), { tone: 'primary' })) {
         router.patch(route('admin.instructor-requests.approve', request.id), {}, { preserveScroll: true });
     }
 };

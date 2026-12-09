@@ -1692,5 +1692,10 @@
     "admin.emails.flash.deleted": "تم حذف الإيميل من السجل.",
     "admin.emails.flash.cleared": "تم حذف سجل الإيميلات المرسلة.",
     "admin.emails.flash.template_saved": "تم حفظ القالب.",
-    "admin.emails.flash.template_deleted": "تم حذف القالب."
+    "admin.emails.flash.template_deleted": "تم حذف القالب.",
+    "confirm.title": "هل أنت متأكد؟",
+    "confirm.ok": "نعم، متابعة",
+    "confirm.delete": "حذف",
+    "admin.emails.confirm_title": "إرسال هذا الإيميل؟",
+    "admin.emails.replace": "استبدال"
 }

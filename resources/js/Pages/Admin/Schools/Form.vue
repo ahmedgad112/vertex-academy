@@ -1,4 +1,5 @@
 <script setup>
+import { askConfirm } from '@/Composables/useConfirm';
 import AppButton from '@/Components/AppButton.vue';
 import BilingualField from '@/Components/Admin/BilingualField.vue';
 import ImageUploadField from '@/Components/Admin/ImageUploadField.vue';
@@ -40,8 +41,8 @@ const submit = () => {
 
 const toggleProgram = (program) => router.patch(route('admin.programs.toggle', program.id), {}, { preserveScroll: true });
 const moveProgram = (program, direction) => router.patch(route('admin.programs.move', program.id), { direction }, { preserveScroll: true });
-const destroyProgram = (program) => {
-    if (confirm(t('admin.schools.delete_program_confirm', { title: program.title }))) {
+const destroyProgram = async (program) => {
+    if (await askConfirm(t('admin.schools.delete_program_confirm', { title: program.title }))) {
         router.delete(route('admin.programs.destroy', program.id), { preserveScroll: true });
     }
 };

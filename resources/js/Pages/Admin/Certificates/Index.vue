@@ -1,4 +1,5 @@
 ﻿<script setup>
+import { askConfirm } from '@/Composables/useConfirm';
 import AppButton from '@/Components/AppButton.vue';
 import PortalLayout from '@/Layouts/PortalLayout.vue';
 import CertificateSheet from '@/Components/CertificateSheet.vue';
@@ -47,8 +48,8 @@ const uploadDesign = () => {
     });
 };
 
-const removeDesign = (design) => {
-    if (window.confirm(t('certificates.creatifex.confirm_delete'))) {
+const removeDesign = async (design) => {
+    if (await askConfirm(t('certificates.creatifex.confirm_delete'))) {
         router.delete(route('admin.certificates.designs.destroy', design.id), { preserveScroll: true });
     }
 };

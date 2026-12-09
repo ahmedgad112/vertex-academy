@@ -1,4 +1,5 @@
 <script setup>
+import { askConfirm } from "@/Composables/useConfirm";
 import AppButton from "@/Components/AppButton.vue";
 import InputError from "@/Components/InputError.vue";
 import PortalLayout from "@/Layouts/PortalLayout.vue";
@@ -132,7 +133,7 @@ const visibleSelected = computed(() =>
 
 const recipientCount = computed(() => selected.value.size);
 
-const send = () => {
+const send = async () => {
     if (recipientCount.value === 0) {
         form.setError("audience", t("admin.emails.no_recipients"));
 
@@ -142,7 +143,12 @@ const send = () => {
     const question = resetsPasswords.value
         ? t("admin.emails.confirm_passwords", { count: recipientCount.value })
         : t("admin.emails.confirm", { count: recipientCount.value });
-    if (!confirm(question)) {
+    const confirmed = await askConfirm(question, {
+        title: t("admin.emails.confirm_title"),
+        confirmLabel: t("admin.emails.send"),
+        tone: resetsPasswords.value ? "warning" : "primary",
+    });
+    if (!confirmed) {
         return;
     }
 
@@ -161,11 +167,14 @@ const templateLang = ref(locale.value === "ar" ? "ar" : "en");
 const activeTemplate = ref(null);
 const bodyField = ref(null);
 
-const applyTemplate = (key, subject, body) => {
+const applyTemplate = async (key, subject, body) => {
     if (
         (form.subject || form.body) &&
         activeTemplate.value !== key &&
-        !confirm(t("admin.emails.replace_confirm"))
+        !(await askConfirm(t("admin.emails.replace_confirm"), {
+            tone: "primary",
+            confirmLabel: t("admin.emails.replace"),
+        }))
     ) {
         return;
     }
@@ -239,10 +248,11 @@ const saveTemplate = () => {
     );
 };
 
-const deleteTemplate = (template) => {
+const deleteTemplate = async (template) => {
     if (
-        confirm(
+        await askConfirm(
             t("admin.emails.template_delete_confirm", { name: template.name }),
+            { confirmLabel: t("confirm.delete") },
         )
     ) {
         router.delete(route("admin.emails.templates.destroy", template.id), {
@@ -252,8 +262,8 @@ const deleteTemplate = (template) => {
     }
 };
 
-const deleteEmail = (email) => {
-    if (confirm(t("admin.emails.delete_confirm"))) {
+const deleteEmail = async (email) => {
+    if (await askConfirm(t("admin.emails.delete_confirm"), { confirmLabel: t("confirm.delete") })) {
         router.delete(route("admin.emails.destroy", email.id), {
             preserveScroll: true,
             preserveState: true,
@@ -261,8 +271,8 @@ const deleteEmail = (email) => {
     }
 };
 
-const clearHistory = () => {
-    if (confirm(t("admin.emails.clear_confirm"))) {
+const clearHistory = async () => {
+    if (await askConfirm(t("admin.emails.clear_confirm"), { confirmLabel: t("admin.emails.clear_history") })) {
         router.delete(route("admin.emails.clear"), {
             preserveScroll: true,
             preserveState: true,

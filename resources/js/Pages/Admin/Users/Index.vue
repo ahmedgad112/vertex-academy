@@ -1,4 +1,5 @@
 <script setup>
+import { askConfirm } from '@/Composables/useConfirm';
 import AppButton from '@/Components/AppButton.vue';
 import ViewModeToggle from '@/Components/ViewModeToggle.vue';
 import PortalLayout from '@/Layouts/PortalLayout.vue';
@@ -46,8 +47,8 @@ const clearSearch = () => {
     search.value = '';
 };
 
-const destroyUser = (user) => {
-    if (!confirm(t('admin.users.delete_confirm', { name: user.name }))) {
+const destroyUser = async (user) => {
+    if (!await askConfirm(t('admin.users.delete_confirm', { name: user.name }))) {
         return;
     }
 

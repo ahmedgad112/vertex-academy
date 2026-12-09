@@ -1,4 +1,5 @@
 <script setup>
+import { askConfirm } from '@/Composables/useConfirm';
 import AppButton from '@/Components/AppButton.vue';
 import PortalLayout from '@/Layouts/PortalLayout.vue';
 import { useAdminLinks } from '@/Composables/useAdminLinks';
@@ -16,8 +17,8 @@ const { links } = useAdminLinks();
 
 const toggle = (school) => router.patch(route('admin.schools.toggle', school.id), {}, { preserveScroll: true });
 const move = (school, direction) => router.patch(route('admin.schools.move', school.id), { direction }, { preserveScroll: true });
-const destroy = (school) => {
-    if (confirm(t('admin.schools.delete_confirm', { title: school.title }))) {
+const destroy = async (school) => {
+    if (await askConfirm(t('admin.schools.delete_confirm', { title: school.title }))) {
         router.delete(route('admin.schools.destroy', school.id), { preserveScroll: true });
     }
 };

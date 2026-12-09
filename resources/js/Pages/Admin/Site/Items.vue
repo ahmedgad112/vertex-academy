@@ -1,4 +1,5 @@
 <script setup>
+import { askConfirm } from '@/Composables/useConfirm';
 import AppButton from '@/Components/AppButton.vue';
 import PortalLayout from '@/Layouts/PortalLayout.vue';
 import { useAdminLinks } from '@/Composables/useAdminLinks';
@@ -14,8 +15,8 @@ const page = usePage();
 const { t } = useLang();
 const { links } = useAdminLinks();
 
-const destroyItem = (item) => {
-    if (!confirm(t('admin.site.delete_confirm', { title: item.title }))) {
+const destroyItem = async (item) => {
+    if (!await askConfirm(t('admin.site.delete_confirm', { title: item.title }))) {
         return;
     }
     router.delete(route('admin.site.items.destroy', item.id), { preserveScroll: true });

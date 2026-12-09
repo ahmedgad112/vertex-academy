@@ -1,4 +1,5 @@
 <script setup>
+import { askConfirm } from '@/Composables/useConfirm';
 import AppButton from '@/Components/AppButton.vue';
 import InputError from '@/Components/InputError.vue';
 import PortalLayout from '@/Layouts/PortalLayout.vue';
@@ -31,8 +32,8 @@ const saveEdit = (title) =>
 
 const toggle = (title) => router.patch(route('admin.job-titles.toggle', title.id), {}, { preserveScroll: true });
 const move = (title, direction) => router.patch(route('admin.job-titles.move', title.id), { direction }, { preserveScroll: true });
-const destroy = (title) => {
-    if (confirm(t('admin.job_titles.delete_confirm', { title: title.name_en }))) {
+const destroy = async (title) => {
+    if (await askConfirm(t('admin.job_titles.delete_confirm', { title: title.name_en }))) {
         router.delete(route('admin.job-titles.destroy', title.id), { preserveScroll: true });
     }
 };

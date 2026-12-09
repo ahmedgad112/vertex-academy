@@ -1,5 +1,6 @@
 <script setup>
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
+import ConfirmDialog from '@/Components/ConfirmDialog.vue';
 import ImpersonationBanner from '@/Components/ImpersonationBanner.vue';
 import ProfileReminderBanner from '@/Components/ProfileReminderBanner.vue';
 import SidebarAccountPanel from '@/Components/SidebarAccountPanel.vue';
@@ -386,5 +387,6 @@ const visibleGroups = computed(() => {
                 <slot />
             </main>
         </div>
+        <ConfirmDialog />
     </div>
 </template>
