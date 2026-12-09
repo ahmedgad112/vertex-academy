@@ -70,4 +70,12 @@ class PasswordResetCodes
 
         return $user;
     }
+
+    /**
+     * Void any pending code for the email, so it can no longer be used.
+     */
+    public static function forget(string $email): void
+    {
+        DB::table(self::TABLE)->where('email', $email)->delete();
+    }
 }

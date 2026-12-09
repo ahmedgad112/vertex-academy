@@ -1589,7 +1589,7 @@
     "auth.google.no_account": "There is no account for :email yet. Fill in the enrolment form to create one.",
     "auth.otp.sent": "If an account exists for :email, a 6-digit code is on its way. Check your inbox and spam folder.",
     "auth.otp.too_many_requests": "Too many codes requested for this email. Try again in :minutes minutes.",
-    "auth.otp.too_many_attempts": "Too many wrong codes. Request a new code in 15 minutes.",
+    "auth.otp.too_many_attempts": "Too many wrong codes. This code has been cancelled. Request a new code in 15 minutes.",
     "auth.otp.invalid": "The code is wrong or has expired.",
     "auth.otp.reset_done": "Your password has been changed. You can sign in now.",
     "auth.otp.heading": "Enter your code",
@@ -1607,5 +1607,6 @@
     "auth.otp.verified": "Code confirmed. Choose your new password.",
     "auth.otp.new_heading": "Choose a new password",
     "auth.otp.new_lead": "Set a new password for",
-    "auth.otp.session_expired": "Your reset session has expired. Request a new code to continue."
+    "auth.otp.session_expired": "Your reset session has expired. Request a new code to continue.",
+    "auth.otp.attempts_left": "{1} 1 attempt left.|[2,*] :count attempts left."
 }

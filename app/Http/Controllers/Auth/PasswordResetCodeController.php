@@ -20,8 +20,8 @@ class PasswordResetCodeController extends Controller
     /** Session key holding the account whose code was confirmed. */
     public const SESSION_VERIFIED = 'password_reset_verified';
 
-    /** Wrong codes allowed per email before the code must be requested again. */
-    public const MAX_ATTEMPTS = 5;
+    /** Wrong codes allowed per email; the next one voids the code and locks checks for 15 minutes. */
+    public const MAX_ATTEMPTS = 3;
 
     /** Minutes the new-password screen stays open after the code is confirmed. */
     public const VERIFIED_MINUTES = 10;
@@ -68,9 +68,18 @@ class PasswordResetCodeController extends Controller
 
         if ($user === null) {
             RateLimiter::hit($throttleKey, 900);
+            $attemptsLeft = RateLimiter::remaining($throttleKey, self::MAX_ATTEMPTS);
+
+            if ($attemptsLeft === 0) {
+                PasswordResetCodes::forget($email);
+
+                throw ValidationException::withMessages([
+                    'code' => __('auth.otp.too_many_attempts'),
+                ]);
+            }
 
             throw ValidationException::withMessages([
-                'code' => __('auth.otp.invalid'),
+                'code' => __('auth.otp.invalid').' '.trans_choice('auth.otp.attempts_left', $attemptsLeft, ['count' => $attemptsLeft]),
             ]);
         }
 

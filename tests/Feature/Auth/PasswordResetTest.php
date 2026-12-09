@@ -122,17 +122,23 @@ class PasswordResetTest extends TestCase
         $this->assertTrue(Hash::check('password', $user->fresh()->password));
     }
 
-    public function test_a_wrong_code_is_refused_and_codes_lock_after_five_tries(): void
+    public function test_three_wrong_codes_cancel_the_code_and_lock_the_check(): void
     {
         Notification::fake();
         $user = User::factory()->create();
         $code = $this->requestCode($user);
         $wrong = $code === '111111' ? '222222' : '111111';
 
-        foreach (range(1, 5) as $attempt) {
-            $this->post(route('password.verify'), ['code' => $wrong])
-                ->assertSessionHasErrors(['code' => __('auth.otp.invalid')]);
-        }
+        $this->post(route('password.verify'), ['code' => $wrong])
+            ->assertSessionHasErrors(['code' => __('auth.otp.invalid').' '.trans_choice('auth.otp.attempts_left', 2, ['count' => 2])]);
+
+        $this->post(route('password.verify'), ['code' => $wrong])
+            ->assertSessionHasErrors(['code' => __('auth.otp.invalid').' '.trans_choice('auth.otp.attempts_left', 1, ['count' => 1])]);
+
+        $this->post(route('password.verify'), ['code' => $wrong])
+            ->assertSessionHasErrors(['code' => __('auth.otp.too_many_attempts')]);
+
+        $this->assertDatabaseCount('password_reset_tokens', 0);
 
         $this->post(route('password.verify'), ['code' => $code])
             ->assertSessionHasErrors(['code' => __('auth.otp.too_many_attempts')]);
