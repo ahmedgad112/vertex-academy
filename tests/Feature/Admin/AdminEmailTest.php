@@ -3,6 +3,8 @@
 namespace Tests\Feature\Admin;
 
 use App\Models\AdminEmail;
+use App\Models\Course;
+use App\Models\Enrollment;
 use App\Models\User;
 use App\Notifications\AdminMessage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -94,8 +96,26 @@ class AdminEmailTest extends TestCase
 
         $this->actingAs($admin)->getJson(route('admin.emails.recipients', ['search' => 'mona']))
             ->assertOk()
-            ->assertJsonCount(1)
-            ->assertJsonPath('0.email', 'mona@example.com');
+            ->assertJsonPath('total', 1)
+            ->assertJsonPath('users.0.email', 'mona@example.com');
+    }
+
+    public function test_recipients_can_be_filtered_by_role_and_course(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $course = Course::factory()->create();
+        $enrolled = User::factory()->learner()->create();
+        Enrollment::factory()->create(['user_id' => $enrolled->id, 'course_id' => $course->id]);
+        User::factory()->learner()->create();
+        User::factory()->instructor()->count(2)->create();
+
+        $this->actingAs($admin)->getJson(route('admin.emails.recipients', ['role' => 'instructor']))
+            ->assertJsonPath('total', User::query()->where('role', 'instructor')->where('is_active', true)->count())
+            ->assertJsonMissing(['role' => 'learner']);
+
+        $this->actingAs($admin)->getJson(route('admin.emails.recipients', ['course_id' => $course->id]))
+            ->assertJsonPath('total', 1)
+            ->assertJsonPath('users.0.id', $enrolled->id);
     }
 
     public function test_learners_cannot_open_the_email_page(): void

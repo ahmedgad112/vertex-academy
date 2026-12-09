@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\AdminEmail;
+use App\Models\Course;
 use App\Models\User;
 use App\Support\AdminEmailSender;
 use BackedEnum;
@@ -23,6 +25,9 @@ class EmailController extends Controller
 {
     /** Largest message body, in characters. */
     public const MAX_BODY = 10000;
+
+    /** Most users the picker lists (and can select) at once. */
+    public const MAX_LISTED = 2000;
 
     public function index(): Response
     {
@@ -46,38 +51,55 @@ class EmailController extends Controller
                     'sent_at' => $email->created_at?->toIso8601String(),
                 ]),
             'maxBody' => self::MAX_BODY,
+            'courses' => Course::query()
+                ->whereHas('enrollments')
+                ->orderBy('title')
+                ->get(['id', 'title'])
+                ->map(fn (Course $course) => ['id' => $course->id, 'title' => $course->title]),
         ]);
     }
 
     /**
-     * Active users matching a name or email, for picking individual recipients.
+     * Active users matching the picker's filters (name or email, role, course), for choosing recipients.
      */
     public function recipients(Request $request): JsonResponse
     {
-        $search = trim((string) $request->query('search', ''));
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'role' => ['nullable', Rule::in(array_column(UserRole::cases(), 'value'))],
+            'course_id' => ['nullable', 'integer'],
+        ]);
 
-        $users = User::query()
+        $search = trim((string) ($filters['search'] ?? ''));
+
+        $query = User::query()
             ->where('is_active', true)
             ->when($search !== '', fn ($query) => $query->where(fn ($inner) => $inner
                 ->where('name', 'like', '%'.$search.'%')
                 ->orWhere('email', 'like', '%'.$search.'%')))
-            ->orderBy('name')
-            ->limit(20)
-            ->get(['id', 'name', 'email', 'role']);
+            ->when($filters['role'] ?? null, fn ($query, string $role) => $query->where('role', $role))
+            ->when($filters['course_id'] ?? null, fn ($query, int $courseId) => $query->whereHas('enrollments', fn ($enrollments) => $enrollments->where('course_id', $courseId)));
 
-        return response()->json($users->map(fn (User $user) => [
-            'id' => $user->id,
-            'name' => $user->name,
-            'email' => $user->email,
-            'role' => $user->role instanceof BackedEnum ? $user->role->value : $user->role,
-        ]));
+        $total = (clone $query)->count();
+
+        $users = $query->orderBy('name')->limit(self::MAX_LISTED)->get(['id', 'name', 'email', 'role']);
+
+        return response()->json([
+            'total' => $total,
+            'users' => $users->map(fn (User $user) => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'role' => $user->role instanceof BackedEnum ? $user->role->value : $user->role,
+            ]),
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'audience' => ['required', 'string', Rule::in([...AdminEmailSender::GROUPS, AdminEmailSender::SELECTED])],
-            'user_ids' => [Rule::requiredIf($request->input('audience') === AdminEmailSender::SELECTED), 'array', 'max:500'],
+            'user_ids' => [Rule::requiredIf($request->input('audience') === AdminEmailSender::SELECTED), 'array', 'max:'.self::MAX_LISTED],
             'user_ids.*' => ['integer', 'distinct'],
             'subject' => ['required', 'string', 'max:200'],
             'body' => ['required', 'string', 'max:'.self::MAX_BODY],

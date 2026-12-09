@@ -5,19 +5,20 @@ import PortalLayout from '@/Layouts/PortalLayout.vue';
 import { useAdminLinks } from '@/Composables/useAdminLinks';
 import { useLang } from '@/Composables/useLang';
 import { Head, useForm, usePage } from '@inertiajs/vue3';
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 
 const props = defineProps({
     groupCounts: { type: Object, default: () => ({}) },
     history: { type: Array, default: () => [] },
     maxBody: { type: Number, default: 10000 },
+    courses: { type: Array, default: () => [] },
 });
 
 const page = usePage();
 const { t, locale } = useLang();
 const { links } = useAdminLinks();
 
-const AUDIENCES = ['selected', 'learners', 'instructors', 'admins', 'everyone'];
+const ROLE_FILTERS = ['', 'learner', 'instructor', 'admin'];
 
 const form = useForm({
     audience: 'selected',
@@ -26,42 +27,84 @@ const form = useForm({
     body: '',
 });
 
-const picked = ref([]);
-const search = ref('');
-const results = ref([]);
-const searching = ref(false);
+const filters = reactive({ search: '', role: '', course_id: '' });
+const listed = ref([]);
+const listedTotal = ref(0);
+const loading = ref(false);
+const selected = ref(new Map());
+const showAllSelected = ref(false);
 let searchTimer = null;
+let requestId = 0;
 
-const runSearch = async () => {
-    searching.value = true;
+const loadUsers = async () => {
+    const current = ++requestId;
+    loading.value = true;
     try {
-        const { data } = await window.axios.get(route('admin.emails.recipients'), { params: { search: search.value } });
-        results.value = data;
+        const { data } = await window.axios.get(route('admin.emails.recipients'), {
+            params: { search: filters.search || undefined, role: filters.role || undefined, course_id: filters.course_id || undefined },
+        });
+        if (current === requestId) {
+            listed.value = data.users;
+            listedTotal.value = data.total;
+        }
     } finally {
-        searching.value = false;
+        if (current === requestId) {
+            loading.value = false;
+        }
     }
 };
 
-watch(search, () => {
-    clearTimeout(searchTimer);
-    searchTimer = setTimeout(runSearch, 250);
-});
+onMounted(loadUsers);
+watch(() => [filters.role, filters.course_id], loadUsers);
+watch(
+    () => filters.search,
+    () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(loadUsers, 250);
+    },
+);
 
-const pick = (user) => {
-    if (!picked.value.some((item) => item.id === user.id)) {
-        picked.value.push(user);
+const roleCount = (role) => (role === '' ? props.groupCounts.everyone : props.groupCounts[`${role}s`]) ?? 0;
+
+const isSelected = (user) => selected.value.has(user.id);
+
+const toggle = (user) => {
+    const next = new Map(selected.value);
+    next.has(user.id) ? next.delete(user.id) : next.set(user.id, user);
+    selected.value = next;
+    form.clearErrors('audience', 'user_ids');
+};
+
+const allListedSelected = computed(() => listed.value.length > 0 && listed.value.every((user) => selected.value.has(user.id)));
+
+const toggleAllListed = () => {
+    const next = new Map(selected.value);
+    if (allListedSelected.value) {
+        listed.value.forEach((user) => next.delete(user.id));
+    } else {
+        listed.value.forEach((user) => next.set(user.id, user));
     }
-    search.value = '';
-    results.value = [];
+    selected.value = next;
+    form.clearErrors('audience', 'user_ids');
 };
 
-const unpick = (user) => {
-    picked.value = picked.value.filter((item) => item.id !== user.id);
+const clearSelection = () => {
+    selected.value = new Map();
+    showAllSelected.value = false;
 };
 
-const availableResults = computed(() => results.value.filter((user) => !picked.value.some((item) => item.id === user.id)));
+const resetFilters = () => {
+    filters.search = '';
+    filters.role = '';
+    filters.course_id = '';
+};
 
-const recipientCount = computed(() => (form.audience === 'selected' ? picked.value.length : props.groupCounts[form.audience] || 0));
+const hasFilters = computed(() => filters.search !== '' || filters.role !== '' || filters.course_id !== '');
+
+const selectedUsers = computed(() => [...selected.value.values()]);
+const visibleSelected = computed(() => (showAllSelected.value ? selectedUsers.value : selectedUsers.value.slice(0, 12)));
+
+const recipientCount = computed(() => selected.value.size);
 
 const send = () => {
     if (recipientCount.value === 0) {
@@ -74,12 +117,12 @@ const send = () => {
         return;
     }
 
-    form.user_ids = picked.value.map((user) => user.id);
+    form.user_ids = [...selected.value.keys()];
     form.post(route('admin.emails.store'), {
         preserveScroll: true,
         onSuccess: () => {
             form.reset();
-            picked.value = [];
+            clearSelection();
         },
     });
 };
@@ -105,58 +148,79 @@ const formatDate = (value) =>
             </div>
 
             <form class="vx-card space-y-5 p-4 sm:p-6" @submit.prevent="send">
-                <div>
-                    <p class="text-sm font-semibold text-navy">{{ t('admin.emails.to') }}</p>
-                    <div class="mt-2 flex flex-wrap gap-2" role="radiogroup" :aria-label="t('admin.emails.to')">
+                <div class="space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <p class="text-sm font-semibold text-navy">{{ t('admin.emails.to') }}</p>
+                        <button v-if="hasFilters" type="button" class="text-xs font-semibold text-teal hover:underline" @click="resetFilters">{{ t('admin.emails.reset_filters') }}</button>
+                    </div>
+
+                    <div class="flex flex-wrap gap-2" role="radiogroup" :aria-label="t('admin.emails.filter_role')">
                         <button
-                            v-for="audience in AUDIENCES"
-                            :key="audience"
+                            v-for="role in ROLE_FILTERS"
+                            :key="role || 'all'"
                             type="button"
                             role="radio"
-                            :aria-checked="form.audience === audience"
+                            :aria-checked="filters.role === role"
                             class="rounded-full border px-3.5 py-1.5 text-sm font-medium transition"
-                            :class="form.audience === audience ? 'border-teal bg-teal text-white' : 'border-navy/15 text-navy hover:border-teal/60'"
-                            @click="form.audience = audience; form.clearErrors('audience')"
+                            :class="filters.role === role ? 'border-teal bg-teal text-white' : 'border-navy/15 text-navy hover:border-teal/60'"
+                            @click="filters.role = role"
                         >
-                            {{ t(`admin.emails.audience.${audience}`) }}
-                            <span v-if="audience !== 'selected'" class="ms-1 opacity-75">({{ groupCounts[audience] ?? 0 }})</span>
+                            {{ t(`admin.emails.role_filter.${role || 'all'}`) }}
+                            <span class="ms-1 opacity-75">({{ roleCount(role) }})</span>
                         </button>
                     </div>
-                    <InputError class="mt-1.5" :message="form.errors.audience || form.errors.user_ids" />
-                </div>
 
-                <div v-if="form.audience === 'selected'" class="space-y-3">
-                    <div class="relative">
-                        <input
-                            v-model="search"
-                            type="search"
-                            class="vx-input"
-                            :placeholder="t('admin.emails.search')"
-                            autocomplete="off"
-                            @focus="!results.length && runSearch()"
-                        />
-                        <ul v-if="availableResults.length" class="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-xl border border-navy/10 bg-white shadow-lg dark:bg-navy-deep">
-                            <li v-for="user in availableResults" :key="user.id">
-                                <button type="button" class="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-start text-sm transition hover:bg-teal-mist" @click="pick(user)">
-                                    <span class="min-w-0">
-                                        <span class="block truncate font-medium text-navy">{{ user.name }}</span>
+                    <div class="grid gap-2 sm:grid-cols-[1fr_minmax(0,16rem)]">
+                        <input v-model="filters.search" type="search" class="vx-input" :placeholder="t('admin.emails.search')" autocomplete="off" />
+                        <select v-model="filters.course_id" class="vx-input" :aria-label="t('admin.emails.filter_course')">
+                            <option value="">{{ t('admin.emails.any_course') }}</option>
+                            <option v-for="course in courses" :key="course.id" :value="course.id">{{ course.title }}</option>
+                        </select>
+                    </div>
+
+                    <div class="overflow-hidden rounded-xl border border-navy/10">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-navy/10 bg-navy/[0.03] px-3 py-2">
+                            <label class="flex cursor-pointer items-center gap-2 text-sm font-medium text-navy">
+                                <input type="checkbox" class="h-4 w-4 rounded border-navy/30 text-teal focus:ring-teal" :checked="allListedSelected" :disabled="!listed.length" @change="toggleAllListed" />
+                                {{ t('admin.emails.select_all_shown', { count: listed.length }) }}
+                            </label>
+                            <span class="text-xs text-navy-muted">
+                                {{ loading ? t('admin.emails.loading') : t('admin.emails.matching', { count: listedTotal }) }}
+                            </span>
+                        </div>
+                        <ul class="max-h-80 divide-y divide-navy/8 overflow-y-auto" :class="{ 'opacity-60': loading }">
+                            <li v-if="!listed.length && !loading" class="px-4 py-6 text-center text-sm text-navy-muted">{{ t('admin.emails.no_matches') }}</li>
+                            <li v-for="user in listed" :key="user.id">
+                                <label class="flex cursor-pointer items-center gap-3 px-3 py-2.5 transition hover:bg-teal-mist/60" :class="{ 'bg-teal-mist/40': isSelected(user) }">
+                                    <input type="checkbox" class="h-4 w-4 shrink-0 rounded border-navy/30 text-teal focus:ring-teal" :checked="isSelected(user)" @change="toggle(user)" />
+                                    <span class="min-w-0 flex-1">
+                                        <span class="block truncate text-sm font-medium text-navy">{{ user.name }}</span>
                                         <span class="block truncate text-xs text-navy-muted" dir="ltr">{{ user.email }}</span>
                                     </span>
                                     <span class="shrink-0 rounded-full bg-navy/[0.05] px-2 py-0.5 text-xs text-navy-muted">{{ t(`roles.${user.role}`) }}</span>
-                                </button>
+                                </label>
                             </li>
                         </ul>
                     </div>
 
-                    <div v-if="picked.length" class="flex flex-wrap gap-2">
-                        <span v-for="user in picked" :key="user.id" class="inline-flex items-center gap-1.5 rounded-full bg-teal-mist py-1 pe-1.5 ps-3 text-sm text-teal-dark">
-                            {{ user.name }}
-                            <button type="button" class="flex h-5 w-5 items-center justify-center rounded-full hover:bg-teal/20" :aria-label="t('admin.emails.remove', { name: user.name })" @click="unpick(user)">
-                                <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                    <div v-if="selected.size" class="rounded-xl bg-teal-mist/50 p-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <p class="text-sm font-semibold text-teal-dark">{{ t('admin.emails.selected', { count: selected.size }) }}</p>
+                            <button type="button" class="text-xs font-semibold text-rose-600 hover:underline dark:text-rose-300" @click="clearSelection">{{ t('admin.emails.clear_selection') }}</button>
+                        </div>
+                        <div class="mt-2 flex flex-wrap gap-1.5">
+                            <span v-for="user in visibleSelected" :key="user.id" class="inline-flex items-center gap-1 rounded-full bg-white py-0.5 pe-1 ps-2.5 text-xs text-teal-dark dark:bg-navy-deep">
+                                {{ user.name }}
+                                <button type="button" class="flex h-4 w-4 items-center justify-center rounded-full hover:bg-teal/20" :aria-label="t('admin.emails.remove', { name: user.name })" @click="toggle(user)">
+                                    <svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                                </button>
+                            </span>
+                            <button v-if="selected.size > visibleSelected.length" type="button" class="rounded-full px-2 py-0.5 text-xs font-semibold text-teal hover:underline" @click="showAllSelected = true">
+                                {{ t('admin.emails.more_selected', { count: selected.size - visibleSelected.length }) }}
                             </button>
-                        </span>
+                        </div>
                     </div>
-                    <p v-else class="text-xs text-navy-muted">{{ t('admin.emails.pick_hint') }}</p>
+                    <InputError :message="form.errors.audience || form.errors.user_ids" />
                 </div>
 
                 <div>
