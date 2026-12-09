@@ -34,6 +34,46 @@ class UserManagementTest extends TestCase
         ]);
     }
 
+    public function test_the_password_an_admin_sets_is_saved_for_the_login_email(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)->post(route('admin.users.store'), [
+            'name' => 'Saved Instructor',
+            'email' => 'saved.instructor@example.com',
+            'password' => 'Instr-Pass-123',
+            'password_confirmation' => 'Instr-Pass-123',
+            'role' => UserRole::Instructor->value,
+            'is_active' => true,
+        ])->assertRedirect(route('admin.users.index'));
+
+        $this->actingAs($admin)->post(route('admin.learners.store'), [
+            'name' => 'Saved Learner',
+            'email' => 'saved.learner@example.com',
+            'password' => 'Learner-Pass-123',
+            'password_confirmation' => 'Learner-Pass-123',
+            'is_active' => true,
+            'id_passport' => 'S1234567',
+            'affiliation' => 'Cairo University',
+        ])->assertRedirect(route('admin.learners.index'));
+
+        $this->assertSame('Instr-Pass-123', User::query()->where('email', 'saved.instructor@example.com')->firstOrFail()->admin_password);
+        $this->assertSame('Learner-Pass-123', User::query()->where('email', 'saved.learner@example.com')->firstOrFail()->admin_password);
+
+        $learner = User::query()->where('email', 'saved.learner@example.com')->firstOrFail();
+        $this->actingAs($admin)->put(route('admin.learners.update', $learner), [
+            'name' => 'Saved Learner',
+            'email' => 'saved.learner@example.com',
+            'password' => 'Changed-Pass-456',
+            'password_confirmation' => 'Changed-Pass-456',
+            'is_active' => true,
+            'academic_id' => $learner->studentProfile->academic_id,
+            'id_passport' => 'S1234567',
+            'affiliation' => 'Cairo University',
+        ])->assertSessionHasNoErrors();
+        $this->assertSame('Changed-Pass-456', $learner->fresh()->admin_password);
+    }
+
     public function test_admin_can_update_user_role_and_status(): void
     {
         $admin = User::factory()->admin()->create();
